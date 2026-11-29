@@ -287,7 +287,7 @@ test('refreshes previous autofill on another scan but preserves later manual edi
   await expectCategory(page, shopCategory);
 });
 
-test('does not let details from a dismissed scanner overwrite subsequent user input', async ({ page }) => {
+test('fills late receipt metadata without overwriting subsequent user input', async ({ page }) => {
   await seed(page, [operation('previous')]);
   const pending: { route?: Route } = {};
   await page.route('**/api/receipts/serbia', (route) => {
@@ -312,7 +312,9 @@ test('does not let details from a dismissed scanner overwrite subsequent user in
     )
     .toMatchObject({ categoryId: petsCategory });
   const saved = (await storedOperations(page)).find((item) => item.comment === 'Typed while details were pending')!;
-  expect(saved.receiptOrganizationName).toBeUndefined();
+  await expect
+    .poll(async () => (await storedOperations(page)).find((item) => item.id === saved.id)?.receiptOrganizationName)
+    .toBe(details().merchant);
 });
 
 test('preserves hidden organization metadata when duplicating an operation', async ({ page }) => {

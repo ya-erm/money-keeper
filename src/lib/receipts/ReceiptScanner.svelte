@@ -7,11 +7,12 @@
   import Modal from '@ya-erm/svelte-ui/Modal';
   import { translate } from '#lib/translate/index.js';
   import type { Messages } from '#lib/translate/messages.js';
-  import { parseSerbianReceipt, ReceiptError, type SerbianReceipt, type ReceiptDetails } from './serbianReceipt';
+  import { parseSerbianReceipt, ReceiptError, type SerbianReceipt } from './serbianReceipt';
+  import { requestReceiptDetails, type ReceiptDetailsRequest } from './receiptDetails';
   import { QrDecoder } from './qrDecoder';
   import { qrCanvasSize, qrScanRegions } from './qrScanRegions';
 
-  export let onApply: (receipt: SerbianReceipt) => void;
+  export let onApply: (receipt: SerbianReceipt, pending?: ReceiptDetailsRequest) => void;
   export let onClose: () => void;
 
   let opened = true;
@@ -29,7 +30,8 @@
   let destroyed = false;
   let loadingDetails = false;
   let detailsError = false;
-  let detailsController: AbortController | null = null;
+  let detailsRequest: ReceiptDetailsRequest | null = null;
+  let transferredRequest: ReceiptDetailsRequest | undefined;
   let photoInput: HTMLInputElement;
   let decoder: QrDecoder | undefined;
   let scanCanvas: HTMLCanvasElement | undefined;
@@ -56,7 +58,7 @@
 
   onDestroy(() => {
     destroyed = true;
-    detailsController?.abort();
+    if (detailsRequest !== transferredRequest) detailsRequest?.abort();
     stopCamera();
   });
 
@@ -65,7 +67,7 @@
   });
 
   const readReceipt = (value: string) => {
-    detailsController?.abort();
+    detailsRequest?.abort();
     loadingDetails = false;
     detailsError = false;
     try {
@@ -92,8 +94,8 @@
 
   const resetReceipt = async () => {
     stopCamera();
-    detailsController?.abort();
-    detailsController = null;
+    detailsRequest?.abort();
+    detailsRequest = null;
     receipt = null;
     link = '';
     error = null;
@@ -107,26 +109,17 @@
   const loadDetails = async () => {
     if (!receipt || loadingDetails) return;
     const original = receipt;
-    const controller = new AbortController();
-    detailsController = controller;
+    const request = requestReceiptDetails(original.url);
+    detailsRequest = request;
     loadingDetails = true;
     detailsError = false;
-    const timeout = setTimeout(() => controller.abort(), 15000);
     try {
-      const response = await fetch('/api/receipts/serbia', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ url: original.url }),
-        signal: controller.signal,
-      });
-      if (!response.ok) throw new Error('Receipt details unavailable');
-      const details: ReceiptDetails = await response.json();
+      const details = await request.promise;
       if (!destroyed && receipt === original) receipt = { ...original, details };
     } catch {
-      if (!destroyed && detailsController === controller && receipt === original) detailsError = true;
+      if (!destroyed && detailsRequest === request && receipt === original) detailsError = true;
     } finally {
-      clearTimeout(timeout);
-      if (detailsController === controller) loadingDetails = false;
+      if (!destroyed && detailsRequest === request) loadingDetails = false;
     }
   };
 
@@ -337,7 +330,10 @@
         <Button
           text={$translate('receipts.apply')}
           onClick={() => {
-            if (receipt) onApply(receipt);
+            if (receipt) {
+              transferredRequest = loadingDetails ? (detailsRequest ?? undefined) : undefined;
+              onApply(receipt, transferredRequest);
+            }
           }}
         />
       </div>

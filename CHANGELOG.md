@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.37.5 - 2026-11-29
+
+### Fixed
+
+- Receipt item loading continues after Fill operation and updates the draft or saved operation when it finishes. Late details preserve non-empty comments, manual item edits and accounting fields, and do not update deleted operations or operations using another receipt.
+
 ## 2.37.3 - 2026-11-26
 
 ### Added
