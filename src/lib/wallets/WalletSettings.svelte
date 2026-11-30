@@ -3,7 +3,7 @@
   import { onMount } from 'svelte';
   import { SvelteURLSearchParams } from 'svelte/reactivity';
   import { page } from '#lib/page.js';
-  import { accountsStore, categoriesStore, operationsStore, settingsStore } from '#lib/data/index.js';
+  import { accountsStore, categoriesStore, operationsStore } from '#lib/data/index.js';
   import { accountsService } from '#lib/data/accounts.js';
   import { participantsService, participantsStore, selectedParticipantStore } from '#lib/data/participants.js';
   import { membersService, memberSettingsStore } from '#lib/data/members.js';
@@ -17,10 +17,8 @@
   import { translate } from '#lib/translate/index.js';
   import Layout from '#lib/ui/layout/Layout.svelte';
   import HeaderBackButton from '#lib/ui/layout/HeaderBackButton.svelte';
-  import HiddenMoney from '#lib/ui/HiddenMoney.svelte';
-  import { formatDebtMoney } from '#lib/debts/formatMoney.js';
-  import { fromMinor, toMinor } from '#lib/debts/calculations.js';
   import { showErrorToast } from '@ya-erm/svelte-ui/toasts';
+  import { walletOverviewStore } from './overview.js';
   import WalletOverviewCard from './WalletOverviewCard.svelte';
   import { orderedItems, walletBalance, walletEntries } from '#lib/wallets/calculations.js';
 
@@ -50,31 +48,6 @@
     ]),
   ).sort();
   $: currencies = currencySet.length ? currencySet : ['RSD'];
-  $: realBalances = new Map(
-    currencies.map((currency) => [
-      currency,
-      fromMinor(
-        $operationsStore
-          .filter((operation) => operation.account.currency === currency && Date.parse(operation.date) <= Date.now())
-          .reduce(
-            (sum, operation) => sum + toMinor(operation.amount * (operation.category.type === 'IN' ? 1 : -1), currency),
-            0,
-          ),
-        currency,
-      ),
-    ]),
-  );
-  $: unallocated = currencies.map((currency) => ({
-    currency,
-    amount: fromMinor(
-      toMinor(realBalances.get(currency) ?? 0, currency) -
-        $walletsStore.reduce(
-          (sum, wallet) => sum + toMinor(balance(wallet.id, currency, entriesByWallet), currency),
-          0,
-        ),
-      currency,
-    ),
-  }));
 
   function balance(id: string, currency: string, source = entriesByWallet) {
     return walletBalance(source.get(id) ?? [], currency);
@@ -85,9 +58,6 @@
       participantsService.deletedItems.find((item) => item.id === id)?.name ??
       '…'
     );
-  }
-  function money(value: number, currency: string, signed = false) {
-    return formatDebtMoney(value, { currency, withSign: signed });
   }
   async function run(work: () => Promise<void>) {
     if (busy) return;
@@ -149,22 +119,13 @@
           balances={currencies.map((currency) => ({ currency, amount: balance(wallet.id, currency) }))}
         />
       {/each}
+      <WalletOverviewCard
+        unallocated
+        wallet={{ id: '', name: $translate('wallets.unallocated') }}
+        ownerName={$translate('wallets.unallocated_hint')}
+        balances={$walletOverviewStore.get('') ?? []}
+      />
     </div>
-    <section class="unallocated">
-      <h2>{$translate('wallets.unallocated')}</h2>
-      {#each unallocated as value (value.currency)}<div class="row">
-          <span>{value.currency}</span><strong data-testId="UnallocatedBalance"
-            >{#if $settingsStore.hideBalances}<HiddenMoney currency={value.currency} />{:else}{money(
-                value.amount,
-                value.currency,
-              )}{/if}</strong
-          >
-        </div>{/each}<button
-        type="button"
-        on:click={() => goto('/wallets/transfer?from=settings')}
-        disabled={!$walletsStore.length}>{$translate('wallets.transfer')}</button
-      >
-    </section>
     {#if ordered.some((wallet) => wallet.archived)}<details data-testId="ArchivedWallets">
         <summary>{$translate('wallets.archived')}</summary>
         <div class="wallet-grid">
@@ -198,20 +159,6 @@
   p {
     margin: 0;
   }
-  button {
-    font: inherit;
-    min-height: 2.75rem;
-    padding: 0.6rem 0.8rem;
-    border: 1px solid var(--border-color);
-    border-radius: 0.75rem;
-    background: var(--header-background-color);
-    color: var(--primary-text-color);
-    cursor: pointer;
-  }
-  button:disabled {
-    opacity: 0.4;
-    cursor: default;
-  }
 
   input {
     box-sizing: border-box;
@@ -232,8 +179,7 @@
     line-height: 1.4;
     overflow-wrap: anywhere;
   }
-  .section-heading,
-  .row {
+  .section-heading {
     display: flex;
     align-items: center;
     justify-content: space-between;
@@ -244,15 +190,6 @@
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(145px, 1fr));
     gap: 0.75rem;
-  }
-  .unallocated {
-    display: flex;
-    flex-direction: column;
-    gap: 1rem;
-  }
-  .unallocated {
-    border-top: 1px solid var(--border-color);
-    padding-top: 1rem;
   }
   .wallet-toggle {
     display: flex;

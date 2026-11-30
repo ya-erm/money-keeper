@@ -8,22 +8,26 @@
   import WalletGoalProgress from './WalletGoalProgress.svelte';
   import WalletOptionsButton from './WalletOptionsButton.svelte';
 
+  export let unallocated = false;
+  $: href = unallocated ? '/wallets?unallocated=1' : `/wallets?wallet=${encodeURIComponent(wallet.id)}`;
   export let wallet: VirtualWallet;
   export let ownerName: string;
   export let balances: { currency: string; amount: number }[];
   $: nonzero = balances.filter((balance) => balance.amount !== 0 || balances.length === 1);
 </script>
 
-<article class="wallet-card" data-testId="WalletCard" data-id={wallet.id}>
+<article class="wallet-card" data-testId={unallocated ? 'UnallocatedCard' : 'WalletCard'} data-id={wallet.id}>
   <div class="heading">
     <span class="wallet-icon"><Icon name={wallet.icon || 'mdi:wallet-outline'} size={1.25} /></span>
-    <a class="name" href={`/wallets?wallet=${encodeURIComponent(wallet.id)}`}
-      ><strong>{wallet.name}</strong><span class="hint">{ownerName}</span></a
-    >
-    <WalletOptionsButton {wallet} from="settings" />
+    <a class="name" {href}><strong>{wallet.name}</strong><span class="hint">{ownerName}</span></a>
+    {#if !unallocated}<WalletOptionsButton {wallet} from="settings" />{/if}
   </div>
-  <a class="balances" href={`/wallets?wallet=${encodeURIComponent(wallet.id)}`}>
-    {#each nonzero as balance (balance.currency)}<span class="wallet-money" class:overdrawn={balance.amount < 0}>
+  <a class="balances" {href}>
+    {#each nonzero as balance (balance.currency)}<span
+        class="wallet-money"
+        data-testId={unallocated ? 'UnallocatedBalance' : undefined}
+        class:overdrawn={balance.amount < 0}
+      >
         {#if $settingsStore.hideBalances}<HiddenMoney currency={balance.currency} />{:else}{formatDebtMoney(
             balance.amount,
             { currency: balance.currency },
@@ -33,6 +37,9 @@
         >{#if $settingsStore.hideBalances}<HiddenMoney />{:else}0{/if}</span
       >{/if}
   </a>
+  {#if unallocated}<a class="transfer" href="/wallets/transfer?wallet=&from=settings"
+      >{$translate('wallets.transfer')}</a
+    >{/if}
   {#if wallet.goal}<WalletGoalProgress goal={wallet.goal} {balances} hidden={$settingsStore.hideBalances} />{/if}
   {#if wallet.archived}<span class="hint">{$translate('accounts.archived')}</span>{/if}
 </article>
@@ -86,6 +93,11 @@
   .wallet-money {
     font-size: 1.2rem;
     font-variant-numeric: tabular-nums;
+  }
+  .transfer {
+    align-self: flex-end;
+    margin-top: 0.5rem;
+    color: var(--active-color);
   }
   .overdrawn {
     color: var(--red-color);

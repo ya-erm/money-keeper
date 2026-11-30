@@ -4,7 +4,13 @@
 
 ### Added
 
+- Unallocated funds have a dedicated computed wallet card with expandable currency/account breakdowns. New allocations track the selected real account; older transfers remain explicitly unattributed until clarified.
+
 - Wallets can have an optional savings goal with an amount, currency and target date. Cards show progress using current balances in all currencies and saved exchange rates, including cross rates; missing rates are shown explicitly. Goals sync with wallets and are included in JSON backups. Hidden balances also hide goal amounts and progress.
+
+### Fixed
+
+- Fixed query-only navigation updates when swiping wallet cards and prevented card scrolling from interrupting a link navigation.
 
 ## 2.37.5 - 2026-11-29
 

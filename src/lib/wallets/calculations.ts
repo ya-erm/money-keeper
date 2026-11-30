@@ -51,13 +51,25 @@ export function splitEqually(amount: number, count: number, currency: string): n
   );
 }
 
-export function validateWalletTransfer(transfer: WalletTransfer, wallets: VirtualWallet[]): boolean {
+export function validateWalletTransfer(
+  transfer: WalletTransfer,
+  wallets: VirtualWallet[],
+  accounts?: Account[],
+): boolean {
   if (
     !/^[A-Z]{3}$/.test(transfer.currency) ||
     !isValidMoney(transfer.amount, transfer.currency) ||
     transfer.amount <= 0 ||
     !Number.isFinite(Date.parse(transfer.date)) ||
-    transfer.fromWalletId === transfer.toWalletId
+    (transfer.fromWalletId || '') === (transfer.toWalletId || '')
+  )
+    return false;
+  if (
+    transfer.unallocatedAccountId &&
+    (!!transfer.fromWalletId === !!transfer.toWalletId ||
+      !accounts?.some(
+        (account) => account.id === transfer.unallocatedAccountId && account.currency === transfer.currency,
+      ))
   )
     return false;
   return [transfer.fromWalletId, transfer.toWalletId].every(

@@ -150,6 +150,8 @@ export type WalletAllocation = { shares: { walletId: string; amount: number }[] 
 
 /** No bank movement. An absent endpoint denotes the unallocated balance. */
 export type WalletTransfer = {
+  /** Attribution of a move into/out of unallocated funds; never a bank transaction. */
+  unallocatedAccountId?: string;
   id: string;
   currency: string;
   fromWalletId?: string;

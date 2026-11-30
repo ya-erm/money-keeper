@@ -10,10 +10,13 @@
   import { showErrorToast } from '@ya-erm/svelte-ui/toasts';
   import { page } from '#lib/page.js';
   import { $initialized as dataInitialized } from '#lib/data/initialized.js';
+  import { accountsService } from '#lib/data/accounts.js';
+  import AccountSelector from '../../routes/transactions/form/AccountSelector.svelte';
+  import Button from '@ya-erm/svelte-ui/Button';
   import { accountsStore } from '#lib/data/accounts.js';
   import { selectedParticipantStore } from '#lib/data/participants.js';
   import { walletsStore, walletTransfersService, walletTransfersStore } from '#lib/data/wallets.js';
-  import type { Participant, WalletTransfer } from '#lib/data/interfaces.js';
+  import type { Account, Participant, WalletTransfer } from '#lib/data/interfaces.js';
   import { translate } from '#lib/translate/index.js';
   import Layout from '#lib/ui/layout/Layout.svelte';
   import HeaderFormSubmitButton from '#lib/ui/layout/HeaderFormSubmitButton.svelte';
@@ -32,6 +35,10 @@
   let time = dayjs().format('HH:mm');
   let selectingCurrency = false;
   let comment = '';
+  let unallocatedAccountId: string | null = null;
+  let selectingAccount = false;
+  $: currencyFromUrl = $page.url.searchParams.get('currency') ?? '';
+  $: allAccounts = [...$accountsStore, ...accountsService.deletedItems];
   $: transferId = $page.url.searchParams.get('transfer');
   $: sourceId = $page.url.searchParams.get('wallet');
   $: targetId = $page.url.searchParams.get('to') ?? '';
@@ -42,7 +49,7 @@
       ...$walletTransfersStore.map((transfer) => transfer.currency),
     ]),
   ].sort();
-  $: initialize(
+  $: formKey = initialize(
     $dataInitialized,
     transferId,
     targetId,
@@ -50,7 +57,23 @@
     $walletTransfersStore,
     currencies,
     $selectedParticipantStore,
+    currencyFromUrl,
   );
+  $: matchingAccounts = formKey
+    ? $accountsStore.filter((account) => !account.archived && account.currency === transferCurrency)
+    : [];
+  $: unallocatedEndpoint = !!formKey && (fromId === '' || toId === '');
+  $: effectiveAccountId = allAccounts.some(
+    (account) => account.id === unallocatedAccountId && account.currency === transferCurrency,
+  )
+    ? unallocatedAccountId
+    : !editedTransfer && matchingAccounts.length === 1
+      ? matchingAccounts[0].id
+      : null;
+  $: bankFilter = accountFilterFor(transferCurrency, effectiveAccountId);
+  function accountFilterFor(currency: string, selected: string | null) {
+    return (account: Account) => account.currency === currency && (!account.archived || account.id === selected);
+  }
   function initialize(
     loaded: boolean,
     id: string | null,
@@ -59,10 +82,11 @@
     transfers: WalletTransfer[],
     currencies: string[],
     participant: Participant | null,
+    requestedCurrency: string,
   ) {
-    if (!loaded) return;
-    const key = JSON.stringify([id, target, source]);
-    if (initializedKey === key) return;
+    if (!loaded) return null;
+    const key = JSON.stringify([id, target, source, requestedCurrency]);
+    if (initializedKey === key) return key;
     initializedKey = key;
     const transfer = id ? transfers.find((item) => item.id === id) : undefined;
     ready = !id || !!transfer;
@@ -77,22 +101,30 @@
         )[0]?.id ??
         '');
     toId = transfer ? (transfer.toWalletId ?? '') : target || null;
+    unallocatedAccountId = transfer?.unallocatedAccountId ?? null;
     transferCurrency =
       transfer?.currency ??
-      (currencies.includes(participant?.currency ?? '') ? participant!.currency! : (currencies[0] ?? 'RSD'));
+      (currencies.includes(requestedCurrency)
+        ? requestedCurrency
+        : currencies.includes(participant?.currency ?? '')
+          ? participant!.currency!
+          : (currencies[0] ?? 'RSD'));
     amount = transfer?.amount.toString() ?? '';
     date = transfer ? dayjs(transfer.date).format('YYYY-MM-DD') : dayjs().format('YYYY-MM-DD');
     time = transfer ? dayjs(transfer.date).format('HH:mm') : dayjs().format('HH:mm');
     comment = transfer?.comment ?? '';
+    return key;
   }
   async function finish(selected?: string) {
     const walletId = contextId || selected || editedTransfer?.toWalletId || editedTransfer?.fromWalletId;
     await goto(
       $page.url.searchParams.get('from') === 'settings'
         ? '/settings/wallets'
-        : walletId
-          ? `/wallets?wallet=${encodeURIComponent(walletId)}`
-          : '/wallets',
+        : $page.url.searchParams.has('wallet') && contextId === ''
+          ? '/wallets?unallocated=1'
+          : walletId
+            ? `/wallets?wallet=${encodeURIComponent(walletId)}`
+            : '/wallets',
       { replace: true },
     );
   }
@@ -100,6 +132,10 @@
     if (busy || !ready) return;
     if (toId === null) {
       showErrorToast($translate('wallets.choose_destination'));
+      return;
+    }
+    if (unallocatedEndpoint && !editedTransfer && matchingAccounts.length && !effectiveAccountId) {
+      showErrorToast($translate('wallets.choose_distribution_account'));
       return;
     }
     const current = transferId ? walletTransfersService.getById(draftId) : undefined;
@@ -113,6 +149,7 @@
       current?.fromWalletId === (fromId || undefined) && current?.toWalletId === (toId || undefined);
     const transfer: WalletTransfer = {
       id: draftId,
+      ...(unallocatedEndpoint && effectiveAccountId ? { unallocatedAccountId: effectiveAccountId } : {}),
       fromWalletId: fromId || undefined,
       toWalletId: toId || undefined,
       currency: transferCurrency.trim().toUpperCase(),
@@ -126,7 +163,7 @@
         ? current?.contributorParticipantId
         : (fromWallet?.participantId ?? toWallet?.participantId),
     };
-    if (!validateWalletTransfer(transfer, $walletsStore)) {
+    if (!validateWalletTransfer(transfer, $walletsStore, allAccounts)) {
       showErrorToast($translate('wallets.invalid_transfer'));
       return;
     }
@@ -197,6 +234,33 @@
           </button>
         </div>
       </div>
+      {#if unallocatedEndpoint}
+        <div class="flex-col gap-0.5" data-testId="UnallocatedAccountField">
+          {#if matchingAccounts.length || effectiveAccountId}
+            <AccountSelector
+              name="unallocated-account"
+              testId="UnallocatedAccountSelect"
+              label={$translate('wallets.distribution_account')}
+              bind:accountId={() => effectiveAccountId, (value) => (unallocatedAccountId = value ?? null)}
+              bind:selecting={selectingAccount}
+              historicalAccount={allAccounts.find((account) => account.id === effectiveAccountId) ?? null}
+              accountFilter={bankFilter}
+            />
+            {#if editedTransfer && unallocatedAccountId}<Button
+                appearance="link"
+                text={$translate('wallets.without_account')}
+                onClick={() => (unallocatedAccountId = null)}
+              />{/if}
+            <small class="account-hint"
+              >{$translate(
+                editedTransfer && !unallocatedAccountId
+                  ? 'wallets.without_account_hint'
+                  : 'wallets.distribution_account_hint',
+              )}</small
+            >
+          {:else}<small class="account-hint">{$translate('wallets.no_distribution_account')}</small>{/if}
+        </div>
+      {/if}
       <div class="flex-col gap-0.5">
         <InputLabel text={$translate('transactions.dateTime')} />
         <div class="date-time">
@@ -234,6 +298,10 @@
   />{/if}
 
 <style>
+  .account-hint {
+    color: var(--secondary-text-color);
+    font-size: 0.85rem;
+  }
   .editor {
     padding: 1rem;
     padding-bottom: max(1rem, env(safe-area-inset-bottom));

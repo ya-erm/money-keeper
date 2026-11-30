@@ -133,6 +133,14 @@ test('two devices synchronize wallet payments, savings and personal preferences 
         date: '2026-11-21T10:00:00Z',
         contributorParticipantId: 'alex',
       });
+      await data.walletTransfersService.save({
+        id: 'funding',
+        toWalletId: 'a',
+        currency: 'RSD',
+        amount: 100,
+        date: '2026-11-21T10:00:00Z',
+        unallocatedAccountId: 'card',
+      });
       await data.journalService.uploadQueue();
     });
     await target.evaluate(async () => {
@@ -158,6 +166,11 @@ test('two devices synchronize wallet payments, savings and personal preferences 
     await target.goto('/wallets?wallet=holiday');
     await expect(target.getByTestId('WalletContribution')).toContainText('Алексей');
     await target.screenshot({ path: testInfo.outputPath('shared-savings-second-device-390.png'), fullPage: true });
+    await target.goto('/wallets?unallocated=1');
+    const unallocatedRsd = target.locator('[data-testid=UnallocatedCurrency][data-currency=RSD]');
+    await unallocatedRsd.locator('summary').click();
+    await expect(unallocatedRsd.locator('[data-account-id=card]')).toContainText('100');
+    await expect(unallocatedRsd.getByTestId('UnallocatedUnattributed')).toHaveCount(0);
     await target.goto('/settings/participants');
     await target.getByTestId('ParticipantPicker').selectOption('alex');
     await expect(target.getByTestId('ParticipantPicker')).toBeEnabled();

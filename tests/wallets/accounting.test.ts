@@ -173,7 +173,8 @@ test('currency conversion uses both wallet balances and participant defaults', a
   await page.getByTestId('CreateTransactionButton').click();
   await expect(page.getByTestId('TransactionForm')).not.toBeVisible();
   await page.goto('/wallets');
-  await expect(page.getByTestId('UnallocatedBalance').filter({ hasText: 'EUR' })).toContainText('0');
+  await page.goto('/wallets?unallocated=1', { waitUntil: 'networkidle' });
+  await expect(page.locator('[data-testid=UnallocatedCurrency][data-currency=EUR] summary')).toContainText('0');
   await page.reload();
   await page.goto('/settings/participants');
   await expect(page.getByTestId('ParticipantPicker')).toHaveValue('maria');
@@ -240,7 +241,8 @@ test('create named profiles and wallets, personalize order, and disable the feat
 
 test('swiping wallet cards changes history and archived wallets remain readable', async ({ page }) => {
   await page.getByTestId('WalletCards').evaluate((element) => element.scrollTo({ left: element.scrollWidth }));
-  await expect(page).toHaveURL(/wallet=holiday/);
+  await expect(page).toHaveURL(/unallocated=1/);
+  await expect(page.getByTestId('UnallocatedDetails')).toBeVisible();
   await page.goto('/settings/wallets');
   await page
     .getByTestId('WalletCard')
@@ -681,8 +683,8 @@ test('reallocation is separate from settings, uses wallet previews and recent cu
   expect(hintBox!.y + hintBox!.height).toBeLessThan(headingBox!.y);
   await expect(page.getByTestId('WalletTransferForm')).toHaveCount(0);
   await page.screenshot({ path: 'output/virtual-wallets/51-wallet-settings-explanation.png', animations: 'disabled' });
-  await page.getByRole('button', { name: 'Перевести', exact: true }).click();
-  await expect(page).toHaveURL(/\/wallets\/transfer\?from=settings$/);
+  await page.getByTestId('UnallocatedCard').getByRole('link', { name: 'Перевести', exact: true }).click();
+  await expect(page).toHaveURL(/\/wallets\/transfer\?wallet=&from=settings$/);
   await expect(page.getByTestId('EnableWallets')).toHaveCount(0);
   await expect(page.getByTestId('ActiveWallets')).toHaveCount(0);
   await expect(page.getByRole('button', { name: 'Отмена', exact: true })).toHaveCount(0);
