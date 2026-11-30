@@ -16,7 +16,7 @@ test('two devices synchronize wallet payments, savings and personal preferences 
     virtualWallets: [
       { id: 'a', name: 'Алексей', participantId: 'alex' },
       { id: 'b', name: 'Мария', participantId: 'maria' },
-      { id: 'holiday', name: 'Отпуск' },
+      { id: 'holiday', name: 'Отпуск', goal: { amount: 10000, currency: 'RSD', targetDate: '2027-07-01' } },
     ],
     walletTransfers: [],
     categories: [{ id: 'out', name: 'Покупка', type: 'OUT' }],
@@ -107,6 +107,10 @@ test('two devices synchronize wallet payments, savings and personal preferences 
       const path = '/src/lib/data/index.ts';
       const data = await import(path);
       await data.walletsService.save({ ...data.walletsService.getById('a'), icon: 'ion:people' });
+      await data.walletsService.save({
+        ...data.walletsService.getById('holiday'),
+        goal: { amount: 20000, currency: 'RSD', targetDate: '2027-08-01' },
+      });
       await data.operationsService.save({
         id: 'shared',
         accountId: 'card',
@@ -144,6 +148,13 @@ test('two devices synchronize wallet payments, savings and personal preferences 
       target.getByTestId('WalletCard').filter({ hasText: 'Алексей' }).locator('svg.iconify--ion'),
     ).toHaveCount(1);
     await expect(target.getByTestId('WalletCard').filter({ hasText: 'Отпуск' })).toContainText('2\u00a0000');
+    await expect(
+      target.getByTestId('WalletCard').filter({ hasText: 'Отпуск' }).getByTestId('WalletGoalPercent'),
+    ).toHaveText('10%');
+    await expect(target.getByTestId('WalletCard').filter({ hasText: 'Отпуск' }).locator('time')).toHaveAttribute(
+      'datetime',
+      '2027-08-01',
+    );
     await target.goto('/wallets?wallet=holiday');
     await expect(target.getByTestId('WalletContribution')).toContainText('Алексей');
     await target.screenshot({ path: testInfo.outputPath('shared-savings-second-device-390.png'), fullPage: true });

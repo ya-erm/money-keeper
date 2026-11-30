@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.38.0 - 2026-11-30
+
+### Added
+
+- Wallets can have an optional savings goal with an amount, currency and target date. Cards show progress using current balances in all currencies and saved exchange rates, including cross rates; missing rates are shown explicitly. Goals sync with wallets and are included in JSON backups. Hidden balances also hide goal amounts and progress.
+
 ## 2.37.5 - 2026-11-29
 
 ### Fixed

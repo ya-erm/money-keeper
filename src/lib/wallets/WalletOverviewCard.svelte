@@ -5,6 +5,7 @@
   import { translate } from '#lib/translate/index.js';
   import HiddenMoney from '#lib/ui/HiddenMoney.svelte';
   import { formatDebtMoney } from '#lib/debts/formatMoney.js';
+  import WalletGoalProgress from './WalletGoalProgress.svelte';
   import WalletOptionsButton from './WalletOptionsButton.svelte';
 
   export let wallet: VirtualWallet;
@@ -32,6 +33,7 @@
         >{#if $settingsStore.hideBalances}<HiddenMoney />{:else}0{/if}</span
       >{/if}
   </a>
+  {#if wallet.goal}<WalletGoalProgress goal={wallet.goal} {balances} hidden={$settingsStore.hideBalances} />{/if}
   {#if wallet.archived}<span class="hint">{$translate('accounts.archived')}</span>{/if}
 </article>
 

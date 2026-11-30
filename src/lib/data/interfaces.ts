@@ -129,8 +129,15 @@ export type Participant = {
   deleted?: boolean;
 };
 
+export type WalletSavingsGoal = {
+  amount: number;
+  currency: string;
+  targetDate: string;
+};
+
 /** A multi-currency envelope, independent of where the money is held. */
 export type VirtualWallet = {
+  goal?: WalletSavingsGoal;
   icon?: string;
   id: string;
   name: string;
