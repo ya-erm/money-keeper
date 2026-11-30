@@ -10,6 +10,12 @@
 
 ### Fixed
 
+- Wallet owner captions distinguish personal and shared wallets with person and shared-participants icons.
+
+- Savings wallets also show a small piggy-bank badge over their selected icon on cards and in wallet selectors.
+
+- Wallet cards keep the same fixed height as account cards, including savings goals and the unallocated card; savings progress uses a compact layout.
+
 - Fixed query-only navigation updates when swiping wallet cards and prevented card scrolling from interrupting a link navigation.
 
 ## 2.37.5 - 2026-11-29

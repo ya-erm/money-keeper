@@ -1,11 +1,12 @@
 <script lang="ts">
+  import WalletOwner from './WalletOwner.svelte';
+  import WalletIcon from './WalletIcon.svelte';
   import { tick, onDestroy } from 'svelte';
   import { afterNavigate, goto } from '$app/navigation';
   import Icon from '@ya-erm/svelte-ui/Icon';
   import type { Participant, VirtualWallet } from '#lib/data/interfaces.js';
   import { settingsStore } from '#lib/data/settings.js';
   import { translate } from '#lib/translate/index.js';
-  import { isValidSavingsGoal } from './savingsGoal.js';
   import WalletGoalProgress from './WalletGoalProgress.svelte';
   import WalletOptionsButton from './WalletOptionsButton.svelte';
   import HiddenMoney from '#lib/ui/HiddenMoney.svelte';
@@ -83,20 +84,18 @@
   data-testId="WalletCards"
 >
   {#each wallets as wallet (wallet.id)}
-    <div
-      class="card"
-      class:with-goal={wallet.goal && isValidSavingsGoal(wallet.goal)}
-      data-id={wallet.id}
-      data-testId="WalletCard"
-    >
+    <div class="card" data-id={wallet.id} data-testId="WalletCard">
       <div class="card-content">
         <div class="card-heading">
-          <span class="wallet-icon"><Icon name={wallet.icon || 'mdi:wallet-outline'} padding={0.5} /></span>
+          <span class="wallet-icon"><WalletIcon icon={wallet.icon} goal={wallet.goal} padding={0.5} /></span>
           <a class="name" href={`/wallets?wallet=${wallet.id}`}
             ><span>{wallet.name}</span><span class="owner"
-              >{wallet.participantId
-                ? participants.find((person) => person.id === wallet.participantId)?.name
-                : $translate('wallets.shared')}</span
+              ><WalletOwner
+                personal={!!wallet.participantId}
+                name={wallet.participantId
+                  ? participants.find((person) => person.id === wallet.participantId)?.name
+                  : $translate('wallets.shared')}
+              /></span
             ></a
           >
           <WalletOptionsButton {wallet} />
@@ -122,6 +121,7 @@
             >{/if}
         </button>
         {#if wallet.goal}<WalletGoalProgress
+            compact
             goal={wallet.goal}
             balances={currencies.map((currency) => ({ currency, amount: getBalance(wallet.id, currency) }))}
             hidden={$settingsStore.hideBalances || locallyHidden[wallet.id]}
@@ -190,7 +190,7 @@
   .card {
     scroll-snap-align: center;
     flex-shrink: 0;
-    min-height: 15rem;
+    height: 15rem;
     display: flex;
     width: 25rem;
     max-width: 100%;
@@ -201,20 +201,19 @@
     position: relative;
     box-shadow: 4px 4px 8px 0 rgba(127, 127, 127, 0.1);
   }
-  .card.with-goal {
-    min-height: 19rem;
-  }
   .card-content {
     width: 100%;
     flex: 1;
     padding: 1rem;
-    gap: 0.5rem;
+    gap: 0.25rem;
+    min-height: 0;
     display: flex;
     flex-direction: column;
     align-items: center;
     justify-content: space-between;
   }
   .card-heading {
+    flex-shrink: 0;
     width: 100%;
     display: flex;
     align-items: center;
@@ -243,6 +242,9 @@
   }
 
   .balance {
+    min-height: 0;
+    overflow-y: auto;
+    max-width: 100%;
     border: 0;
     padding: 0;
     background: none;
@@ -258,6 +260,7 @@
   }
   .footer {
     min-height: 2.5rem;
+    flex-shrink: 0;
     display: flex;
     align-items: center;
   }

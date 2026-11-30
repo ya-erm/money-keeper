@@ -17,7 +17,7 @@ const backup = {
   virtualWallets: [
     { id: 'alex-wallet', name: 'Алексей', participantId: 'alex' },
     { id: 'maria-wallet', name: 'Мария', participantId: 'maria' },
-    { id: 'holiday', name: 'Отпуск', icon: 'mdi:piggy-bank-outline' },
+    { id: 'holiday', name: 'Отпуск', icon: 'mdi:airplane' },
   ],
   walletTransfers: [
     {
@@ -233,4 +233,82 @@ test('hides target amounts and progress with local and global balance privacy se
   await expect(holiday(page).getByRole('progressbar')).toHaveCount(0);
   await page.reload({ waitUntil: 'networkidle' });
   await expect(holiday(page).getByTestId('WalletGoalSaved')).toHaveCount(0);
+});
+
+test('wallet cards keep account-card height with compact savings progress and recognizable owner and savings icons', async ({
+  page,
+}) => {
+  await seed(page, true);
+  await page.goto('/accounts', { waitUntil: 'networkidle' });
+  const accountHeight = await page
+    .getByTestId('AccountCard')
+    .first()
+    .evaluate((element) => element.closest('.account-card')!.getBoundingClientRect().height);
+  await page.goto('/wallets?wallet=holiday', { waitUntil: 'networkidle' });
+  const heights = await page
+    .getByTestId('WalletCard')
+    .or(page.getByTestId('UnallocatedCard'))
+    .evaluateAll((cards) => cards.map((card) => card.getBoundingClientRect().height));
+  for (const height of heights) expect(Math.abs(height - accountHeight)).toBeLessThan(1);
+  const card = holiday(page);
+  const layout = await card.evaluate((element) => {
+    const bounds = element.getBoundingClientRect();
+    const goal = element.querySelector('[data-testId=WalletGoalProgress]')!.getBoundingClientRect();
+    const footer = element.querySelector('.footer')!.getBoundingClientRect();
+    const badge = element.querySelector('[data-testId=WalletSavingsBadge]')!;
+    const badgeBounds = badge.getBoundingClientRect();
+    const icon = badge.parentElement!.getBoundingClientRect();
+    return {
+      cardBottom: bounds.bottom,
+      goalBottom: goal.bottom,
+      footerTop: footer.top,
+      footerBottom: footer.bottom,
+      badgeRight: badgeBounds.right,
+      badgeBottom: badgeBounds.bottom,
+      iconCenterX: icon.x + icon.width / 2,
+      iconCenterY: icon.y + icon.height / 2,
+    };
+  });
+  expect(layout.goalBottom).toBeLessThanOrEqual(layout.footerTop);
+  expect(layout.footerBottom).toBeLessThan(layout.cardBottom);
+  expect(layout.badgeRight).toBeGreaterThan(layout.iconCenterX);
+  expect(layout.badgeBottom).toBeGreaterThan(layout.iconCenterY);
+  await expect(card.getByTestId('WalletGoalPercent')).toHaveText('60%');
+  await expect(card.getByTestId('WalletOwner')).toHaveAttribute('data-kind', 'shared');
+  await expect(card.getByTestId('WalletOwner').locator('svg.iconify--ion')).toHaveCount(1);
+  await expect(
+    page.getByTestId('WalletCard').filter({ hasText: 'Алексей' }).getByTestId('WalletOwner'),
+  ).toHaveAttribute('data-kind', 'personal');
+  await expect(
+    page.getByTestId('WalletCard').filter({ hasText: 'Алексей' }).getByTestId('WalletSavingsBadge'),
+  ).toHaveCount(0);
+  await expect(page.getByTestId('UnallocatedCard').getByTestId('WalletSavingsBadge')).toHaveCount(0);
+  await page.screenshot({
+    path: 'output/wallet-card-height/01-savings-390.png',
+    animations: 'disabled',
+    fullPage: true,
+  });
+  await page.goto('/wallets?wallet=alex-wallet', { waitUntil: 'networkidle' });
+  await page.screenshot({
+    path: 'output/wallet-card-height/02-personal-390.png',
+    animations: 'disabled',
+    fullPage: true,
+  });
+  await page.goto('/settings/wallets', { waitUntil: 'networkidle' });
+  await expect(holiday(page).getByTestId('WalletSavingsBadge')).toHaveCount(1);
+  await expect(holiday(page).getByTestId('WalletOwner')).toHaveAttribute('data-kind', 'shared');
+  await page.screenshot({
+    path: 'output/wallet-card-height/03-settings-390.png',
+    animations: 'disabled',
+    fullPage: true,
+  });
+  await page.goto('/wallets/transfer?wallet=holiday', { waitUntil: 'networkidle' });
+  await expect(page.getByTestId('SourceWalletSelect').getByTestId('WalletSavingsBadge')).toHaveCount(1);
+  await page.getByTestId('DestinationWalletSelect').getByRole('button').click();
+  await expect(page.getByTestId('DestinationWalletSelect.Portal').getByTestId('WalletSavingsBadge')).toHaveCount(1);
+  await page.screenshot({
+    path: 'output/wallet-card-height/04-selector-390.png',
+    animations: 'disabled',
+    fullPage: true,
+  });
 });

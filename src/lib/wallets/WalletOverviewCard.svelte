@@ -1,5 +1,6 @@
 <script lang="ts">
-  import Icon from '@ya-erm/svelte-ui/Icon';
+  import WalletOwner from './WalletOwner.svelte';
+  import WalletIcon from './WalletIcon.svelte';
   import type { VirtualWallet } from '#lib/data/interfaces.js';
   import { settingsStore } from '#lib/data/settings.js';
   import { translate } from '#lib/translate/index.js';
@@ -18,8 +19,15 @@
 
 <article class="wallet-card" data-testId={unallocated ? 'UnallocatedCard' : 'WalletCard'} data-id={wallet.id}>
   <div class="heading">
-    <span class="wallet-icon"><Icon name={wallet.icon || 'mdi:wallet-outline'} size={1.25} /></span>
-    <a class="name" {href}><strong>{wallet.name}</strong><span class="hint">{ownerName}</span></a>
+    <span class="wallet-icon"><WalletIcon icon={wallet.icon} goal={wallet.goal} size={1.25} /></span>
+    <a class="name" {href}
+      ><strong>{wallet.name}</strong><span class="hint"
+        >{#if unallocated}{ownerName}{:else}<WalletOwner
+            personal={!!wallet.participantId}
+            name={ownerName}
+          />{/if}</span
+      ></a
+    >
     {#if !unallocated}<WalletOptionsButton {wallet} from="settings" />{/if}
   </div>
   <a class="balances" {href}>

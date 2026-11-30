@@ -1,4 +1,6 @@
 <script lang="ts">
+  import WalletOwner from './WalletOwner.svelte';
+  import WalletIcon from './WalletIcon.svelte';
   import Icon from '@ya-erm/svelte-ui/Icon';
   import type { VirtualWallet } from '#lib/data/interfaces.js';
   import { settingsStore } from '#lib/data/settings.js';
@@ -28,9 +30,11 @@
   }}
 >
   <span class="drag-zone" class:collapsed={!draggable}><Icon name="mdi:drag" /></span>
-  <span class="wallet-icon"><Icon name={wallet.icon || 'mdi:wallet-outline'} padding={0.5} /></span>
+  <span class="wallet-icon"><WalletIcon icon={wallet.icon} goal={wallet.goal} padding={0.5} /></span>
   <span class="identity"
-    ><span>{wallet.name}</span>{#if ownerName}<small>{ownerName}</small>{/if}</span
+    ><span>{wallet.name}</span>{#if ownerName}<small
+        ><WalletOwner personal={!!wallet.participantId} name={ownerName} /></small
+      >{/if}</span
   >
   {#if !placeholder}<span class="balances">
       {#each shown as balance (balance.currency)}<span

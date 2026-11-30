@@ -1,4 +1,5 @@
 <script lang="ts">
+  import WalletIcon from './WalletIcon.svelte';
   import Icon from '@ya-erm/svelte-ui/Icon';
   import Input from '@ya-erm/svelte-ui/Input';
   import InputLabel from '@ya-erm/svelte-ui/InputLabel';
@@ -65,7 +66,7 @@
         selecting = true;
       }}
     >
-      <Icon name={selected.icon || 'mdi:wallet-outline'} size={1.15} /><span>{selected.name}</span><Icon
+      <WalletIcon icon={selected.icon} goal={selected.goal} size={1.15} /><span>{selected.name}</span><Icon
         name="mdi:chevron-down"
         size={0.9}
       />

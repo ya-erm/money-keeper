@@ -9,6 +9,7 @@
   export let goal: WalletSavingsGoal;
   export let balances: { currency: string; amount: number }[];
   export let hidden = false;
+  export let compact = false;
   $: progress = savingsGoalProgress(goal, balances, $currencyRatesStore);
   $: due = progress
     ? new Intl.DateTimeFormat($activeLocale ?? 'en-US', {
@@ -21,7 +22,7 @@
 </script>
 
 {#if progress}
-  <div class="goal" data-testId="WalletGoalProgress" class:reached={!hidden && progress.reached}>
+  <div class="goal" class:compact data-testId="WalletGoalProgress" class:reached={!hidden && progress.reached}>
     <div class="caption">
       <span
         >{$translate('wallets.goal')}: {#if hidden}<HiddenMoney
@@ -64,6 +65,27 @@
     flex-direction: column;
     gap: 0.35rem;
     font-size: 0.85rem;
+  }
+  .goal.compact {
+    flex-shrink: 0;
+    font-size: 0.75rem;
+    line-height: 1.15;
+    gap: 0.15rem;
+  }
+  .compact .caption,
+  .compact .details {
+    flex-wrap: nowrap;
+  }
+  .compact .caption > span,
+  .compact .details > span,
+  .compact .missing {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .compact progress {
+    height: 0.3rem;
   }
   .caption,
   .details {
