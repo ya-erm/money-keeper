@@ -1,5 +1,23 @@
 # Changelog
 
+## 2.38.0 - 2026-12-01
+
+### Added
+
+- Unallocated funds have a dedicated computed wallet card with expandable currency/account breakdowns. New allocations track the selected real account; older transfers remain explicitly unattributed until clarified.
+
+- Wallets can have an optional savings goal with an amount, currency and target date. Cards show progress using current balances in all currencies and saved exchange rates, including cross rates; missing rates are shown explicitly. Goals sync with wallets and are included in JSON backups. Hidden balances also hide goal amounts and progress.
+
+### Fixed
+
+- Wallet owner captions distinguish personal and shared wallets with person and shared-participants icons aligned slightly above the text.
+
+- Savings wallets also show a piggy-bank indicator without a background or border over their selected icon on cards and in wallet selectors. The target date is right-aligned with a concise “by” caption.
+
+- Wallet cards keep the same fixed height as account cards, including savings goals and the unallocated card; savings progress uses a compact layout.
+
+- Fixed query-only navigation updates when swiping wallet cards and prevented card scrolling from interrupting a link navigation.
+
 ## 2.37.5 - 2026-11-29
 
 ### Fixed

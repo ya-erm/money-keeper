@@ -1,10 +1,13 @@
 <script lang="ts">
+  import WalletOwner from './WalletOwner.svelte';
+  import WalletIcon from './WalletIcon.svelte';
   import { tick, onDestroy } from 'svelte';
-  import { goto } from '$app/navigation';
+  import { afterNavigate, goto } from '$app/navigation';
   import Icon from '@ya-erm/svelte-ui/Icon';
   import type { Participant, VirtualWallet } from '#lib/data/interfaces.js';
   import { settingsStore } from '#lib/data/settings.js';
   import { translate } from '#lib/translate/index.js';
+  import WalletGoalProgress from './WalletGoalProgress.svelte';
   import WalletOptionsButton from './WalletOptionsButton.svelte';
   import HiddenMoney from '#lib/ui/HiddenMoney.svelte';
   import { formatDebtMoney } from '#lib/debts/formatMoney.js';
@@ -13,14 +16,27 @@
   export let participants: Participant[];
   export let selectedId: string | undefined;
   export let currencies: string[];
+  export let unallocatedHidden = false;
+  export let unallocatedBalances: { currency: string; amount: number }[] = [];
   export let getBalance: (walletId: string, currency: string) => number;
   let container: HTMLDivElement;
   let previousId: string | undefined;
   let timer: ReturnType<typeof setTimeout> | undefined;
+  let navigating = false;
+  afterNavigate(() => {
+    clearTimeout(timer);
+    navigating = false;
+  });
+  function linkClick(event: MouseEvent) {
+    if ((event.target as Element).closest('a')) {
+      clearTimeout(timer);
+      navigating = true;
+    }
+  }
   let locallyHidden: Record<string, boolean> = {};
   $: align(selectedId, container);
   async function align(id: string | undefined, element: HTMLDivElement) {
-    if (!element || !id || id === previousId) return;
+    if (!element || id === undefined || id === previousId) return;
     previousId = id;
     await tick();
     const card = Array.from(element.querySelectorAll<HTMLElement>('[data-id]')).find((item) => item.dataset.id === id);
@@ -29,7 +45,8 @@
   }
   function scroll() {
     clearTimeout(timer);
-    timer = setTimeout(() => {
+    if (navigating) return;
+    timer = setTimeout(async () => {
       const cards = Array.from(container.querySelectorAll<HTMLElement>('[data-id]'));
       const center = container.scrollLeft + container.clientWidth / 2;
       const closest = cards.reduce<HTMLElement | null>(
@@ -41,24 +58,44 @@
             : best,
         null,
       );
-      if (closest?.dataset.id && closest.dataset.id !== selectedId)
-        void goto(`/wallets?wallet=${closest.dataset.id}`, { reset: false, replace: true });
+      const id = closest?.dataset.id;
+      if (id !== undefined && id !== selectedId) {
+        navigating = true;
+        try {
+          await goto(id === '' ? '/wallets?unallocated=1' : `/wallets?wallet=${encodeURIComponent(id)}`, {
+            reset: false,
+            replace: true,
+          });
+        } finally {
+          navigating = false;
+        }
+      }
     }, 150);
   }
   onDestroy(() => clearTimeout(timer));
 </script>
 
-<div class="cards" bind:this={container} on:scroll={scroll} data-testId="WalletCards">
+<div
+  class="cards"
+  bind:this={container}
+  on:scroll={scroll}
+  on:click|capture={linkClick}
+  role="presentation"
+  data-testId="WalletCards"
+>
   {#each wallets as wallet (wallet.id)}
     <div class="card" data-id={wallet.id} data-testId="WalletCard">
       <div class="card-content">
         <div class="card-heading">
-          <span class="wallet-icon"><Icon name={wallet.icon || 'mdi:wallet-outline'} padding={0.5} /></span>
+          <span class="wallet-icon"><WalletIcon icon={wallet.icon} goal={wallet.goal} padding={0.5} /></span>
           <a class="name" href={`/wallets?wallet=${wallet.id}`}
             ><span>{wallet.name}</span><span class="owner"
-              >{wallet.participantId
-                ? participants.find((person) => person.id === wallet.participantId)?.name
-                : $translate('wallets.shared')}</span
+              ><WalletOwner
+                personal={!!wallet.participantId}
+                name={wallet.participantId
+                  ? participants.find((person) => person.id === wallet.participantId)?.name
+                  : $translate('wallets.shared')}
+              /></span
             ></a
           >
           <WalletOptionsButton {wallet} />
@@ -83,6 +120,12 @@
               >{#if $settingsStore.hideBalances || locallyHidden[wallet.id]}<HiddenMoney size="lg" />{:else}0{/if}</span
             >{/if}
         </button>
+        {#if wallet.goal}<WalletGoalProgress
+            compact
+            goal={wallet.goal}
+            balances={currencies.map((currency) => ({ currency, amount: getBalance(wallet.id, currency) }))}
+            hidden={$settingsStore.hideBalances || locallyHidden[wallet.id]}
+          />{/if}
         <div class="footer">
           {#if !wallet.archived}<a href={`/wallets/transfer?wallet=${encodeURIComponent(wallet.id)}`}
               >{$translate('wallets.transfer')}</a
@@ -91,9 +134,44 @@
       </div>
     </div>
   {/each}
-  {#if !wallets.length}<a href="/wallets/create" class="card dashed"
-      ><Icon name="mdi:plus" />{$translate('wallets.new')}</a
-    >{/if}
+  <div class="card" data-id="" data-testId="UnallocatedCard">
+    <div class="card-content">
+      <div class="card-heading">
+        <span class="wallet-icon"><Icon name="mdi:wallet-outline" padding={0.5} /></span>
+        <a class="name" href="/wallets?unallocated=1"
+          ><span>{$translate('wallets.unallocated')}</span><span class="owner"
+            >{$translate('wallets.unallocated_hint')}</span
+          ></a
+        >
+      </div>
+      <button
+        type="button"
+        class="balance"
+        aria-label={$translate(
+          $settingsStore.hideBalances || unallocatedHidden ? 'accounts.show_balance' : 'accounts.hide_balance',
+        )}
+        on:click={() => (unallocatedHidden = !unallocatedHidden)}
+      >
+        {#each unallocatedBalances.filter((value) => value.amount !== 0 || unallocatedBalances.length === 1) as value (value.currency)}
+          <span data-testId="UnallocatedBalance"
+            >{#if $settingsStore.hideBalances || unallocatedHidden}<HiddenMoney
+                currency={value.currency}
+                size="lg"
+              />{:else}{formatDebtMoney(value.amount, { currency: value.currency })}{/if}</span
+          >
+        {/each}
+        {#if !unallocatedBalances.length || (unallocatedBalances.length > 1 && unallocatedBalances.every((value) => value.amount === 0))}<span
+            data-testId="UnallocatedBalance"
+            >{#if $settingsStore.hideBalances || unallocatedHidden}<HiddenMoney size="lg" />{:else}0{/if}</span
+          >{/if}
+      </button>
+      <div class="footer">
+        {#if wallets.some((wallet) => !wallet.archived)}<a href="/wallets/transfer?wallet="
+            >{$translate('wallets.transfer')}</a
+          >{:else}<a href="/wallets/create">{$translate('wallets.new')}</a>{/if}
+      </div>
+    </div>
+  </div>
 </div>
 
 <style>
@@ -113,6 +191,7 @@
     scroll-snap-align: center;
     flex-shrink: 0;
     height: 15rem;
+    display: flex;
     width: 25rem;
     max-width: 100%;
     border-radius: 2rem;
@@ -124,14 +203,17 @@
   }
   .card-content {
     width: 100%;
-    height: 100%;
+    flex: 1;
     padding: 1rem;
+    gap: 0.25rem;
+    min-height: 0;
     display: flex;
     flex-direction: column;
     align-items: center;
     justify-content: space-between;
   }
   .card-heading {
+    flex-shrink: 0;
     width: 100%;
     display: flex;
     align-items: center;
@@ -160,6 +242,9 @@
   }
 
   .balance {
+    min-height: 0;
+    overflow-y: auto;
+    max-width: 100%;
     border: 0;
     padding: 0;
     background: none;
@@ -175,6 +260,7 @@
   }
   .footer {
     min-height: 2.5rem;
+    flex-shrink: 0;
     display: flex;
     align-items: center;
   }
@@ -182,17 +268,6 @@
     color: var(--active-color);
     text-decoration: none;
     padding: 0.5rem;
-  }
-  .dashed {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    gap: 0.25rem;
-    border-style: dashed;
-    background: transparent;
-    border-color: var(--active-color);
-    color: var(--active-color);
-    text-decoration: none;
   }
   @media (min-width: 27rem) {
     .card:first-child {

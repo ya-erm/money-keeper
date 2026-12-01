@@ -23,7 +23,6 @@
   import ReloadPageButton from '#lib/ui/ReloadPageButton.svelte';
   import HiddenMoney from '#lib/ui/HiddenMoney.svelte';
   import { formatDebtMoney } from '#lib/debts/formatMoney.js';
-  import { fromMinor, toMinor } from '#lib/debts/calculations.js';
   import {
     orderedItems,
     walletBalance,
@@ -35,17 +34,23 @@
   import OperationDayHeader from '#lib/ui/OperationDayHeader.svelte';
   import { formatMoney } from '#lib/utils/formatMoney.js';
   import { groupBySelectorToMap } from '#lib/utils/groupBy.js';
+  import { walletOverviewStore } from '#lib/wallets/overview.js';
+  import UnallocatedDetails from '#lib/wallets/UnallocatedDetails.svelte';
   import WalletCards from '#lib/wallets/WalletCards.svelte';
   import TransactionListItem from '../transactions/TransactionListItem.svelte';
 
   let search = '';
+  let unallocatedHidden = false;
   let limit = 20;
   $: participant = $selectedParticipantStore;
   $: visible = orderedItems(
     $walletsStore.filter((wallet) => !wallet.archived),
     participant?.walletsOrder,
   );
-  $: currentWallet = $walletsStore.find((wallet) => wallet.id === $page.url.searchParams.get('wallet')) ?? visible[0];
+  $: unallocatedSelected = $page.url.searchParams.get('unallocated') === '1';
+  $: currentWallet = unallocatedSelected
+    ? undefined
+    : ($walletsStore.find((wallet) => wallet.id === $page.url.searchParams.get('wallet')) ?? visible[0]);
   $: cardWallets =
     currentWallet && !visible.some((wallet) => wallet.id === currentWallet.id) ? [...visible, currentWallet] : visible;
   $: allAccounts = [...$accountsStore, ...accountsService.deletedItems];
@@ -100,22 +105,6 @@
         walletContributions(currentWallet, $walletTransfersStore, currency).map((value) => ({ ...value, currency })),
       )
     : [];
-  $: unallocated = currencies.map((currency) => ({
-    currency,
-    amount: fromMinor(
-      $operationsStore
-        .filter((operation) => operation.account.currency === currency && Date.parse(operation.date) <= Date.now())
-        .reduce(
-          (sum, operation) => sum + toMinor(operation.amount * (operation.category.type === 'IN' ? 1 : -1), currency),
-          0,
-        ) -
-        $walletsStore.reduce(
-          (sum, wallet) => sum + toMinor(walletBalance(entriesByWallet.get(wallet.id) ?? [], currency), currency),
-          0,
-        ),
-      currency,
-    ),
-  }));
   function walletName(id?: string) {
     return (
       $walletsStore.find((wallet) => wallet.id === id)?.name ??
@@ -137,7 +126,9 @@
       <WalletCards
         wallets={cardWallets}
         participants={$participantHistoryStore}
-        selectedId={currentWallet?.id}
+        selectedId={currentWallet?.id ?? ''}
+        bind:unallocatedHidden
+        unallocatedBalances={$walletOverviewStore.get('') ?? []}
         currencies={currencies.length ? currencies : ['RSD']}
         getBalance={(id, currency) => walletBalance(entriesByWallet.get(id) ?? [], currency)}
       />
@@ -247,19 +238,7 @@
           </ShowMoreContainer>
           {#if !filtered.length}<p class="hint">{$translate('wallets.no_history')}</p>{/if}
         </section>
-      {/if}
-      <details class="unallocated">
-        <summary>{$translate('wallets.unallocated')}</summary>{#each unallocated as value (value.currency)}<div
-            class="contribution"
-          >
-            <span>{value.currency}</span><span data-testId="UnallocatedBalance"
-              >{#if $settingsStore.hideBalances}<HiddenMoney currency={value.currency} />{:else}{formatDebtMoney(
-                  value.amount,
-                  { currency: value.currency },
-                )}{/if}</span
-            >
-          </div>{/each}<a href="/wallets/transfer?wallet=">{$translate('wallets.transfer')}</a>
-      </details>
+      {:else}<UnallocatedDetails hidden={unallocatedHidden} />{/if}
     {:else}
       <div class="empty">
         <p>{$translate('wallets.empty')}</p>
@@ -343,12 +322,10 @@
     padding: 0.75rem 0;
     border-bottom: 1px solid var(--border-color);
   }
-  .contributions summary,
-  .unallocated summary {
+  .contributions summary {
     cursor: pointer;
     padding: 0.5rem 0;
   }
-  .unallocated,
   .empty {
     padding: 1rem;
   }
