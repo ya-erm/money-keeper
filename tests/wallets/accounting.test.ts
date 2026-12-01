@@ -847,7 +847,7 @@ test('shared operation metadata shows outlined percentages and tags without a do
     ...extra,
   });
   data.operations.push(
-    operation('even', 'Поровну', [500, 500]),
+    operation('even', 'Поровну', [500, 500], { locationLat: 44.8, locationLng: 20.4 }),
     operation('uneven', 'Неравные доли', [367, 633], {
       locationLat: 44.8,
       locationLng: 20.4,
