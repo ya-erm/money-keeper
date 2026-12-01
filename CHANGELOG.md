@@ -1,6 +1,6 @@
 # Changelog
 
-## 2.38.0 - 2026-11-30
+## 2.38.0 - 2026-12-01
 
 ### Added
 
@@ -10,9 +10,9 @@
 
 ### Fixed
 
-- Wallet owner captions distinguish personal and shared wallets with person and shared-participants icons.
+- Wallet owner captions distinguish personal and shared wallets with person and shared-participants icons aligned slightly above the text.
 
-- Savings wallets also show a circular piggy-bank badge over their selected icon on cards and in wallet selectors.
+- Savings wallets also show a piggy-bank indicator without a background or border over their selected icon on cards and in wallet selectors. The target date is right-aligned with a concise “by” caption.
 
 - Wallet cards keep the same fixed height as account cards, including savings goals and the unallocated card; savings progress uses a compact layout.
 

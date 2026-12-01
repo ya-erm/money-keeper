@@ -21,6 +21,7 @@
     vertical-align: middle;
   }
   .owner-icon {
+    transform: translateY(-2px);
     display: inline-flex;
     flex-shrink: 0;
   }

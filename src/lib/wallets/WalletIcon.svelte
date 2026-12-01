@@ -43,9 +43,6 @@
     box-sizing: border-box;
     line-height: 0;
     padding: 0;
-    border: 1px solid var(--border-color);
-    border-radius: 50%;
     color: var(--primary-text-color);
-    background: var(--background-color);
   }
 </style>

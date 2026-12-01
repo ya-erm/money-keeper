@@ -17,7 +17,11 @@
         month: 'short',
         year: 'numeric',
         timeZone: 'UTC',
-      }).format(new Date(`${goal.targetDate}T00:00:00Z`))
+      })
+        .formatToParts(new Date(`${goal.targetDate}T00:00:00Z`))
+        .filter((part, index, parts) => part.type !== 'literal' || index !== parts.length - 1)
+        .map((part) => part.value)
+        .join('')
     : '';
 </script>
 
@@ -53,7 +57,7 @@
         >
       {/if}
     {/if}
-    <time datetime={goal.targetDate}>{$translate('wallets.goal_due')}: {due}</time>
+    <time datetime={goal.targetDate}>{$translate('wallets.goal_due')} {due}</time>
   </div>
 {/if}
 
@@ -101,6 +105,10 @@
   .details,
   time {
     color: var(--secondary-text-color);
+  }
+  time {
+    align-self: flex-end;
+    text-align: right;
   }
   .caption strong {
     font-variant-numeric: tabular-nums;

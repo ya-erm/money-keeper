@@ -255,16 +255,17 @@ test('wallet cards keep account-card height with compact savings progress and re
     const bounds = element.getBoundingClientRect();
     const goal = element.querySelector('[data-testId=WalletGoalProgress]')!.getBoundingClientRect();
     const footer = element.querySelector('.footer')!.getBoundingClientRect();
+    const due = element.querySelector('time')!.getBoundingClientRect();
     const badge = element.querySelector('[data-testId=WalletSavingsBadge]')!;
     const badgeBounds = badge.getBoundingClientRect();
     const icon = badge.parentElement!.getBoundingClientRect();
     return {
       cardBottom: bounds.bottom,
       goalBottom: goal.bottom,
+      goalRight: goal.right,
+      dateRight: due.right,
       footerTop: footer.top,
       footerBottom: footer.bottom,
-      badgeWidth: badgeBounds.width,
-      badgeHeight: badgeBounds.height,
       badgeRight: badgeBounds.right,
       badgeBottom: badgeBounds.bottom,
       iconCenterX: icon.x + icon.width / 2,
@@ -272,8 +273,9 @@ test('wallet cards keep account-card height with compact savings progress and re
     };
   });
   expect(layout.goalBottom).toBeLessThanOrEqual(layout.footerTop);
+  expect(Math.abs(layout.goalRight - layout.dateRight)).toBeLessThan(1);
+  await expect(card.locator('time')).toHaveText('до 1 июл. 2027');
   expect(layout.footerBottom).toBeLessThan(layout.cardBottom);
-  expect(Math.abs(layout.badgeWidth - layout.badgeHeight)).toBeLessThan(0.5);
   expect(layout.badgeRight).toBeGreaterThan(layout.iconCenterX);
   expect(layout.badgeBottom).toBeGreaterThan(layout.iconCenterY);
   await expect(card.getByTestId('WalletGoalPercent')).toHaveText('60%');
