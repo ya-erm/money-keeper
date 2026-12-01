@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.38.1 - 2026-12-01
+
+### Fixed
+
+- Added consistent spacing around operation metadata separators between places, debt details and shared-wallet participants.
+
 ## 2.38.0 - 2026-12-01
 
 ### Added

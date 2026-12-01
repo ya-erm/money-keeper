@@ -159,7 +159,7 @@
         <div class="metadata" class:shared={sharedWalletOperation} data-testId="OperationMetadata">
           {#if knownPlace?.name}<span class="place-name" data-testId="OperationPlaceName">{knownPlace.name}</span
             >{/if}{#if knownPlace?.name && (transaction.debt || sharedWalletOperation)}
-            {metadataSeparator}
+            <span class="metadata-separator">·</span>
           {/if}
           {#if transaction.debt}<span class="debt-info" data-testId="TransactionDebtInfo">
               <span class="debt-symbol" data-testId="TransactionDebtIcon" aria-hidden="true"
@@ -177,7 +177,7 @@
                   )}{/if}</span
               >
             </span>{/if}{#if transaction.debt && sharedWalletOperation}
-            {metadataSeparator}
+            <span class="metadata-separator">·</span>
           {/if}
           {#if sharedWalletOperation}<span
               class="participants-symbol"
@@ -336,6 +336,10 @@
   }
   .small-text {
     font-size: 0.9rem;
+  }
+  .metadata-separator {
+    margin-inline: 0.25em;
+    flex-shrink: 0;
   }
   .debt-symbol,
   .participants-symbol {
