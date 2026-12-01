@@ -28,6 +28,8 @@
   .small .badge {
     right: -0.35rem;
     bottom: -0.25rem;
+    width: 1.125rem;
+    height: 1.125rem;
   }
   .badge {
     position: absolute;
@@ -36,10 +38,14 @@
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    padding: 0.1rem;
+    width: 1.25rem;
+    height: 1.25rem;
+    box-sizing: border-box;
+    line-height: 0;
+    padding: 0;
     border: 1px solid var(--border-color);
     border-radius: 50%;
     color: var(--primary-text-color);
-    background: var(--header-background-color);
+    background: var(--background-color);
   }
 </style>

@@ -263,6 +263,8 @@ test('wallet cards keep account-card height with compact savings progress and re
       goalBottom: goal.bottom,
       footerTop: footer.top,
       footerBottom: footer.bottom,
+      badgeWidth: badgeBounds.width,
+      badgeHeight: badgeBounds.height,
       badgeRight: badgeBounds.right,
       badgeBottom: badgeBounds.bottom,
       iconCenterX: icon.x + icon.width / 2,
@@ -271,6 +273,7 @@ test('wallet cards keep account-card height with compact savings progress and re
   });
   expect(layout.goalBottom).toBeLessThanOrEqual(layout.footerTop);
   expect(layout.footerBottom).toBeLessThan(layout.cardBottom);
+  expect(Math.abs(layout.badgeWidth - layout.badgeHeight)).toBeLessThan(0.5);
   expect(layout.badgeRight).toBeGreaterThan(layout.iconCenterX);
   expect(layout.badgeBottom).toBeGreaterThan(layout.iconCenterY);
   await expect(card.getByTestId('WalletGoalPercent')).toHaveText('60%');

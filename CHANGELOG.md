@@ -12,7 +12,7 @@
 
 - Wallet owner captions distinguish personal and shared wallets with person and shared-participants icons.
 
-- Savings wallets also show a small piggy-bank badge over their selected icon on cards and in wallet selectors.
+- Savings wallets also show a circular piggy-bank badge over their selected icon on cards and in wallet selectors.
 
 - Wallet cards keep the same fixed height as account cards, including savings goals and the unallocated card; savings progress uses a compact layout.
 
