@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.39.0 - 2026-12-02
+
+### Added
+
+- API tokens can have an optional name. Set it when creating a token or rename an existing token in settings.
+
 ## 2.38.1 - 2026-12-01
 
 ### Fixed
