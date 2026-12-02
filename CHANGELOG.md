@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.39.1 - 2026-12-02
+
+### Fixed
+
+- Active recurring operations show their next date again, with a warning when it is in the past. Completed recurring operations keep the next date hidden.
+
 ## 2.39.0 - 2026-12-02
 
 ### Added
