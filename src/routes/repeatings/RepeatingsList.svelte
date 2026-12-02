@@ -140,6 +140,14 @@
               <span> - in future</span>
             {/if}
           </div>
+          {#if !repeating.endDate || dayjs(repeating.endDate).isAfter(dayjs())}
+            <div>
+              Next: {repeating.nextDate.format('D MMMM YYYY')}
+              {#if repeating.nextDate.isBefore(dayjs())}
+                <span> - ⚠️ in past</span>
+              {/if}
+            </div>
+          {/if}
         </div>
         {#if repeating.lastDate.isBefore(dayjs()) && (repeating.endDate ? repeating.nextDate.isBefore(dayjs(repeating.endDate)) : true)}
           <Button onClick={() => createNextOperation(repeating)}>{$translate('common.create')}</Button>
