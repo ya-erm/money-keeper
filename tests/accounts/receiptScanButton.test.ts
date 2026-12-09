@@ -137,22 +137,36 @@ test('defaults to hidden and saves the preference independently for each account
   await expect(shortcut).toHaveCount(0);
 });
 
-test('can enable the shortcut when creating an account and retains it in JSON export', async ({ page }) => {
-  await openReadyPath(page, '/accounts?action=create');
-  const form = page.getByTestId('AccountForm');
-  await expect(form.getByLabel(preferenceLabel)).not.toBeChecked();
-  await form.locator('input[name="name"]').fill(accountName);
-  await form.locator('input[name="currency"]').fill('RSD');
-  await form.getByLabel(preferenceLabel).check();
-  await form.locator('button[type="submit"]').click();
-  await expect(form).toHaveCount(0);
-  await page.reload();
-  await expect(page.getByTestId('AccountScanReceiptButton')).toBeVisible();
-  await openReadyPath(page, '/settings/import-export');
-  await page.getByText('Show', { exact: true }).click();
-  const exported = JSON.parse(await page.locator('textarea').nth(1).inputValue());
-  expect(exported.accounts).toEqual([expect.objectContaining({ name: accountName, showReceiptScanButton: true })]);
-});
+for (const hasExistingAccount of [false, true]) {
+  const accountKind = hasExistingAccount ? 'another account' : 'the first account';
+  test(`shows the shortcut immediately when creating ${accountKind}`, async ({ page }) => {
+    if (hasExistingAccount) await seed(page, false, { includeOtherAccount: false });
+    await page.getByRole('link', { name: 'Create account', exact: true }).first().click();
+    const form = page.getByTestId('AccountForm');
+    const newAccountName = 'New receipt account';
+    await expect(form.getByLabel(preferenceLabel)).not.toBeChecked();
+    await form.locator('input[name="name"]').fill(newAccountName);
+    await form.locator('input[name="currency"]').fill('RSD');
+    await form.getByLabel(preferenceLabel).check();
+    await form.locator('button[type="submit"]').click();
+    await expect(form).toHaveCount(0);
+
+    const shortcut = page.getByTestId('AccountScanReceiptButton');
+    await expect(shortcut).toBeVisible();
+    await expect(page.getByTestId('AccountCard').filter({ hasText: newAccountName })).toBeInViewport({ ratio: 0.9 });
+    const accounts = await storedRows<Account>(page, 'accounts');
+    const newAccount = accounts.find((account) => account.name === newAccountName);
+    expect(newAccount?.showReceiptScanButton).toBe(true);
+    await expect(shortcut).toHaveAttribute('href', `/transactions/create?accountId=${newAccount?.id}&scan-receipt=1`);
+
+    await openReadyPath(page, '/settings/import-export');
+    await page.getByText('Show', { exact: true }).click();
+    const exported = JSON.parse(await page.locator('textarea').nth(1).inputValue());
+    expect(exported.accounts).toContainEqual(
+      expect.objectContaining({ name: newAccountName, showReceiptScanButton: true }),
+    );
+  });
+}
 
 for (const width of [390, 1440]) {
   test(`opens the scanner with the selected account and saves the reviewed operation at ${width}px`, async ({

@@ -13,6 +13,7 @@
     getSearchParam,
     groupBySelector,
     pastOperationsPredicate,
+    setSearchParam,
   } from '#lib/utils/index.js';
 
   import AccountCard from './AccountCard.svelte';
@@ -27,6 +28,7 @@
   $: operationsByAccount = groupBySelector(operations, (t) => t.account.id);
 
   $: cardId = getSearchParam($page, 'account-card');
+  $: action = getSearchParam($page, 'action');
 
   let accountsContainerElement: Element;
   let accountListElement: Element;
@@ -34,7 +36,7 @@
   const scrollToCard = (id?: string | number) => {
     if (!id) return;
     const card = accountListElement.querySelector(`#account-card-${id}`);
-    card?.scrollIntoView({ behavior: 'auto', inline: 'center' });
+    card?.scrollIntoView({ behavior: 'auto', block: 'nearest', inline: 'center' });
   };
 
   const handleScroll = async () => {
@@ -50,14 +52,15 @@
     }
   };
 
-  onMount(async () => {
-    if (cardId) {
-      scrollToCard(cardId);
-    } else if (accounts.length) {
-      // Select first account card by default
-      await goto(`?account-card=${accounts[0].id}`, { reset: false });
-    }
+  let mounted = false;
+  onMount(() => {
+    mounted = true;
   });
+
+  $: if (mounted && cardId) scrollToCard(cardId);
+  $: if (mounted && !cardId && !action && accounts.length) {
+    void setSearchParam($page, 'account-card', String(accounts[0].id));
+  }
 </script>
 
 <div class="accounts-container" bind:this={accountsContainerElement}>

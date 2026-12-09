@@ -19,6 +19,7 @@
 
   export let opened: boolean;
   export let account: Account | null = null;
+  export let onCreate: ((id: string) => Promise<void>) | undefined = undefined;
 
   let name = account?.name ?? '';
   let icon = account?.icon;
@@ -29,9 +30,11 @@
   let showReceiptScanButton = account?.showReceiptScanButton ?? false;
 
   const handleSave = async () => {
+    const existingAccount = account;
+    const id = existingAccount?.id ?? uuid();
     await accountsService.save({
-      ...account,
-      id: account?.id ?? uuid(),
+      ...existingAccount,
+      id,
       name,
       icon,
       color,
@@ -40,6 +43,7 @@
       archived,
       showReceiptScanButton,
     });
+    if (!existingAccount) await onCreate?.(id);
     opened = false;
   };
 
