@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.39.2 - 2026-12-09
+
+### Fixed
+
+- The QR scan button updates immediately when the account setting is saved. Creating an account on the accounts screen opens its card and shows the button if enabled.
+
 ## 2.39.1 - 2026-12-02
 
 ### Fixed

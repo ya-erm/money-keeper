@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { goto } from '$app/navigation';
   import { page } from '#lib/page.js';
 
   import { accountsStore } from '#lib/data/index.js';
@@ -8,7 +9,7 @@
   import { isWideScreen } from '#lib/ui/layout/media.js';
   import ModalContainer from '#lib/ui/ModalContainer.svelte';
   import ReloadPageButton from '#lib/ui/ReloadPageButton.svelte';
-  import { deleteSearchParam, getSearchParam } from '#lib/utils/index.js';
+  import { deleteSearchParam, getSearchParam, withSearchParams } from '#lib/utils/index.js';
 
   import AccountButtons from './AccountButtons.svelte';
   import AccountCards from './AccountCards.svelte';
@@ -28,6 +29,7 @@
   const closeOperation = () => void deleteSearchParam($page, ['operation-id', 'accountId']);
 
   let opened = false;
+  let editingAccount: AccountViewModel | null = null;
   let previousAction: string | null = null;
 
   $: if (action !== previousAction) {
@@ -41,9 +43,12 @@
   }
 
   const handleAccountEdit = (item: AccountViewModel) => {
-    account = item;
+    editingAccount = item;
     opened = true;
   };
+
+  const handleAccountCreate = (id: string) =>
+    goto(withSearchParams($page, { action: null, 'account-card': id }), { replace: true, reset: false });
 
   let operationsContainer: HTMLDivElement;
   let header: 'accounts' | 'operations' = 'accounts';
@@ -78,7 +83,7 @@
 
 {#if opened}
   <ModalContainer>
-    <AccountModal account={action === 'create' ? null : account} bind:opened />
+    <AccountModal account={action === 'create' ? null : editingAccount} bind:opened onCreate={handleAccountCreate} />
   </ModalContainer>
 {/if}
 
