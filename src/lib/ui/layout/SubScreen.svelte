@@ -39,7 +39,7 @@
   <div
     class="sub-screen"
     style:--panel-width={width}
-    tabindex={focusOnOpen ? -1 : undefined}
+    tabindex="-1"
     on:keydown={handleKeydown}
     use:subScreenHistory={manageHistory ? onBack : null}
     use:focusScreen={focusOnOpen}
