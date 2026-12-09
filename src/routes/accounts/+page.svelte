@@ -48,8 +48,6 @@
   };
 
   const handleAccountCreate = (id: string) =>
-    // The current pathname already includes the configured base path.
-    // eslint-disable-next-line svelte/no-navigation-without-resolve
     goto(withSearchParams($page, { action: null, 'account-card': id }), { replace: true, reset: false });
 
   let operationsContainer: HTMLDivElement;
