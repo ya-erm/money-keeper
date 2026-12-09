@@ -7,7 +7,7 @@ const getLocators = (page: Page) => {
   return {
     form,
     nameInput: form.locator('input[name="name"]'),
-    iconInput: form.locator('input[name="icon"]'),
+    iconButton: form.getByTestId('AccountIconButton'),
     currencyInput: form.locator('input[name="currency"]'),
     colorInput: form.locator('input[name="color"]'),
     submitButton: form.locator('button[type="submit"]'),
@@ -28,13 +28,16 @@ test.describe('Accounts > Create', () => {
   test('create new account', async ({ page }) => {
     await openPathAsync(page, '/accounts?action=create');
 
-    const { form, nameInput, currencyInput, iconInput, colorInput, submitButton, accountCardName } = getLocators(page);
+    const { form, nameInput, currencyInput, iconButton, colorInput, submitButton, accountCardName } = getLocators(page);
 
     const accountName = 'Bank card';
 
     await nameInput.fill(accountName);
     await currencyInput.fill('USD');
-    await iconInput.fill('mdi:credit-card');
+    await iconButton.click();
+    const picker = page.getByTestId('AccountIconPicker');
+    await picker.getByRole('button', { name: 'mdi:credit-card-outline', exact: true, includeHidden: true }).click();
+    await expect(picker).toHaveCount(0);
     await colorInput.fill('#cccccc');
     await expect.soft(page).toHaveScreenshot('1-account-create-form-filled.png');
     await submitButton.click();

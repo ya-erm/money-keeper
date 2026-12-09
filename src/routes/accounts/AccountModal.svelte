@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { page } from '#lib/page.js';
   import { v4 as uuid } from 'uuid';
 
   import { accountTagsService, accountTagsStore, accountsService } from '#lib/data/index.js';
@@ -6,14 +7,18 @@
   import { translate } from '#lib/translate/index.js';
   import Button from '@ya-erm/svelte-ui/Button';
   import Checkbox from '@ya-erm/svelte-ui/Checkbox';
-  import Icon from '@ya-erm/svelte-ui/Icon';
   import Input from '@ya-erm/svelte-ui/Input';
   import InputLabel from '@ya-erm/svelte-ui/InputLabel';
+  import GridCircleItem from '#lib/ui/GridCircleItem.svelte';
+  import SubScreen from '#lib/ui/layout/SubScreen.svelte';
   import Modal from '#lib/ui/Modal.svelte';
+  import { deleteSearchParam, getSearchParam, setSearchParam } from '#lib/utils/index.js';
   import { showErrorToast, showSuccessToast } from '@ya-erm/svelte-ui/toasts';
   import TagsList from '#lib/widgets/TagsList.svelte';
 
+  import CategoryIcons from '../categories/CategoryIcons.svelte';
   import DeleteAccountModal from './DeleteAccountModal.svelte';
+  import accountIcons from './icons.json';
 
   $: accountTags = $accountTagsStore;
 
@@ -28,6 +33,20 @@
   let selectedTags = account?.tagIds;
   let archived = account?.archived;
   let showReceiptScanButton = account?.showReceiptScanButton ?? false;
+
+  const fallbackIcon = 'mdi:wallet-outline';
+  $: iconSelecting = getSearchParam($page, 'account-icon') === '1';
+
+  const openIconSelecting = () =>
+    void setSearchParam($page, 'account-icon', '1', {
+      replace: false,
+      state: { ...$page.state, accountIconPicker: true },
+    });
+
+  const closeIconSelecting = () => {
+    if ($page.state.accountIconPicker) history.back();
+    else void deleteSearchParam($page, 'account-icon');
+  };
 
   const handleSave = async () => {
     const existingAccount = account;
@@ -79,11 +98,17 @@
   <form class="flex-col gap-1" data-testId="AccountForm" on:submit|preventDefault={handleSave}>
     <Input label={$translate('accounts.name')} name="name" bind:value={name} required />
     <Input label={$translate('accounts.currency')} name="currency" bind:value={currency} required />
-    <Input label={$translate('accounts.icon')} name="icon" bind:value={icon} optional translate={$translate}>
-      <a slot="end" href="https://icon-sets.iconify.design/" target="_blank" rel="noopener noreferrer">
-        <Icon name="mdi:open-in-new" padding={0.5} />
-      </a>
-    </Input>
+    <div class="icon-field">
+      <span>{$translate('accounts.icon')}</span>
+      <div>
+        <GridCircleItem
+          icon={icon || fallbackIcon}
+          label={$translate('icons.select_icon')}
+          onClick={openIconSelecting}
+          testId="AccountIconButton"
+        />
+      </div>
+    </div>
     <Input
       label={$translate('accounts.color')}
       type="color"
@@ -138,11 +163,52 @@
       {/if}
     </div>
   </form>
+  {#if iconSelecting}
+    <SubScreen
+      visible
+      manageHistory={false}
+      focusOnOpen
+      title={$translate('icons.select_icon')}
+      onBack={closeIconSelecting}
+      testId="AccountIconPicker"
+    >
+      <CategoryIcons
+        icon={icon ?? null}
+        icons={accountIcons}
+        {fallbackIcon}
+        manualLabel={$translate('icons.name')}
+        onSelect={(value) => {
+          icon = value?.trim() || undefined;
+          closeIconSelecting();
+        }}
+      >
+        <p slot="custom-help" class="icon-help">
+          {$translate('icons.custom_format', { values: { example: fallbackIcon } })}
+          <a href="https://icon-sets.iconify.design/" target="_blank" rel="noopener noreferrer">
+            {$translate('icons.browse_iconify')}
+          </a>
+        </p>
+      </CategoryIcons>
+    </SubScreen>
+  {/if}
 </Modal>
 
 <DeleteAccountModal bind:opened={deleteModalOpened} onDelete={handleDelete} />
 
 <style>
+  .icon-field {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .icon-help {
+    margin: 0;
+    color: var(--secondary-text-color);
+  }
+  .icon-help a {
+    display: block;
+    margin-top: 0.25rem;
+  }
   .subtitle {
     font-size: 0.9rem;
     opacity: 0.5;

@@ -8,6 +8,7 @@ declare namespace App {
   interface PageState {
     subScreens?: string[];
     categoryIconPicker?: boolean;
+    accountIconPicker?: boolean;
     debtContactFromList?: boolean;
   }
   interface Locals {

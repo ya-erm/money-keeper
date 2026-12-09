@@ -280,6 +280,10 @@ export const ruDict: Dictionary = {
   'icons.select_icon': 'Выберите значок',
   'icons.recommended': 'Рекомендуемые',
   'icons.custom': 'Пользовательский',
+  'icons.name': 'Название значка',
+  'icons.preview': 'Предпросмотр значка',
+  'icons.browse_iconify': 'Найти значок в Iconify',
+  'icons.custom_format': 'Введите полное название с набором, например {example}.',
   // Groups
   'groups.title': 'Группы',
   'groups.create_group': 'Создать группу',
