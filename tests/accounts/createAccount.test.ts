@@ -38,16 +38,24 @@ test.describe('Accounts > Create', () => {
     const picker = page.getByTestId('AccountIconPicker');
     await picker.getByRole('button', { name: 'mdi:credit-card-outline', exact: true, includeHidden: true }).click();
     await expect(picker).toHaveCount(0);
-    await colorInput.fill('#cccccc');
+    const iconBackground = iconButton.locator('.circle');
+    await form.locator('input[type="color"]').fill('#f4bd87');
+    await expect(iconBackground).toHaveCSS('background-color', 'rgb(244, 189, 135)');
+    const selectedBackground = 'rgb(76, 164, 224)';
+    await colorInput.fill('#4ca4e0');
+    await expect(iconBackground).toHaveCSS('background-color', selectedBackground);
     await expect.soft(page).toHaveScreenshot('1-account-create-form-filled.png');
     await submitButton.click();
 
     await expect(form).toHaveCount(0);
     await expect(accountCardName.filter({ hasText: accountName })).toBeVisible();
+    const cardIcon = page.getByTestId('AccountCard').filter({ hasText: accountName }).locator('.account-icon');
+    await expect(cardIcon).toHaveCSS('background-color', selectedBackground);
     await expect.soft(page).toHaveScreenshot('2-account-created-card.png');
 
     await page.reload({ waitUntil: 'networkidle' });
 
     await expect(accountCardName.filter({ hasText: accountName })).toBeVisible();
+    await expect(cardIcon).toHaveCSS('background-color', selectedBackground);
   });
 });

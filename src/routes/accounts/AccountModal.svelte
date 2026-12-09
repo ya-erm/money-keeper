@@ -93,6 +93,7 @@
 {#snippet iconButton()}
   <GridCircleItem
     icon={icon || fallbackIcon}
+    backgroundColor={color}
     label={$translate('icons.select_icon')}
     onClick={openIconSelecting}
     testId="AccountIconButton"
