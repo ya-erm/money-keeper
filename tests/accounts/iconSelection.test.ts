@@ -46,7 +46,13 @@ test('picks an icon from the scrollable catalog without losing the account draft
 });
 
 test('previews a custom name and remembers the chosen icon after editing an account', async ({ page }, testInfo) => {
-  const account = { id: 'icon-account', name: 'Сбережения', currency: 'RSD', icon: 'mdi:bank-outline' };
+  const account = {
+    id: 'icon-account',
+    name: 'Сбережения',
+    currency: 'RSD',
+    icon: 'mdi:bank-outline',
+    color: '#e3b973',
+  };
   const data = JSON.parse(mockData);
   await importMockDataAsync(page, JSON.stringify({ ...data, accounts: [account], operations: [] }));
   await openPathAsync(page, `/accounts?account-card=${account.id}`);
@@ -65,6 +71,19 @@ test('previews a custom name and remembers the chosen icon after editing an acco
   };
 
   await openEdit();
+  await expect(form.locator('input[name="color"]')).toHaveValue(account.color);
+  await expect(iconButton.locator('.circle')).toHaveCSS('background-color', 'rgb(227, 185, 115)');
+  const [iconBox, nameBox, currencyBox] = await Promise.all([
+    iconButton.boundingBox(),
+    form.locator('input[name="name"]').boundingBox(),
+    form.locator('input[name="currency"]').boundingBox(),
+  ]);
+  if (!iconBox || !nameBox || !currencyBox) throw new Error('Account form fields are not visible');
+  expect(iconBox.x + iconBox.width).toBeLessThan(nameBox.x);
+  expect(iconBox.y + iconBox.height).toBeGreaterThan(nameBox.y);
+  expect(currencyBox.y).toBeGreaterThan(nameBox.y + nameBox.height);
+  await page.screenshot({ path: testInfo.outputPath('account-edit-layout-390.png'), animations: 'disabled' });
+
   await iconButton.click();
   await picker.getByText('Пользовательский', { exact: true }).click();
   await expect(input).toHaveValue(account.icon);
@@ -86,6 +105,7 @@ test('previews a custom name and remembers the chosen icon after editing an acco
 
   await page.reload({ waitUntil: 'networkidle' });
   await openEdit();
+  await expect(form.locator('input[name="color"]')).toHaveValue(account.color);
   await iconButton.click();
   await expect(input).toHaveValue('mdi:pencil');
 });

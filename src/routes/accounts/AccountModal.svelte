@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { DEFAULT_ACCOUNT_COLOR, getAccountIconForeground } from '#lib/accountIconColor.js';
   import { page } from '#lib/page.js';
   import { v4 as uuid } from 'uuid';
 
@@ -28,13 +29,14 @@
 
   let name = account?.name ?? '';
   let icon = account?.icon;
-  let color = account?.color;
+  let color = account?.color || DEFAULT_ACCOUNT_COLOR;
   let currency = account?.currency ?? '';
   let selectedTags = account?.tagIds;
   let archived = account?.archived;
   let showReceiptScanButton = account?.showReceiptScanButton ?? false;
 
   const fallbackIcon = 'mdi:wallet-outline';
+  $: iconBackground = color || DEFAULT_ACCOUNT_COLOR;
   $: iconSelecting = getSearchParam($page, 'account-icon') === '1';
 
   const openIconSelecting = () =>
@@ -56,7 +58,7 @@
       id,
       name,
       icon,
-      color,
+      color: iconBackground,
       currency,
       tagIds: selectedTags,
       archived,
@@ -90,35 +92,24 @@
   };
 </script>
 
-{#snippet iconButton()}
-  <GridCircleItem
-    icon={icon || fallbackIcon}
-    backgroundColor={color}
-    label={$translate('icons.select_icon')}
-    onClick={openIconSelecting}
-    testId="AccountIconButton"
-  />
-{/snippet}
-
 <Modal width={20} bind:opened>
   <div slot="header" class="text-center mb-1">
     <div class="font-bold">{account?.name ?? $translate('accounts.new_account')}</div>
     <div class="subtitle" class:visibility-hidden={!archived}>{$translate('accounts.archived')}</div>
   </div>
   <form class="flex-col gap-1" data-testId="AccountForm" on:submit|preventDefault={handleSave}>
-    <div class:account-name-row={!account}>
-      {#if !account}
-        {@render iconButton()}
-      {/if}
-      <Input label={$translate('accounts.name')} name="name" bind:value={name} required />
+    <div class="account-name-row">
+      <GridCircleItem
+        icon={icon || fallbackIcon}
+        backgroundColor={iconBackground}
+        iconColor={getAccountIconForeground(iconBackground)}
+        label={$translate('icons.select_icon')}
+        onClick={openIconSelecting}
+        testId="AccountIconButton"
+      />
+      <Input label={$translate('accounts.name')} name="name" bind:value={name} required v2 />
     </div>
     <Input label={$translate('accounts.currency')} name="currency" bind:value={currency} required />
-    {#if account}
-      <div class="icon-field">
-        <span>{$translate('accounts.icon')}</span>
-        <div>{@render iconButton()}</div>
-      </div>
-    {/if}
     <Input
       label={$translate('accounts.color')}
       type="color"
@@ -211,11 +202,6 @@
     grid-template-columns: auto minmax(0, 1fr);
     align-items: center;
     gap: 0.75rem;
-  }
-  .icon-field {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
   }
   .icon-help {
     margin: 0;

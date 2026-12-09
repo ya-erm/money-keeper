@@ -3,6 +3,7 @@
 
   export let icon: string;
   export let backgroundColor: string | undefined = undefined;
+  export let iconColor: string | undefined = undefined;
   export let text: string | null = null;
   export let label: string | undefined = undefined;
   export let onClick: (() => void) | null = null;
@@ -26,7 +27,7 @@
 >
   <div class="circle" style:background-color={backgroundColor}>
     <div class="circle-icon">
-      <Icon name={icon} size={2} />
+      <Icon name={icon} size={2} color={iconColor} />
     </div>
   </div>
   {#if text}

@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.40.2 - 2026-12-09
+
+### Changed
+
+- Account forms default to a white icon background. Both creating and editing an account put the icon beside the outlined name field, with currency on the next row.
+
 ## 2.40.1 - 2026-12-09
 
 ### Changed
