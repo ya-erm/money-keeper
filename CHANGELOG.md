@@ -5,6 +5,7 @@
 ### Changed
 
 - The new account form places the icon to the left of the name field, with currency on the next row.
+- Category forms also place the icon to the left of the name field.
 
 ## 2.40.0 - 2026-12-09
 
