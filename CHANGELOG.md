@@ -1,5 +1,13 @@
 # Changelog
 
+## 2.40.1 - 2026-12-09
+
+### Changed
+
+- The new account form places the icon to the left of the name field, with currency on the next row.
+- Category forms also place the icon to the left of the name field.
+- The account form previews the selected background color on the icon as the color changes.
+
 ## 2.40.0 - 2026-12-09
 
 ### Added

@@ -82,6 +82,13 @@
     <MultiSwitch {options} selected={selectedOption} onChange={handleChangeType} />
 
     <div class="w-full flex gap-1 items-center">
+      <div class="flex-col gap-0.5">
+        <GridCircleItem
+          icon={icon || suggestedIcon || 'mdi:folder-outline'}
+          label={$translate('icons.select_icon')}
+          onClick={openIconSelecting}
+        />
+      </div>
       <Input
         label={$translate('categories.name')}
         list="categories"
@@ -95,9 +102,6 @@
           <option value={$translate(option)}></option>
         {/each}
       </datalist>
-      <div class="flex-col gap-0.5">
-        <GridCircleItem icon={icon || suggestedIcon || 'mdi:folder-outline'} onClick={openIconSelecting} />
-      </div>
     </div>
     <div class="w-full grid-col-2 gap-1">
       {#if !!category && onDelete}
