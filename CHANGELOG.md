@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.40.1 - 2026-12-09
+
+### Changed
+
+- The new account form places the icon to the left of the name field, with currency on the next row.
+
 ## 2.40.0 - 2026-12-09
 
 ### Added

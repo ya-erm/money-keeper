@@ -90,25 +90,34 @@
   };
 </script>
 
+{#snippet iconButton()}
+  <GridCircleItem
+    icon={icon || fallbackIcon}
+    label={$translate('icons.select_icon')}
+    onClick={openIconSelecting}
+    testId="AccountIconButton"
+  />
+{/snippet}
+
 <Modal width={20} bind:opened>
   <div slot="header" class="text-center mb-1">
     <div class="font-bold">{account?.name ?? $translate('accounts.new_account')}</div>
     <div class="subtitle" class:visibility-hidden={!archived}>{$translate('accounts.archived')}</div>
   </div>
   <form class="flex-col gap-1" data-testId="AccountForm" on:submit|preventDefault={handleSave}>
-    <Input label={$translate('accounts.name')} name="name" bind:value={name} required />
-    <Input label={$translate('accounts.currency')} name="currency" bind:value={currency} required />
-    <div class="icon-field">
-      <span>{$translate('accounts.icon')}</span>
-      <div>
-        <GridCircleItem
-          icon={icon || fallbackIcon}
-          label={$translate('icons.select_icon')}
-          onClick={openIconSelecting}
-          testId="AccountIconButton"
-        />
-      </div>
+    <div class:account-name-row={!account}>
+      {#if !account}
+        {@render iconButton()}
+      {/if}
+      <Input label={$translate('accounts.name')} name="name" bind:value={name} required />
     </div>
+    <Input label={$translate('accounts.currency')} name="currency" bind:value={currency} required />
+    {#if account}
+      <div class="icon-field">
+        <span>{$translate('accounts.icon')}</span>
+        <div>{@render iconButton()}</div>
+      </div>
+    {/if}
     <Input
       label={$translate('accounts.color')}
       type="color"
@@ -196,6 +205,12 @@
 <DeleteAccountModal bind:opened={deleteModalOpened} onDelete={handleDelete} />
 
 <style>
+  .account-name-row {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: center;
+    gap: 0.75rem;
+  }
   .icon-field {
     display: flex;
     align-items: center;
