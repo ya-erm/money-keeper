@@ -279,6 +279,10 @@ export const enDict: Dictionary = {
   'icons.select_icon': 'Select icon',
   'icons.recommended': 'Recommended',
   'icons.custom': 'Custom',
+  'icons.name': 'Icon name',
+  'icons.preview': 'Icon preview',
+  'icons.browse_iconify': 'Browse Iconify',
+  'icons.custom_format': 'Enter the full name including the icon set, for example {example}.',
   // Groups
   'groups.title': 'Groups',
   'groups.create_group': 'Create group',

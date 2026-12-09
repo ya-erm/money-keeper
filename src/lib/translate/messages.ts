@@ -244,6 +244,10 @@ export type Messages =
   | 'icons.select_icon'
   | 'icons.recommended'
   | 'icons.custom'
+  | 'icons.name'
+  | 'icons.preview'
+  | 'icons.browse_iconify'
+  | 'icons.custom_format'
   // Groups
   | 'groups.title'
   | 'groups.create_group'

@@ -7,6 +7,7 @@
   import { inject } from '@vercel/analytics';
 
   import '#lib/icons.js';
+  import '#lib/accountIcons.js';
   import '#lib/translate/index.js';
 
   import Toasts from '@ya-erm/svelte-ui/toasts/Toasts';

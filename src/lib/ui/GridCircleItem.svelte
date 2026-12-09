@@ -3,6 +3,7 @@
 
   export let icon: string;
   export let text: string | null = null;
+  export let label: string | undefined = undefined;
   export let onClick: (() => void) | null = null;
   export let selected: boolean = false;
   export let testId: string | undefined = undefined;
@@ -17,6 +18,7 @@
   class:dashed
   data-testId={testId}
   data-id={dataId}
+  aria-label={label}
   disabled={!onClick}
   class="grid-item w-full flex-col flex-center gap-0.5"
   type="button"

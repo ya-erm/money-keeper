@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.40.0 - 2026-12-09
+
+### Added
+
+- Accounts have a dedicated icon picker with 130 built-in suggestions and a custom icon name field with a live preview and a link to Iconify.
+
 ## 2.39.2 - 2026-12-09
 
 ### Fixed
