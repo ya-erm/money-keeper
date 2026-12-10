@@ -24,6 +24,11 @@ test.describe('Accounts > Create', () => {
     await expect(nameInput).toHaveAttribute('required', '');
     await expect(currencyInput).toHaveAttribute('required', '');
     await expect(colorInput).toHaveValue('#ffffff');
+    const nativeColor = page.getByTestId('AccountForm').locator('input[type="color"]');
+    await expect(nativeColor).toHaveValue('#ffffff');
+    await expect(nativeColor).toHaveCSS('outline-style', 'solid');
+    await expect(nativeColor).toHaveCSS('outline-color', 'rgb(127, 127, 127)');
+    await nativeColor.click({ trial: true });
     await expect(iconButton.locator('.circle')).toHaveCSS('background-color', 'rgb(255, 255, 255)');
 
     const accountName = 'Everyday account';
