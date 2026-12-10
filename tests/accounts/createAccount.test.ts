@@ -16,13 +16,33 @@ const getLocators = (page: Page) => {
 };
 
 test.describe('Accounts > Create', () => {
-  test('name and currency are required', async ({ page }) => {
+  test('requires a name and currency and defaults the icon background to white', async ({ page }, testInfo) => {
     await openPathAsync(page, '/accounts?action=create');
 
-    const { nameInput, currencyInput } = getLocators(page);
+    const { nameInput, currencyInput, colorInput, iconButton, submitButton } = getLocators(page);
 
-    expect(await nameInput.getAttribute('required')).toBe('');
-    expect(await currencyInput.getAttribute('required')).toBe('');
+    await expect(nameInput).toHaveAttribute('required', '');
+    await expect(currencyInput).toHaveAttribute('required', '');
+    await expect(colorInput).toHaveValue('#ffffff');
+    await expect(iconButton.locator('.circle')).toHaveCSS('background-color', 'rgb(255, 255, 255)');
+
+    const accountName = 'Everyday account';
+    await nameInput.fill(accountName);
+    await currencyInput.fill('RSD');
+    await page.screenshot({ path: testInfo.outputPath('account-default-white-390.png'), animations: 'disabled' });
+
+    await page.emulateMedia({ colorScheme: 'dark' });
+    await expect(page.locator('body')).toHaveClass(/dark-mode/);
+    await expect(iconButton.locator('svg')).toHaveCSS('color', 'rgb(0, 0, 0)');
+    await submitButton.click();
+    const cardIcon = page.getByTestId('AccountCard').filter({ hasText: accountName }).locator('.account-icon');
+    await expect(cardIcon).toHaveCSS('background-color', 'rgb(255, 255, 255)');
+    await expect(cardIcon.locator('svg')).toHaveCSS('color', 'rgb(0, 0, 0)');
+
+    await openPathAsync(page, '/accounts/list');
+    const listIcon = page.getByRole('button', { name: accountName, exact: true }).locator('.account-icon');
+    await expect(listIcon).toHaveCSS('background-color', 'rgb(255, 255, 255)');
+    await expect(listIcon.locator('svg')).toHaveCSS('color', 'rgb(0, 0, 0)');
   });
 
   test('create new account', async ({ page }) => {

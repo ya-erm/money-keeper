@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { getAccountIconForeground } from '#lib/accountIconColor.js';
   import type { Account, AccountViewModel, CurrencyRate } from '#lib/data/interfaces.js';
   import { settingsStore } from '#lib/data/index.js';
   import { localAccountBalancesHidden } from '#lib/accountBalanceVisibility.js';
@@ -40,7 +41,11 @@
   </div>
   <div class="flex items-center gap-0.5">
     <div class="account-icon" style:background={account.color}>
-      <Icon name={account.icon ?? 'mdi:credit-card-outline'} padding={0.5} />
+      <Icon
+        name={account.icon ?? 'mdi:credit-card-outline'}
+        color={getAccountIconForeground(account.color)}
+        padding={0.5}
+      />
     </div>
     <div class="flex-col items-start gap-0.25">
       <div class="account-name text-ellipsis-all">{account.name}</div>
