@@ -110,14 +110,16 @@
       <Input label={$translate('accounts.name')} name="name" bind:value={name} required v2 />
     </div>
     <Input label={$translate('accounts.currency')} name="currency" bind:value={currency} required />
-    <Input
-      label={$translate('accounts.color')}
-      type="color"
-      name="color"
-      bind:value={color}
-      translate={$translate}
-      optional
-    />
+    <div class="account-color-field">
+      <Input
+        label={$translate('accounts.color')}
+        type="color"
+        name="color"
+        bind:value={color}
+        translate={$translate}
+        optional
+      />
+    </div>
     <div class="flex-col gap-0.5">
       <InputLabel text={$translate('accounts.tags')} optional translate={$translate} />
       <TagsList
@@ -202,6 +204,29 @@
     grid-template-columns: auto minmax(0, 1fr);
     align-items: center;
     gap: 0.75rem;
+  }
+  .account-color-field :global(input[type='color']) {
+    width: 1.75rem;
+    height: 1.75rem;
+    border-radius: 50%;
+    outline: 1px solid var(--secondary-text-color);
+    outline-offset: -1px;
+    cursor: pointer;
+  }
+  .account-color-field :global(input[type='color']::-webkit-color-swatch-wrapper) {
+    padding: 2px;
+  }
+  .account-color-field :global(input[type='color']::-webkit-color-swatch) {
+    border: 0;
+    border-radius: 50%;
+  }
+  .account-color-field :global(input[type='color']::-moz-color-swatch) {
+    border: 0;
+    border-radius: 50%;
+  }
+  .account-color-field :global(input[type='color']:focus-visible) {
+    outline: 2px solid var(--active-color);
+    outline-offset: 1px;
   }
   .icon-help {
     margin: 0;

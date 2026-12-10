@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.40.3 - 2026-12-10
+
+### Fixed
+
+- The system color swatch in the account form has a visible outline, including when its color is white.
+
 ## 2.40.2 - 2026-12-09
 
 ### Changed
