@@ -23,6 +23,12 @@
   import MonthSelect from './MonthSelect.svelte';
   import { groupTransactionsByComment } from './groupTransactionsByComment';
   import { intervalEndStore, intervalStartStore, intervalTypeStore } from './store';
+  import { splitWalletAmount, walletDistribution, type WalletFilter, type WalletOption } from './walletDistribution';
+
+  export let walletsEnabled: boolean;
+  export let options: WalletOption[];
+  export let filter: WalletFilter;
+  type AnalyticsAmount = { sum: number; shares?: ReadonlyMap<string, number>; excluded?: boolean };
 
   $: categories = $categoriesStore;
   $: currencyRates = $currencyRatesStore;
@@ -51,7 +57,7 @@
 
   $: findRateFn = (currency: string) => findRate(currencyRates, mainCurrency, currency);
 
-  $: filteredTransactions = transactions.filter(
+  $: periodTransactions = transactions.filter(
     (t) =>
       dayjs(t.date).isAfter(startDate) &&
       dayjs(t.date).isBefore(endDate) &&
@@ -59,10 +65,50 @@
       !t.category.system,
   );
 
+  $: showDistribution = walletsEnabled && filter.showDistribution;
+  $: selectedWalletIds = walletsEnabled && filter.selectedIds !== null ? new Set(filter.selectedIds) : null;
+  $: knownWalletIds = new Set(options.map(({ id }) => id));
+  $: analyticsAmounts = new Map<string, AnalyticsAmount>(
+    periodTransactions.map((transaction) => {
+      const fullAmount =
+        (transaction.category.type === 'IN' ? 1 : -1) *
+        personalAmount(transaction) *
+        findRateFn(transaction.account.currency);
+      if (!selectedWalletIds && !showDistribution) return [transaction.id, { sum: fullAmount }];
+
+      const shares = splitWalletAmount(transaction.amount, transaction.walletAllocation, fullAmount, knownWalletIds);
+      if (!selectedWalletIds) return [transaction.id, { sum: fullAmount, shares }];
+
+      let sum = 0;
+      let included = false;
+      for (const [id, value] of shares) {
+        if (selectedWalletIds.has(id) && value !== 0) {
+          sum += value;
+          included = true;
+        } else {
+          shares.delete(id);
+        }
+      }
+      return [transaction.id, { sum, shares, excluded: !included }];
+    }),
+  );
+  $: filteredTransactions = periodTransactions.filter((transaction) => !analyticsAmounts.get(transaction.id)?.excluded);
+
   $: transactionsByCategories = groupByKey(filteredTransactions, 'categoryId');
   $: groups = Object.entries(transactionsByCategories)
     .map(([categoryId, transactions]) => {
       const category = categories.find((c) => c.id === categoryId) ?? transactions?.[0]?.category;
+      // Local aggregation for this calculation, with no reactive consumers of the map itself.
+      // eslint-disable-next-line svelte/prefer-svelte-reactivity
+      const walletAmounts = new Map<string, number>();
+      let sum = 0;
+      for (const transaction of transactions ?? []) {
+        const amounts = analyticsAmounts.get(transaction.id);
+        sum += amounts?.sum ?? 0;
+        if (showDistribution && amounts?.shares) {
+          for (const [id, value] of amounts.shares) walletAmounts.set(id, (walletAmounts.get(id) ?? 0) + value);
+        }
+      }
       return {
         category,
         categoryId,
@@ -72,11 +118,8 @@
           transactions?.map((transaction) => transaction.account) ?? [],
           $localAccountBalancesHidden,
         ),
-        sum:
-          transactions?.reduce(
-            (sum, t) => sum + (t.category.type === 'IN' ? 1 : -1) * personalAmount(t) * findRateFn(t.account.currency),
-            0,
-          ) ?? 0,
+        sum,
+        distribution: showDistribution ? walletDistribution(walletAmounts, options) : [],
       };
     })
     .sort((a, b) => a.sum - b.sum);
@@ -87,10 +130,7 @@
   $: commentGroups = selectedGroup
     ? groupTransactionsByComment(
         selectedGroup.transactions,
-        (transaction) =>
-          (transaction.category.type === 'IN' ? 1 : -1) *
-          personalAmount(transaction) *
-          findRateFn(transaction.account.currency),
+        (transaction) => analyticsAmounts.get(transaction.id)?.sum ?? 0,
       ).map((group) => ({
         ...group,
         hasHiddenBalanceAccount: hasHiddenBalanceAccount(
@@ -144,9 +184,24 @@
               <span class="percentage">{formatPercent(getGroupPercentage(group, incomingTotal, outgoingTotal))}</span>
             </div>
           </button>
+          {#if group.distribution.length}
+            {@const label = group.distribution
+              .map(({ name, percent }) => `${name} ${formatPercent(percent)}`)
+              .join(', ')}
+            <div class="wallet-distribution" role="img" aria-label={label} title={label}>
+              {#each group.distribution as segment (segment.id)}
+                <span style:width={`${segment.percent}%`} style:background={segment.color}></span>
+              {/each}
+            </div>
+          {/if}
         </li>
       {/each}
     </ul>
+    {#if selectedWalletIds && !groups.length}
+      <p class="empty-selection">
+        {$translate(selectedWalletIds.size ? 'common.nothing_found' : 'analytics.categories.no_wallets_selected')}
+      </p>
+    {/if}
     <hr />
     <div class="total-container">
       <div class="total">
@@ -231,6 +286,20 @@
   }
   .item.selected button {
     color: var(--active-color);
+  }
+  .wallet-distribution {
+    display: flex;
+    height: 4px;
+    margin-top: 0.25rem;
+    border-radius: 2px;
+    overflow: hidden;
+  }
+  .wallet-distribution > span {
+    flex-shrink: 0;
+  }
+  .empty-selection {
+    text-align: center;
+    color: var(--secondary-text-color);
   }
   @media (hover: hover) {
     .item button:hover {

@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.41.0 - 2026-12-13
+
+### Added
+
+- Category analytics can filter by wallet shares, including unallocated amounts, and show each category's wallet distribution as a colored bar.
+
 ## 2.40.3 - 2026-12-10
 
 ### Fixed
