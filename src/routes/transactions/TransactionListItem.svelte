@@ -225,7 +225,6 @@
               ><Icon name="ion:people-outline" size={1} /><span>{allocationRatio}</span></span
             >{/if}
           {#if transaction.tags?.length}
-            {#if knownPlace?.name || transaction.debt || sharedWalletOperation}&nbsp;{/if}
             <span class="tags">
               {#each transaction.tags as tag (tag.id)}
                 <span class="tag" class:deleted={tag.deleted}>#{tag.name}</span>
@@ -420,6 +419,9 @@
   }
   .metadata.shared .tags {
     flex: 0 2 auto;
+  }
+  .metadata.shared > span + .tags {
+    margin-inline-start: 0.25em;
   }
   .participants-symbol {
     align-items: center;
