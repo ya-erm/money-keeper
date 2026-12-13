@@ -19,7 +19,7 @@
 
 <article class="wallet-card" data-testId={unallocated ? 'UnallocatedCard' : 'WalletCard'} data-id={wallet.id}>
   <div class="heading">
-    <span class="wallet-icon"><WalletIcon icon={wallet.icon} goal={wallet.goal} size={1.25} /></span>
+    <WalletIcon {wallet} size={1.25} padding={0.25} />
     <a class="name" {href}
       ><strong>{wallet.name}</strong><span class="hint"
         >{#if unallocated}{ownerName}{:else}<WalletOwner
@@ -64,10 +64,6 @@
     background: var(--header-background-color);
     overflow-wrap: anywhere;
     min-width: 0;
-  }
-  .wallet-icon {
-    display: inline-flex;
-    flex-shrink: 0;
   }
   .heading :global(.options) {
     position: absolute;

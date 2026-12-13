@@ -1,3 +1,4 @@
+import { derived } from 'svelte/store';
 import type { VirtualWallet, WalletTransfer } from './interfaces';
 import { BaseService } from './service';
 
@@ -19,5 +20,9 @@ class WalletTransfersService extends BaseService<WalletTransfer> {
 }
 export const walletsService = new WalletsService();
 export const walletsStore = walletsService.$wallets;
+export const walletHistoryByIdStore = derived(
+  walletsStore,
+  (wallets) => new Map([...wallets, ...walletsService.deletedItems].map((wallet) => [wallet.id, wallet])),
+);
 export const walletTransfersService = new WalletTransfersService();
 export const walletTransfersStore = walletTransfersService.$transfers;

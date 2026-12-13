@@ -17,17 +17,21 @@
   import { participantsService, participantsStore } from '#lib/data/participants.js';
   import { translate } from '#lib/translate/index.js';
   import Layout from '#lib/ui/layout/Layout.svelte';
+  import GridCircleItem from '#lib/ui/GridCircleItem.svelte';
   import HeaderFormSubmitButton from '#lib/ui/layout/HeaderFormSubmitButton.svelte';
   import Modal from '#lib/ui/Modal.svelte';
   import Icon from '@ya-erm/svelte-ui/Icon';
   import SubScreen from '#lib/ui/layout/SubScreen.svelte';
   import CategoryIcons from '../../routes/categories/CategoryIcons.svelte';
+  import { getWalletColor, getWalletIconForeground, walletColorPattern } from './color.js';
   import { walletIcons } from './icons.js';
 
   export let creating = false;
   export let id: string | null = null;
   let draftId = uuid();
   let initializedId: string | null = null;
+  let initialColor = getWalletColor({ id: draftId });
+  let color = initialColor;
   let name = '';
   let ownerId = '';
   let icon: string | null = null;
@@ -40,6 +44,7 @@
   let goalDate = '';
   let selectingGoalCurrency = false;
   let initialGoal = '';
+  $: iconBackground = getWalletColor({ id: draftId, color });
   function goalValue() {
     return goalEnabled
       ? { amount: Number(goalAmount), currency: goalCurrency.trim().toUpperCase(), targetDate: goalDate }
@@ -57,6 +62,8 @@
     initializedId = wallet.id;
     name = wallet.name;
     icon = wallet.icon ?? null;
+    initialColor = getWalletColor(wallet);
+    color = initialColor;
     ownerId = wallet.participantId ?? '';
     draftId = wallet.id;
     goalEnabled = !!wallet.goal;
@@ -95,6 +102,7 @@
         id: draftId,
         name: name.trim(),
         icon: icon?.trim() || undefined,
+        color: creating || color !== initialColor ? getWalletColor({ id: draftId, color }) : current?.color,
         participantId: ownerId || undefined,
         archived,
         // Editing another field must not overwrite a goal updated on another device.
@@ -144,18 +152,29 @@
   {#if creating || wallet}
     <form class="wallet-form flex-col gap-1" data-testId="WalletForm" on:submit|preventDefault={() => save()}>
       {#if wallet?.archived}<p class="hint">{$translate('accounts.archived')}</p>{/if}
-      <Input label={$translate('wallets.name')} name="wallet-name" bind:value={name} required maxlength={100} />
-      <button
-        type="button"
-        class="icon-picker"
-        aria-label={$translate('icons.select_icon')}
-        data-testId="WalletIconButton"
-        on:click={() => (iconSelecting = true)}
-      >
-        <Icon name={icon || 'mdi:wallet-outline'} size={2} /><span>{$translate('icons.select_icon')}</span><Icon
-          name="mdi:chevron-right"
+      <div class="wallet-name-row">
+        <GridCircleItem
+          icon={icon || 'mdi:wallet-outline'}
+          backgroundColor={iconBackground}
+          iconColor={getWalletIconForeground(iconBackground)}
+          label={$translate('icons.select_icon')}
+          onClick={() => (iconSelecting = true)}
+          testId="WalletIconButton"
         />
-      </button>
+        <Input label={$translate('wallets.name')} name="wallet-name" bind:value={name} required maxlength={100} v2 />
+      </div>
+      <div class="wallet-color-field">
+        <Input
+          label={$translate('wallets.color')}
+          name="wallet-color"
+          type="color"
+          bind:value={color}
+          pattern={walletColorPattern}
+          maxlength={7}
+          title="#RRGGBB"
+          required
+        />
+      </div>
       <label class="owner"
         >{$translate('wallets.owner')}
         <select name="wallet-owner" bind:value={ownerId}>
@@ -293,21 +312,19 @@
     max-width: 30rem;
     margin: auto;
   }
-  .icon-picker {
-    display: flex;
+  .wallet-name-row {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
     align-items: center;
     gap: 0.75rem;
-    padding: 0.75rem;
-    border: 1px solid var(--border-color);
-    border-radius: 0.75rem;
-    font: inherit;
-    background: var(--header-background-color);
-    color: var(--primary-text-color);
-    cursor: pointer;
   }
-  .icon-picker span {
-    flex: 1;
-    text-align: left;
+  .wallet-color-field :global(input[type='color']) {
+    width: 2rem;
+    height: 2rem;
+    outline: 1px solid var(--secondary-text-color);
+    outline-offset: -1px;
+    border-radius: 0.375rem;
+    cursor: pointer;
   }
   .owner {
     display: flex;

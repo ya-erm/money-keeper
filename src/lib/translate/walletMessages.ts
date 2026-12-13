@@ -3,6 +3,7 @@ export const walletRu = {
   'wallets.unsaved_order_description': 'Порядок изменён. Сохранить его перед выходом из сортировки?',
   'wallets.discard_order': 'Отменить изменения',
   'wallets.enable': 'Включить виртуальные кошельки',
+  'wallets.show_operation_colors': 'Обводка значков операций цветами кошельков',
   'wallets.title': 'Кошельки',
   'wallets.list': 'Список кошельков',
   'wallets.sort': 'Сортировка кошельков',
@@ -27,6 +28,7 @@ export const walletRu = {
 
   'wallets.new': 'Создать кошелёк',
   'wallets.name': 'Название',
+  'wallets.color': 'Цвет',
   'wallets.goal_invalid': 'Укажите положительную сумму цели, валюту и дату.',
   'wallets.goal_missing_rates': 'Нет курса для',
   'wallets.goal_due': 'до',
@@ -108,6 +110,7 @@ export const walletEn: Record<WalletMessage, string> = {
   'wallets.unsaved_order_description': 'The order has changed. Save it before leaving sorting mode?',
   'wallets.discard_order': 'Discard changes',
   'wallets.enable': 'Enable virtual wallets',
+  'wallets.show_operation_colors': 'Outline operation icons with wallet colors',
   'wallets.title': 'Wallets',
   'wallets.list': 'Wallet list',
   'wallets.sort': 'Sort wallets',
@@ -132,6 +135,7 @@ export const walletEn: Record<WalletMessage, string> = {
 
   'wallets.new': 'Create wallet',
   'wallets.name': 'Name',
+  'wallets.color': 'Color',
   'wallets.goal_invalid': 'Enter a positive target amount, currency and date.',
   'wallets.goal_missing_rates': 'Missing exchange rate for',
   'wallets.goal_due': 'by',

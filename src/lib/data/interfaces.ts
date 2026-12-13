@@ -14,6 +14,7 @@ export type GlobalSettings = {
   id: 'global';
   selectedMember?: string | null;
   hideBalances?: boolean;
+  showOperationWalletColors?: boolean;
   selectedParticipants?: Record<string, string>;
 };
 
@@ -113,12 +114,19 @@ export type AccountViewModel = Account & {
   tags: Tag[];
 };
 
+export type CategoryWalletFilter = {
+  /** null includes all wallets, including wallets added after the selection was saved. */
+  selectedIds: string[] | null;
+  showDistribution: boolean;
+};
+
 /** A profile within the existing workspace, independent of authentication. */
 export type Participant = {
   id: string;
   name: string;
   accountsOrder?: string[];
   walletsOrder?: string[];
+  categoryWalletFilter?: CategoryWalletFilter;
   /** @deprecated Retained for older backups; participant visibility is no longer applied. */
   hiddenAccountIds?: string[];
   /** @deprecated Retained for older backups; participant visibility is no longer applied. */
@@ -139,6 +147,7 @@ export type WalletSavingsGoal = {
 export type VirtualWallet = {
   goal?: WalletSavingsGoal;
   icon?: string;
+  color?: string;
   id: string;
   name: string;
   participantId?: string;

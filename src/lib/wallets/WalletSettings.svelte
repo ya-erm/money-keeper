@@ -7,6 +7,7 @@
   import { accountsService } from '#lib/data/accounts.js';
   import { participantsService, participantsStore, selectedParticipantStore } from '#lib/data/participants.js';
   import { membersService, memberSettingsStore } from '#lib/data/members.js';
+  import { settingsService, settingsStore } from '#lib/data/settings.js';
   import { walletsStore, walletTransfersStore } from '#lib/data/wallets.js';
   import {
     SYSTEM_CATEGORY_TRANSFER_IN,
@@ -105,6 +106,19 @@
       {/if}
 
       <p class="hint" id="wallets-budget-hint">{$translate('wallets.budget_hint')}</p>
+      {#if $memberSettingsStore?.walletsEnabled}
+        <label class="visibility">
+          <input
+            type="checkbox"
+            checked={$settingsStore.showOperationWalletColors ?? false}
+            disabled={busy}
+            on:change={(event) => {
+              const showOperationWalletColors = event.currentTarget.checked;
+              void run(() => settingsService.updateSettings({ showOperationWalletColors }));
+            }}
+          />{$translate('wallets.show_operation_colors')}
+        </label>
+      {/if}
     </div>
     <div class="section-heading">
       <h2>{$translate('wallets.title')}</h2>
@@ -190,6 +204,11 @@
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(145px, 1fr));
     gap: 0.75rem;
+  }
+  @media (max-width: 767px) {
+    .wallet-grid {
+      grid-template-columns: minmax(0, 1fr);
+    }
   }
   .wallet-toggle {
     display: flex;
