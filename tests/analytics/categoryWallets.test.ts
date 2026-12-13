@@ -94,6 +94,7 @@ test('filters category totals and shows wallet shares only when requested', asyn
   const groceries = page.locator('li[data-id=food]');
   const bar = groceries.getByRole('img', { name: /Travel/ });
   const dialog = page.getByRole('dialog', { name: 'Filter by wallets' });
+  const heading = dialog.getByRole('heading', { name: 'Filter by wallets' });
   const apply = dialog.getByRole('button', { name: 'Apply' });
   const all = dialog.getByRole('button', { name: 'Select all' });
   const clear = dialog.getByRole('button', { name: 'Clear selection' });
@@ -103,6 +104,11 @@ test('filters category totals and shows wallet shares only when requested', asyn
   await expect(bar).toHaveCount(0);
   await filter.click();
   await expect(all).toBeDisabled();
+  await expect(heading).toBeFocused();
+  await page.screenshot({ path: testInfo.outputPath('wallet-filter-initial-focus-390px.png'), animations: 'disabled' });
+  await page.keyboard.press('Tab');
+  await expect(clear).toBeFocused();
+  await expect(clear).toHaveCSS('outline-style', 'solid');
   await expect(dialog.getByRole('listitem').filter({ hasText: 'Travel' }).locator('.swatch')).toHaveCSS(
     'background-color',
     'rgb(184, 64, 130)',
@@ -147,11 +153,15 @@ test('filters category totals and shows wallet shares only when requested', asyn
 
   await page.reload({ waitUntil: 'networkidle' });
   await expect(groceries).toContainText('-60 USD');
-  await filter.click();
+  await filter.press('Enter');
+  await expect(heading).toBeFocused();
+  await page.keyboard.press('Tab');
+  await expect(all).toBeFocused();
   await expect(distribution).toBeChecked();
   await expect(dialog.getByRole('checkbox', { name: 'Travel', exact: true })).toBeChecked();
   await expect(dialog.getByRole('checkbox', { name: 'Home', exact: true })).not.toBeChecked();
-  await dialog.getByRole('button', { name: 'Cancel' }).click();
+  await page.keyboard.press('Escape');
+  await expect(filter).toBeFocused();
 
   await viewCategoriesAs('maria');
   await expect(groceries).toContainText('-200 USD');

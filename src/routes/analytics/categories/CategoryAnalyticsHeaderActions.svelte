@@ -14,6 +14,7 @@
   export let filter: CategoryWalletFilter = initialWalletFilter;
   export let onApply: ((value: CategoryWalletFilter) => Promise<void>) | undefined = undefined;
 
+  const dialogId = 'category-wallet-filter';
   let opened = false;
   let saving = false;
   let draftIds: string[] = [];
@@ -57,7 +58,11 @@
 </div>
 
 {#if walletsEnabled}
-  <Modal id="category-wallet-filter" bind:opened header={$translate('analytics.categories.wallet_filter')} width={21}>
+  <Modal id={dialogId} bind:opened width={21}>
+    <!-- svelte-ignore a11y_autofocus (Keep the initial dialog focus on its heading.) -->
+    <h2 slot="header" id={`${dialogId}.header`} class="filter-heading" tabindex="-1" autofocus>
+      {$translate('analytics.categories.wallet_filter')}
+    </h2>
     <div class="bulk-actions">
       <Button
         appearance="link"
@@ -99,6 +104,15 @@
 <style>
   .actions {
     display: flex;
+  }
+  .filter-heading {
+    font-weight: 600;
+    font-size: inherit;
+    text-align: center;
+    margin: 0 0 1rem;
+  }
+  .filter-heading:focus {
+    outline: none;
   }
   .bulk-actions {
     display: flex;
