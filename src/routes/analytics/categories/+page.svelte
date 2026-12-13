@@ -2,6 +2,8 @@
   import { onMount } from 'svelte';
 
   import { memberSettingsStore, operationsStore, settingsStore } from '#lib/data/index.js';
+  import type { CategoryWalletFilter } from '#lib/data/interfaces.js';
+  import { participantsService, selectedParticipantStore } from '#lib/data/participants.js';
   import { walletsService, walletsStore } from '#lib/data/wallets.js';
   import { translate } from '#lib/translate/index.js';
   import Layout from '#lib/ui/layout/Layout.svelte';
@@ -11,13 +13,18 @@
   import { resetAnalyticsBalancesVisibility } from '../store';
   import CategoriesAnalytics from './CategoriesAnalytics.svelte';
   import CategoryAnalyticsHeaderActions from './CategoryAnalyticsHeaderActions.svelte';
-  import { initialWalletFilter, unallocatedWalletId, type WalletFilter } from './walletDistribution';
+  import { initialWalletFilter, unallocatedWalletColor, unallocatedWalletId } from '#lib/wallets/distribution.js';
 
   onMount(resetAnalyticsBalancesVisibility);
 
-  let preference: { workspace: string | null | undefined; filter: WalletFilter } | undefined;
+  let temporaryFilter: { workspace: string | null | undefined; filter: CategoryWalletFilter } | undefined;
   $: workspace = $settingsStore.selectedMember;
-  $: filter = preference && preference.workspace === workspace ? preference.filter : initialWalletFilter;
+  $: participant = $selectedParticipantStore;
+  $: filter = participant
+    ? (participant.categoryWalletFilter ?? initialWalletFilter)
+    : temporaryFilter && temporaryFilter.workspace === workspace
+      ? temporaryFilter.filter
+      : initialWalletFilter;
   $: walletsEnabled = $memberSettingsStore?.walletsEnabled ?? false;
   $: usedWalletIds = new Set(
     walletsEnabled
@@ -32,10 +39,16 @@
         .concat({
           id: unallocatedWalletId,
           name: $translate('wallets.unallocated'),
-          color: 'var(--secondary-text-color)',
+          color: unallocatedWalletColor,
         })
     : [];
-  const onApply = (value: WalletFilter) => (preference = { workspace, filter: value });
+  async function onApply(value: CategoryWalletFilter) {
+    if (participant) {
+      await participantsService.updatePreferences({ categoryWalletFilter: value });
+    } else {
+      temporaryFilter = { workspace, filter: value };
+    }
+  }
 </script>
 
 <Layout

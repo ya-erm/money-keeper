@@ -2,6 +2,7 @@
   import dayjs, { type Dayjs } from 'dayjs';
   import { personalAmount } from '#lib/debts/calculations.js';
   import { localAccountBalancesHidden } from '#lib/accountBalanceVisibility.js';
+  import type { CategoryWalletFilter } from '#lib/data/interfaces.js';
 
   import {
     categoriesStore,
@@ -23,11 +24,11 @@
   import MonthSelect from './MonthSelect.svelte';
   import { groupTransactionsByComment } from './groupTransactionsByComment';
   import { intervalEndStore, intervalStartStore, intervalTypeStore } from './store';
-  import { splitWalletAmount, walletDistribution, type WalletFilter, type WalletOption } from './walletDistribution';
+  import { splitWalletAmount, walletDistribution, type WalletOption } from '#lib/wallets/distribution.js';
 
   export let walletsEnabled: boolean;
   export let options: WalletOption[];
-  export let filter: WalletFilter;
+  export let filter: CategoryWalletFilter;
   type AnalyticsAmount = { sum: number; shares?: ReadonlyMap<string, number>; excluded?: boolean };
 
   $: categories = $categoriesStore;
@@ -65,9 +66,12 @@
       !t.category.system,
   );
 
-  $: selectedWalletIds = walletsEnabled && filter.selectedIds !== null ? new Set(filter.selectedIds) : null;
-  $: showDistribution = walletsEnabled && filter.showDistribution && (selectedWalletIds?.size ?? options.length) > 1;
   $: knownWalletIds = new Set(options.map(({ id }) => id));
+  $: selectedWalletIds =
+    walletsEnabled && filter.selectedIds !== null
+      ? new Set(filter.selectedIds.filter((id) => knownWalletIds.has(id)))
+      : null;
+  $: showDistribution = walletsEnabled && filter.showDistribution && (selectedWalletIds?.size ?? options.length) > 1;
   $: analyticsAmounts = new Map<string, AnalyticsAmount>(
     periodTransactions.map((transaction) => {
       const fullAmount =

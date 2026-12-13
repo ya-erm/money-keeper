@@ -1,5 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { splitWalletAmount, unallocatedWalletId as unallocated, walletDistribution } from './walletDistribution';
+import {
+  splitWalletAmount,
+  unallocatedWalletId as unallocated,
+  walletDistribution,
+} from '#lib/wallets/distribution.js';
 
 describe('analytics wallet amounts', () => {
   const knownWallets = new Set(['travel', 'home']);

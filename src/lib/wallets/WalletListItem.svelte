@@ -30,7 +30,7 @@
   }}
 >
   <span class="drag-zone" class:collapsed={!draggable}><Icon name="mdi:drag" /></span>
-  <span class="wallet-icon"><WalletIcon icon={wallet.icon} goal={wallet.goal} padding={0.5} /></span>
+  <span class="wallet-icon"><WalletIcon {wallet} padding={0.5} /></span>
   <span class="identity"
     ><span>{wallet.name}</span>{#if ownerName}<small
         ><WalletOwner personal={!!wallet.participantId} name={ownerName} /></small

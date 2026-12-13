@@ -66,7 +66,7 @@
         selecting = true;
       }}
     >
-      <WalletIcon icon={selected.icon} goal={selected.goal} size={1.15} /><span>{selected.name}</span><Icon
+      <WalletIcon wallet={selected} size={1.15} padding={0.2} /><span>{selected.name}</span><Icon
         name="mdi:chevron-down"
         size={0.9}
       />

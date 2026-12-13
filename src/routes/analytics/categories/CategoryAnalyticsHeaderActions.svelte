@@ -2,17 +2,20 @@
   import Button from '@ya-erm/svelte-ui/Button';
   import Checkbox from '@ya-erm/svelte-ui/Checkbox';
   import Modal from '@ya-erm/svelte-ui/Modal';
+  import { showErrorToast } from '@ya-erm/svelte-ui/toasts';
+  import type { CategoryWalletFilter } from '#lib/data/interfaces.js';
   import HeaderButton from '#lib/ui/layout/HeaderButton.svelte';
   import { translate } from '#lib/translate/index.js';
   import AnalyticsBalancesVisibilityButton from '../AnalyticsBalancesVisibilityButton.svelte';
-  import { initialWalletFilter, type WalletFilter, type WalletOption } from './walletDistribution';
+  import { initialWalletFilter, type WalletOption } from '#lib/wallets/distribution.js';
 
   export let walletsEnabled = false;
   export let options: WalletOption[] = [];
-  export let filter: WalletFilter = initialWalletFilter;
-  export let onApply: ((value: WalletFilter) => void) | undefined = undefined;
+  export let filter: CategoryWalletFilter = initialWalletFilter;
+  export let onApply: ((value: CategoryWalletFilter) => Promise<void>) | undefined = undefined;
 
   let opened = false;
+  let saving = false;
   let draftIds: string[] = [];
   let draftShowDistribution = false;
   $: allSelected = options.every(({ id }) => draftIds.includes(id));
@@ -27,10 +30,18 @@
   const toggleWallet = (id: string, checked: boolean) => {
     draftIds = checked ? [...draftIds, id] : draftIds.filter((selected) => selected !== id);
   };
-  const apply = () => {
+  const apply = async () => {
+    if (saving) return;
     const selected = options.filter(({ id }) => draftIds.includes(id)).map(({ id }) => id);
-    onApply?.({ selectedIds: allSelected ? null : selected, showDistribution: draftShowDistribution });
-    opened = false;
+    saving = true;
+    try {
+      await onApply?.({ selectedIds: allSelected ? null : selected, showDistribution: draftShowDistribution });
+      opened = false;
+    } catch {
+      showErrorToast($translate('wallets.save_failed'));
+    } finally {
+      saving = false;
+    }
   };
 </script>
 
@@ -79,8 +90,8 @@
       />
     </div>
     <div class="grid-col-2 gap-1">
-      <Button text={$translate('common.cancel')} color="secondary" onClick={() => (opened = false)} />
-      <Button text={$translate('common.apply')} onClick={apply} />
+      <Button text={$translate('common.cancel')} color="secondary" disabled={saving} onClick={() => (opened = false)} />
+      <Button text={$translate('common.apply')} disabled={saving} onClick={apply} />
     </div>
   </Modal>
 {/if}

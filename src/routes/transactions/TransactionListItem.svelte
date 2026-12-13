@@ -2,8 +2,10 @@
   import Iconify from '@iconify/svelte';
   import Icon from '@ya-erm/svelte-ui/Icon';
 
-  import { memberSettingsStore } from '#lib/data/index.js';
+  import { memberSettingsStore, settingsStore } from '#lib/data/index.js';
   import { debtContactsStore } from '#lib/data/debtContacts.js';
+  import { walletHistoryByIdStore } from '#lib/data/wallets.js';
+  import { operationWalletDistribution } from '#lib/wallets/distribution.js';
   import { allocationPercentages } from '#lib/wallets/percentages.js';
   import { personalAmount } from '#lib/debts/calculations.js';
   import { formatDebtMoney } from '#lib/debts/formatMoney.js';
@@ -34,6 +36,19 @@
   $: percentages = allocationPercentages(transaction.walletAllocation);
   $: sharedWalletOperation = percentages.length > 1;
   $: allocationRatio = percentages.join('/');
+  $: walletSegments =
+    $memberSettingsStore?.walletsEnabled && $settingsStore.showOperationWalletColors && transaction.walletAllocation
+      ? operationWalletDistribution(
+          transaction.amount,
+          transaction.walletAllocation,
+          $walletHistoryByIdStore,
+          $translate('wallets.unallocated'),
+        )
+      : [];
+  $: walletRing = ringGradient(walletSegments);
+  $: walletRingLabel = walletSegments
+    .map(({ name, percent }) => `${name} ${formatMoney(percent, { maxPrecision: 1 })}%`)
+    .join(', ');
   $: hasLocation =
     transaction.locationLat != null &&
     transaction.locationLng != null &&
@@ -72,6 +87,18 @@
 
   $: source = outgoing ? transactionAccount : linkedTransactionAccountOrCategory;
   $: destination = incoming ? transactionAccount : linkedTransactionAccountOrCategory;
+
+  function ringGradient(segments: ReturnType<typeof operationWalletDistribution>) {
+    if (!segments.length) return undefined;
+    let start = 0;
+    const stops = segments.map(({ color, percent }) => {
+      const end = start + percent;
+      const stop = `${color} ${start}% ${end}%`;
+      start = end;
+      return stop;
+    });
+    return `conic-gradient(${stops.join(', ')})`;
+  }
 </script>
 
 <li>
@@ -87,6 +114,16 @@
     class="flex gap-0.5 items-center justify-between"
   >
     <div class="icon flex-center" class:deleted={transaction.category.deleted}>
+      {#if walletRing}
+        <span
+          class="wallet-ring"
+          style:background-image={walletRing}
+          role="img"
+          aria-label={walletRingLabel}
+          title={walletRingLabel}
+          data-testId="OperationWalletRing"
+        ></span>
+      {/if}
       <Icon name={transaction.category.icon || 'mdi:folder-outline'} size={1.75} padding={0.75} />
       <div class="operation-icons" class:combined={combinedLocationAndItems}>
         {#if transaction.repeating}
@@ -280,6 +317,13 @@
     border-radius: 100%;
     background-color: var(--header-background-color);
     position: relative;
+  }
+  .wallet-ring {
+    position: absolute;
+    inset: 0;
+    border-radius: 50%;
+    mask-image: radial-gradient(farthest-side, transparent calc(100% - 3px), black calc(100% - 2px));
+    pointer-events: none;
   }
   .operation-icons {
     position: absolute;

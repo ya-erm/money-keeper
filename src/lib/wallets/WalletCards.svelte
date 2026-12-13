@@ -87,7 +87,7 @@
     <div class="card" data-id={wallet.id} data-testId="WalletCard">
       <div class="card-content">
         <div class="card-heading">
-          <span class="wallet-icon"><WalletIcon icon={wallet.icon} goal={wallet.goal} padding={0.5} /></span>
+          <WalletIcon {wallet} padding={0.5} />
           <a class="name" href={`/wallets?wallet=${wallet.id}`}
             ><span>{wallet.name}</span><span class="owner"
               ><WalletOwner

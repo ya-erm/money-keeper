@@ -2,6 +2,7 @@ import { expect, test } from '@tests/fixtures';
 import { importMockDataAsync } from '@tests/helpers';
 
 test('filters category totals and shows wallet shares only when requested', async ({ page }, testInfo) => {
+  test.setTimeout(60000);
   const filter = page.getByRole('button', { name: 'Filter by wallets' });
   await page.goto('/analytics/categories', { waitUntil: 'networkidle' });
   await expect(page.getByRole('button', { name: 'Hide amounts' })).toBeVisible();
@@ -11,6 +12,10 @@ test('filters category totals and shows wallet shares only when requested', asyn
     page,
     JSON.stringify({
       walletsEnabled: true,
+      participants: [
+        { id: 'alex', name: 'Alex' },
+        { id: 'maria', name: 'Maria' },
+      ],
       virtualWallets: [
         { id: 'travel', name: 'Travel' },
         { id: 'home', name: 'Home', color: '#208060' },
@@ -59,14 +64,33 @@ test('filters category totals and shows wallet shares only when requested', asyn
   await page.goto('/wallets/edit?id=travel', { waitUntil: 'networkidle' });
   const walletForm = page.getByTestId('WalletForm');
   const color = walletForm.getByLabel('Color', { exact: true });
+  const iconButton = walletForm.getByTestId('WalletIconButton');
+  const iconBackground = iconButton.locator('.circle');
+  const name = walletForm.locator('[name=wallet-name]');
+  expect(await iconButton.evaluate((node) => node.getBoundingClientRect().right)).toBeLessThan(
+    await name.evaluate((node) => node.getBoundingClientRect().left),
+  );
+  await iconButton.click();
+  await page.getByTestId('WalletIconPicker').getByRole('button', { name: 'mdi:airplane', exact: true }).click();
   await color.fill('blue');
   expect(await color.evaluate((input: HTMLInputElement) => input.validity.patternMismatch)).toBe(true);
   await color.fill('#b84082');
+  await expect(iconBackground).toHaveCSS('background-color', 'rgb(184, 64, 130)');
   await page.screenshot({ path: testInfo.outputPath('wallet-color-settings-390px.png'), animations: 'disabled' });
   await walletForm.getByRole('button', { name: 'Save', exact: true }).click();
   await expect(walletForm).toHaveCount(0);
+  const travelCard = page.getByTestId('WalletCard').and(page.locator('[data-id=travel]'));
+  await expect(travelCard.getByTestId('WalletIcon')).toHaveCSS('background-color', 'rgb(184, 64, 130)');
+  await page.screenshot({ path: testInfo.outputPath('wallet-colored-icon-390px.png'), animations: 'disabled' });
 
-  await page.goto('/analytics/categories', { waitUntil: 'networkidle' });
+  async function viewCategoriesAs(id: string) {
+    await page.goto('/settings/participants', { waitUntil: 'networkidle' });
+    const picker = page.getByTestId('ParticipantPicker');
+    await picker.selectOption(id);
+    await expect(picker).toBeEnabled();
+    await page.goto('/analytics/categories', { waitUntil: 'networkidle' });
+  }
+  await viewCategoriesAs('alex');
   const groceries = page.locator('li[data-id=food]');
   const bar = groceries.getByRole('img', { name: /Travel/ });
   const dialog = page.getByRole('dialog', { name: 'Filter by wallets' });
@@ -120,6 +144,24 @@ test('filters category totals and shows wallet shares only when requested', asyn
   await expect(page.locator('li[data-id=income]')).toHaveCount(0);
   await expect(groceries.getByRole('img')).toHaveCount(0);
   await page.screenshot({ path: testInfo.outputPath('category-single-wallet-390px.png'), animations: 'disabled' });
+
+  await page.reload({ waitUntil: 'networkidle' });
+  await expect(groceries).toContainText('-60 USD');
+  await filter.click();
+  await expect(distribution).toBeChecked();
+  await expect(dialog.getByRole('checkbox', { name: 'Travel', exact: true })).toBeChecked();
+  await expect(dialog.getByRole('checkbox', { name: 'Home', exact: true })).not.toBeChecked();
+  await dialog.getByRole('button', { name: 'Cancel' }).click();
+
+  await viewCategoriesAs('maria');
+  await expect(groceries).toContainText('-200 USD');
+  await filter.click();
+  await expect(distribution).not.toBeChecked();
+  await expect(all).toBeDisabled();
+  await dialog.getByRole('button', { name: 'Cancel' }).click();
+
+  await viewCategoriesAs('alex');
+  await expect(groceries).toContainText('-60 USD');
   await groceries.getByRole('button').click();
   const comments = page.getByRole('region', { name: 'By comment' });
   await expect(comments.getByRole('listitem')).toHaveCount(1);
@@ -145,4 +187,23 @@ test('filters category totals and shows wallet shares only when requested', asyn
   await expect(groceries).toContainText('-200 USD');
   await expect(page.locator('li[data-id=income]')).toContainText('300 USD');
   await expect(bar).toHaveCount(0);
+});
+
+test('previews the icon and its color while creating a wallet', async ({ page }, testInfo) => {
+  await page.goto('/wallets/create', { waitUntil: 'networkidle' });
+  const form = page.getByTestId('WalletForm');
+  const name = form.locator('[name=wallet-name]');
+  const iconButton = form.getByTestId('WalletIconButton');
+  const iconBackground = iconButton.locator('.circle');
+  await name.fill('Camera');
+  expect(await iconButton.evaluate((node) => node.getBoundingClientRect().right)).toBeLessThan(
+    await name.evaluate((node) => node.getBoundingClientRect().left),
+  );
+  await iconButton.click();
+  await page.getByTestId('WalletIconPicker').getByRole('button', { name: 'mdi:camera-outline', exact: true }).click();
+  await expect(name).toHaveValue('Camera');
+  await form.getByLabel('Color', { exact: true }).fill('#f5da50');
+  await expect(iconBackground).toHaveCSS('background-color', 'rgb(245, 218, 80)');
+  await expect(iconBackground.locator('svg')).toHaveCSS('color', 'rgb(0, 0, 0)');
+  await page.screenshot({ path: testInfo.outputPath('wallet-create-icon-390px.png'), animations: 'disabled' });
 });
