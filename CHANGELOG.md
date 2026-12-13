@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.41.1 - 2026-12-13
+
+### Fixed
+
+- Location names in shared operations use the available row width before truncating.
+
 ## 2.41.0 - 2026-12-13
 
 ### Added

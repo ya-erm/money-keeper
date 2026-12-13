@@ -825,9 +825,13 @@ test('wallet dots open editing directly and icons support recommendations and cu
 
 test('shared operation metadata shows outlined percentages and tags without a dot prefix in bank and wallet histories', async ({
   page,
-}) => {
+}, testInfo) => {
   const data = JSON.parse(backup);
-  data.knownPlaces = [{ id: 'home', name: 'Дом', latitude: 44.8, longitude: 20.4 }];
+  const placeName = 'Офис на проспекте';
+  data.knownPlaces = [
+    { id: 'home', name: 'Дом', latitude: 44.8, longitude: 20.4 },
+    { id: 'office', name: placeName, latitude: 44.81, longitude: 20.41 },
+  ];
   data.debtContacts = [{ id: 'oleg', name: 'Олег' }];
   data.operationTags = [
     { id: 'food', name: 'Еда' },
@@ -847,6 +851,11 @@ test('shared operation metadata shows outlined percentages and tags without a do
     ...extra,
   });
   data.operations.push(
+    operation('office', 'Общая покупка', [1032.5, 1032.5], {
+      locationLat: 44.81,
+      locationLng: 20.41,
+      tagIds: [],
+    }),
     operation('even', 'Поровну', [500, 500], { locationLat: 44.8, locationLng: 20.4 }),
     operation('uneven', 'Неравные доли', [367, 633], {
       locationLat: 44.8,
@@ -862,6 +871,26 @@ test('shared operation metadata shows outlined percentages and tags without a do
   await importMockDataAsync(page, JSON.stringify(data));
   await page.goto('/accounts?account-card=rsd', { waitUntil: 'networkidle' });
   const row = (id: string) => page.locator(`[data-testid=TransactionListItem][data-id="${id}"]`);
+  const officeRow = row('office');
+  const officePlace = officeRow.getByTestId('OperationPlaceName');
+  const expectCompletePlace = async () => {
+    await expect(officePlace).toHaveText(placeName);
+    const layout = await officeRow.evaluate((element) => {
+      const place = element.querySelector<HTMLElement>('[data-testid=OperationPlaceName]');
+      const ratio = element.querySelector<HTMLElement>('[data-testid=OperationWalletAllocation]');
+      const amount = element.querySelector<HTMLElement>('.amount');
+      if (!place || !ratio || !amount) throw new Error('Missing operation layout elements');
+      return {
+        clipped: place.scrollWidth > place.clientWidth,
+        ratioRight: ratio.getBoundingClientRect().right,
+        amountLeft: amount.getBoundingClientRect().left,
+      };
+    });
+    expect(layout.clipped).toBe(false);
+    expect(layout.ratioRight).toBeLessThan(layout.amountLeft);
+    await expect(officeRow.getByTestId('OperationWalletAllocation')).toHaveText('50/50');
+  };
+  await expectCompletePlace();
   for (const [id, ratio] of [
     ['even', '50/50'],
     ['uneven', '37/63'],
@@ -900,6 +929,9 @@ test('shared operation metadata shows outlined percentages and tags without a do
   }
   await page.screenshot({ path: 'output/virtual-wallets/59-shared-operation-ratios.png', animations: 'disabled' });
   await page.goto('/wallets?wallet=alex-wallet', { waitUntil: 'networkidle' });
+  await expectCompletePlace();
+  await officeRow.scrollIntoViewIfNeeded();
+  await page.screenshot({ path: testInfo.outputPath('operation-location-width-390px.png'), animations: 'disabled' });
   await expect(row('even').getByTestId('OperationWalletAllocation')).toHaveText('50/50');
   await expect(row('uneven').getByTestId('OperationWalletAllocation')).toHaveText('37/63');
   await expect(row('even').getByTestId('OperationMetadata')).not.toContainText(/·\s*#/);
