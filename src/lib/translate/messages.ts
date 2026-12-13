@@ -150,6 +150,7 @@ export type Messages =
   | 'analytics.categories.monthly_interval'
   | 'analytics.categories.custom_interval'
   | 'analytics.categories.comments'
+  | 'analytics.categories.wallets'
   | 'analytics.categories.no_comment'
   | 'analytics.categories.wallet_filter'
   | 'analytics.categories.clear_wallet_selection'

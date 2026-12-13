@@ -174,8 +174,11 @@ test('filters category totals and shows wallet shares only when requested', asyn
   await expect(groceries).toContainText('-60 USD');
   await groceries.getByRole('button').click();
   const comments = page.getByRole('region', { name: 'By comment' });
+  const wallets = page.getByRole('region', { name: 'By wallet' });
   await expect(comments.getByRole('listitem')).toHaveCount(1);
   await expect(comments.getByRole('listitem')).toContainText('Market -60 USD');
+  await expect(wallets.getByRole('listitem')).toHaveCount(1);
+  await expect(wallets.getByRole('listitem')).toContainText('Travel -60 USD 100%');
 
   await filter.click();
   await all.click();
@@ -197,6 +200,45 @@ test('filters category totals and shows wallet shares only when requested', asyn
   await expect(groceries).toContainText('-200 USD');
   await expect(page.locator('li[data-id=income]')).toContainText('300 USD');
   await expect(bar).toHaveCount(0);
+  await expect(wallets.getByRole('list')).toBeVisible();
+  await expect(wallets.getByRole('listitem').filter({ hasText: 'Home' })).toContainText('Home -20 USD 10%');
+  const travel = wallets.getByRole('listitem').filter({ hasText: 'Travel' });
+  await expect(travel).toContainText('Travel -60 USD 30%');
+  await expect(travel.locator('.swatch')).toHaveCSS('background-color', 'rgb(184, 64, 130)');
+  await expect(wallets.getByRole('listitem').filter({ hasText: 'Unallocated' })).toContainText(
+    'Unallocated -120 USD 60%',
+  );
+  await page.getByRole('button', { name: 'Hide amounts', exact: true }).click();
+  await expect(travel).toContainText('****** USD 30%');
+  await page.getByRole('button', { name: 'Show amounts', exact: true }).click();
+  await expect(travel).toContainText('-60 USD');
+  await page.screenshot({ path: testInfo.outputPath('category-breakdowns-open-390px.png'), animations: 'disabled' });
+
+  for (const section of [comments, wallets]) {
+    const toggle = section.getByRole('button');
+    await toggle.click();
+    await expect(toggle).toHaveAttribute('aria-expanded', 'false');
+    await expect(section.getByRole('list')).toHaveCount(0);
+    await expect(section.locator('.title')).toHaveCSS('font-weight', '700');
+    await expect(section.getByText('Show', { exact: true })).toHaveCSS('font-weight', '400');
+    const gapDifference = await section.evaluate((node) => {
+      const bounds = node.getBoundingClientRect();
+      const header = node.querySelector('h3')?.getBoundingClientRect();
+      if (!header) return Infinity;
+      const style = window.getComputedStyle(node);
+      const top = header.top - bounds.top - Number.parseFloat(style.borderTopWidth);
+      const bottom = bounds.bottom - header.bottom - Number.parseFloat(style.borderBottomWidth);
+      return Math.abs(top - bottom);
+    });
+    expect(gapDifference).toBeLessThan(1);
+  }
+  await page.screenshot({
+    path: testInfo.outputPath('category-breakdowns-collapsed-390px.png'),
+    animations: 'disabled',
+  });
+  await wallets.getByRole('button').click();
+  await expect(wallets.getByRole('list')).toBeVisible();
+  await expect(comments.getByRole('list')).toHaveCount(0);
 });
 
 test('previews the icon and its color while creating a wallet', async ({ page }, testInfo) => {

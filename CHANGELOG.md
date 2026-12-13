@@ -8,10 +8,12 @@
 - Wallet settings let you choose the color used in category analytics. Distribution bars appear when multiple wallet options are selected.
 - Category analytics remembers each participant’s wallet selection and distribution setting. Wallet icons use their configured background color, with a live preview in the create and edit forms.
 - Wallet settings can enable proportional wallet-colored outlines around category icons in operation lists.
+- Selecting a category in analytics shows a collapsible breakdown of its amounts and percentages by wallet.
 
 ### Changed
 
 - Wallet settings show wallet cards in one column on mobile.
+- Category breakdown headings are bold, with even spacing when collapsed.
 
 ## 2.40.3 - 2026-12-10
 

@@ -186,6 +186,7 @@ export const ruDict: Dictionary = {
   'analytics.categories.monthly_interval': 'По месяцам',
   'analytics.categories.custom_interval': 'Произвольный',
   'analytics.categories.comments': 'По комментариям',
+  'analytics.categories.wallets': 'По кошелькам',
   'analytics.categories.no_comment': 'Без комментария',
   'analytics.categories.wallet_filter': 'Фильтр по кошелькам',
   'analytics.categories.clear_wallet_selection': 'Снять выбор',

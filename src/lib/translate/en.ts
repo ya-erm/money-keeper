@@ -185,6 +185,7 @@ export const enDict: Dictionary = {
   'analytics.categories.monthly_interval': 'Monthly',
   'analytics.categories.custom_interval': 'Custom',
   'analytics.categories.comments': 'By comment',
+  'analytics.categories.wallets': 'By wallet',
   'analytics.categories.no_comment': 'No comment',
   'analytics.categories.wallet_filter': 'Filter by wallets',
   'analytics.categories.clear_wallet_selection': 'Clear selection',
