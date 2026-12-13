@@ -65,8 +65,8 @@
       !t.category.system,
   );
 
-  $: showDistribution = walletsEnabled && filter.showDistribution;
   $: selectedWalletIds = walletsEnabled && filter.selectedIds !== null ? new Set(filter.selectedIds) : null;
+  $: showDistribution = walletsEnabled && filter.showDistribution && (selectedWalletIds?.size ?? options.length) > 1;
   $: knownWalletIds = new Set(options.map(({ id }) => id));
   $: analyticsAmounts = new Map<string, AnalyticsAmount>(
     periodTransactions.map((transaction) => {
@@ -290,7 +290,7 @@
   .wallet-distribution {
     display: flex;
     height: 4px;
-    margin-top: 0.25rem;
+    margin-inline-start: 2rem;
     border-radius: 2px;
     overflow: hidden;
   }

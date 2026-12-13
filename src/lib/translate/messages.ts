@@ -153,7 +153,7 @@ export type Messages =
   | 'analytics.categories.no_comment'
   | 'analytics.categories.wallet_filter'
   | 'analytics.categories.clear_wallet_selection'
-  | 'analytics.categories.show_wallet_distribution'
+  | 'analytics.categories.wallet_distribution'
   | 'analytics.categories.no_wallets_selected'
   | 'analytics.accounts.total'
   | 'analytics.accounts.grouping'

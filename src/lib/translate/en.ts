@@ -188,7 +188,7 @@ export const enDict: Dictionary = {
   'analytics.categories.no_comment': 'No comment',
   'analytics.categories.wallet_filter': 'Filter by wallets',
   'analytics.categories.clear_wallet_selection': 'Clear selection',
-  'analytics.categories.show_wallet_distribution': 'Show wallet distribution',
+  'analytics.categories.wallet_distribution': 'Wallet distribution',
   'analytics.categories.no_wallets_selected': 'No wallets selected',
   'analytics.accounts.total': 'Total',
   'analytics.accounts.grouping': 'Grouping',

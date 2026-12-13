@@ -73,7 +73,7 @@
     </ul>
     <div class="distribution-option">
       <Checkbox
-        label={$translate('analytics.categories.show_wallet_distribution')}
+        label={$translate('analytics.categories.wallet_distribution')}
         checked={draftShowDistribution}
         onChange={(checked) => (draftShowDistribution = checked)}
       />

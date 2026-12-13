@@ -139,6 +139,7 @@ export type WalletSavingsGoal = {
 export type VirtualWallet = {
   goal?: WalletSavingsGoal;
   icon?: string;
+  color?: string;
   id: string;
   name: string;
   participantId?: string;

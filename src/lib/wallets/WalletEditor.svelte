@@ -22,12 +22,15 @@
   import Icon from '@ya-erm/svelte-ui/Icon';
   import SubScreen from '#lib/ui/layout/SubScreen.svelte';
   import CategoryIcons from '../../routes/categories/CategoryIcons.svelte';
+  import { getWalletColor, walletColorPattern } from './color.js';
   import { walletIcons } from './icons.js';
 
   export let creating = false;
   export let id: string | null = null;
   let draftId = uuid();
   let initializedId: string | null = null;
+  let initialColor = getWalletColor({ id: draftId });
+  let color = initialColor;
   let name = '';
   let ownerId = '';
   let icon: string | null = null;
@@ -57,6 +60,8 @@
     initializedId = wallet.id;
     name = wallet.name;
     icon = wallet.icon ?? null;
+    initialColor = getWalletColor(wallet);
+    color = initialColor;
     ownerId = wallet.participantId ?? '';
     draftId = wallet.id;
     goalEnabled = !!wallet.goal;
@@ -95,6 +100,7 @@
         id: draftId,
         name: name.trim(),
         icon: icon?.trim() || undefined,
+        color: creating || color !== initialColor ? getWalletColor({ id: draftId, color }) : current?.color,
         participantId: ownerId || undefined,
         archived,
         // Editing another field must not overwrite a goal updated on another device.
@@ -156,6 +162,18 @@
           name="mdi:chevron-right"
         />
       </button>
+      <div class="wallet-color-field">
+        <Input
+          label={$translate('wallets.color')}
+          name="wallet-color"
+          type="color"
+          bind:value={color}
+          pattern={walletColorPattern}
+          maxlength={7}
+          title="#RRGGBB"
+          required
+        />
+      </div>
       <label class="owner"
         >{$translate('wallets.owner')}
         <select name="wallet-owner" bind:value={ownerId}>
@@ -308,6 +326,14 @@
   .icon-picker span {
     flex: 1;
     text-align: left;
+  }
+  .wallet-color-field :global(input[type='color']) {
+    width: 2rem;
+    height: 2rem;
+    outline: 1px solid var(--secondary-text-color);
+    outline-offset: -1px;
+    border-radius: 0.375rem;
+    cursor: pointer;
   }
   .owner {
     display: flex;

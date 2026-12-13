@@ -5,12 +5,6 @@ export type WalletFilter = { selectedIds: string[] | null; showDistribution: boo
 export const initialWalletFilter: WalletFilter = { selectedIds: null, showDistribution: false };
 export const unallocatedWalletId = '';
 
-export function walletColor(id: string): string {
-  let hash = 2166136261;
-  for (const char of id) hash = Math.imul(hash ^ char.charCodeAt(0), 16777619);
-  return `hsl(${(hash >>> 0) % 360} 65% 48%)`;
-}
-
 /** Project cash shares onto the same signed, converted personal amount used by category analytics. */
 export function splitWalletAmount(
   amount: number,

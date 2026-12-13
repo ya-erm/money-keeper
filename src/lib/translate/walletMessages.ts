@@ -27,6 +27,7 @@ export const walletRu = {
 
   'wallets.new': 'Создать кошелёк',
   'wallets.name': 'Название',
+  'wallets.color': 'Цвет',
   'wallets.goal_invalid': 'Укажите положительную сумму цели, валюту и дату.',
   'wallets.goal_missing_rates': 'Нет курса для',
   'wallets.goal_due': 'до',
@@ -132,6 +133,7 @@ export const walletEn: Record<WalletMessage, string> = {
 
   'wallets.new': 'Create wallet',
   'wallets.name': 'Name',
+  'wallets.color': 'Color',
   'wallets.goal_invalid': 'Enter a positive target amount, currency and date.',
   'wallets.goal_missing_rates': 'Missing exchange rate for',
   'wallets.goal_due': 'by',
