@@ -3,6 +3,7 @@ import { importMockDataAsync } from '@tests/helpers';
 
 test('filters category totals and shows wallet shares only when requested', async ({ page }, testInfo) => {
   test.setTimeout(60000);
+  const travelName = 'Резерв на поездки';
   const filter = page.getByRole('button', { name: 'Filter by wallets' });
   await page.goto('/analytics/categories', { waitUntil: 'networkidle' });
   await expect(page.getByRole('button', { name: 'Hide amounts' })).toBeVisible();
@@ -17,7 +18,7 @@ test('filters category totals and shows wallet shares only when requested', asyn
         { id: 'maria', name: 'Maria' },
       ],
       virtualWallets: [
-        { id: 'travel', name: 'Travel' },
+        { id: 'travel', name: travelName },
         { id: 'home', name: 'Home', color: '#208060' },
       ],
       accounts: [{ id: 'card', name: 'Card', currency: 'USD' }],
@@ -92,7 +93,7 @@ test('filters category totals and shows wallet shares only when requested', asyn
   }
   await viewCategoriesAs('alex');
   const groceries = page.locator('li[data-id=food]');
-  const bar = groceries.getByRole('img', { name: /Travel/ });
+  const bar = groceries.getByRole('img', { name: new RegExp(travelName) });
   const dialog = page.getByRole('dialog', { name: 'Filter by wallets' });
   const heading = dialog.getByRole('heading', { name: 'Filter by wallets' });
   const apply = dialog.getByRole('button', { name: 'Apply' });
@@ -109,14 +110,14 @@ test('filters category totals and shows wallet shares only when requested', asyn
   await page.keyboard.press('Tab');
   await expect(clear).toBeFocused();
   await expect(clear).toHaveCSS('outline-style', 'solid');
-  await expect(dialog.getByRole('listitem').filter({ hasText: 'Travel' }).locator('.swatch')).toHaveCSS(
+  await expect(dialog.getByRole('listitem').filter({ hasText: travelName }).locator('.swatch')).toHaveCSS(
     'background-color',
     'rgb(184, 64, 130)',
   );
   await distribution.check();
   await page.screenshot({ path: testInfo.outputPath('category-wallet-filter-390px.png'), animations: 'disabled' });
   await apply.click();
-  await expect(bar).toHaveAccessibleName('Home 10%, Travel 30%, Unallocated 60%');
+  await expect(bar).toHaveAccessibleName(`Home 10%, ${travelName} 30%, Unallocated 60%`);
   await expect(bar.locator('span').nth(0)).toHaveCSS('background-color', 'rgb(32, 128, 96)');
   await expect(bar.locator('span').nth(1)).toHaveCSS('background-color', 'rgb(184, 64, 130)');
   const gap = await bar.evaluate(
@@ -137,13 +138,13 @@ test('filters category totals and shows wallet shares only when requested', asyn
 
   await filter.click();
   await clear.click();
-  await expect(dialog.getByRole('checkbox', { name: 'Travel', exact: true })).not.toBeChecked();
+  await expect(dialog.getByRole('checkbox', { name: travelName, exact: true })).not.toBeChecked();
   await apply.click();
   await expect(page.getByText('No wallets selected')).toBeVisible();
   await expect(groceries).toHaveCount(0);
 
   await filter.click();
-  await dialog.getByRole('checkbox', { name: 'Travel', exact: true }).check();
+  await dialog.getByRole('checkbox', { name: travelName, exact: true }).check();
   await apply.click();
   await expect(groceries).toContainText('-60 USD');
   await expect(page.locator('li[data-id=transport]')).toContainText('-50 USD');
@@ -158,7 +159,7 @@ test('filters category totals and shows wallet shares only when requested', asyn
   await page.keyboard.press('Tab');
   await expect(all).toBeFocused();
   await expect(distribution).toBeChecked();
-  await expect(dialog.getByRole('checkbox', { name: 'Travel', exact: true })).toBeChecked();
+  await expect(dialog.getByRole('checkbox', { name: travelName, exact: true })).toBeChecked();
   await expect(dialog.getByRole('checkbox', { name: 'Home', exact: true })).not.toBeChecked();
   await page.keyboard.press('Escape');
   await expect(filter).toBeFocused();
@@ -178,7 +179,7 @@ test('filters category totals and shows wallet shares only when requested', asyn
   await expect(comments.getByRole('listitem')).toHaveCount(1);
   await expect(comments.getByRole('listitem')).toContainText('Market -60 USD');
   await expect(wallets.getByRole('listitem')).toHaveCount(1);
-  await expect(wallets.getByRole('listitem')).toContainText('Travel -60 USD 100%');
+  await expect(wallets.getByRole('listitem')).toContainText(`${travelName} -60 USD 100%`);
 
   await filter.click();
   await all.click();
@@ -192,7 +193,7 @@ test('filters category totals and shows wallet shares only when requested', asyn
   await expect(dialog.getByRole('checkbox', { name: 'Unallocated', exact: true })).toBeChecked();
   await expect(distribution).toBeChecked();
   await apply.click();
-  await expect(bar).toHaveAccessibleName('Home 10%, Travel 30%, Unallocated 60%');
+  await expect(bar).toHaveAccessibleName(`Home 10%, ${travelName} 30%, Unallocated 60%`);
 
   await filter.click();
   await distribution.uncheck();
@@ -202,8 +203,20 @@ test('filters category totals and shows wallet shares only when requested', asyn
   await expect(bar).toHaveCount(0);
   await expect(wallets.getByRole('list')).toBeVisible();
   await expect(wallets.getByRole('listitem').filter({ hasText: 'Home' })).toContainText('Home -20 USD 10%');
-  const travel = wallets.getByRole('listitem').filter({ hasText: 'Travel' });
-  await expect(travel).toContainText('Travel -60 USD 30%');
+  const travel = wallets.getByRole('listitem').filter({ hasText: travelName });
+  await expect(travel).toContainText(`${travelName} -60 USD 30%`);
+  const layout = await travel.evaluate((row) => {
+    const name = row.querySelector('.name');
+    const values = row.querySelector('.values');
+    if (!name || !values) throw new Error('Missing wallet breakdown columns');
+    return {
+      gap: values.getBoundingClientRect().left - name.getBoundingClientRect().right,
+      columnGap: Number.parseFloat(window.getComputedStyle(row).columnGap),
+      clipped: name.scrollWidth > name.clientWidth,
+    };
+  });
+  expect(layout.gap).toBeCloseTo(layout.columnGap, 0);
+  expect(layout.clipped).toBe(false);
   await expect(travel.locator('.swatch')).toHaveCSS('background-color', 'rgb(184, 64, 130)');
   await expect(wallets.getByRole('listitem').filter({ hasText: 'Unallocated' })).toContainText(
     'Unallocated -120 USD 60%',

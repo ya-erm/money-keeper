@@ -99,9 +99,9 @@
     gap: 0.5rem;
   }
   li {
-    display: flex;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) max-content;
     align-items: baseline;
-    justify-content: space-between;
     gap: 1rem;
   }
   .label {
@@ -111,6 +111,8 @@
     min-width: 0;
   }
   .name {
+    flex: 1;
+    min-width: 0;
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
@@ -129,7 +131,6 @@
     grid-template-columns: minmax(6rem, auto) minmax(2.75rem, max-content);
     align-items: center;
     column-gap: 0.5rem;
-    flex-shrink: 0;
     text-align: right;
   }
   .percentage {
