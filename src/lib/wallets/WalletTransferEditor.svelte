@@ -6,7 +6,7 @@
   import InputLabel from '@ya-erm/svelte-ui/InputLabel';
   import Input from '@ya-erm/svelte-ui/Input';
   import WalletSelector from './WalletSelector.svelte';
-  import WalletCurrencyModal from './WalletCurrencyModal.svelte';
+  import CurrencyPicker from '#lib/currencies/CurrencyPicker.svelte';
   import { showErrorToast } from '@ya-erm/svelte-ui/toasts';
   import { page } from '#lib/page.js';
   import { $initialized as dataInitialized } from '#lib/data/initialized.js';
@@ -152,7 +152,7 @@
       ...(unallocatedEndpoint && effectiveAccountId ? { unallocatedAccountId: effectiveAccountId } : {}),
       fromWalletId: fromId || undefined,
       toWalletId: toId || undefined,
-      currency: transferCurrency.trim().toUpperCase(),
+      currency: transferCurrency,
       amount: Number(amount),
       date:
         current && dayjs(current.date).format('YYYY-MM-DD') === date && dayjs(current.date).format('HH:mm') === time
@@ -291,9 +291,13 @@
   {:else if $dataInitialized}<p>{$translate('wallets.transfer_not_found')}</p>{/if}
 </Layout>
 
-{#if selectingCurrency}<WalletCurrencyModal
+{#if selectingCurrency}<CurrencyPicker
+    title={$translate('accounts.currency')}
     currency={transferCurrency}
-    onSelect={(value) => (transferCurrency = value)}
+    suggestions={currencies}
+    onSelect={(value) => {
+      transferCurrency = value;
+    }}
     onClose={() => (selectingCurrency = false)}
   />{/if}
 

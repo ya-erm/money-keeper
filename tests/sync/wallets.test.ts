@@ -1,6 +1,6 @@
 import type { BrowserContext, Route } from '@playwright/test';
 import { test, expect } from '@tests/fixtures';
-import { moveSortItemUp } from '@tests/helpers';
+import { moveSortItemUp, selectCurrency } from '@tests/helpers';
 
 test('two devices synchronize wallet payments, savings and personal preferences while keeping independent active participants', async ({
   browser,
@@ -90,7 +90,7 @@ test('two devices synchronize wallet payments, savings and personal preferences 
     await source.goto('/settings', { waitUntil: 'networkidle' });
     await source.getByRole('button', { name: /Основная валюта/ }).click();
     await expect(source.getByTestId('MainCurrencyParticipant')).toHaveText('Алексей');
-    await source.getByTestId('MainCurrencyForm').locator('input[name=currency]').fill('eur');
+    await selectCurrency(source, 'EUR', source.getByTestId('MainCurrencyForm').getByTestId('CurrencyField'));
     await source.getByTestId('MainCurrencyForm').getByRole('button', { name: 'Сохранить', exact: true }).click();
     await expect(source.getByTestId('MainCurrencyForm')).toHaveCount(0);
     await source.goto('/accounts/list');

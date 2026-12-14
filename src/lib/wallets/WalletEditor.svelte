@@ -10,7 +10,7 @@
   import { accountsStore } from '#lib/data/accounts.js';
   import { currencyPrecision } from '#lib/debts/calculations.js';
   import { isValidSavingsGoal } from './savingsGoal.js';
-  import WalletCurrencyModal from './WalletCurrencyModal.svelte';
+  import CurrencyPicker from '#lib/currencies/CurrencyPicker.svelte';
   import { showErrorToast } from '@ya-erm/svelte-ui/toasts';
   import { page } from '#lib/page.js';
   import { walletsService, walletsStore } from '#lib/data/wallets.js';
@@ -46,9 +46,7 @@
   let initialGoal = '';
   $: iconBackground = getWalletColor({ id: draftId, color });
   function goalValue() {
-    return goalEnabled
-      ? { amount: Number(goalAmount), currency: goalCurrency.trim().toUpperCase(), targetDate: goalDate }
-      : undefined;
+    return goalEnabled ? { amount: Number(goalAmount), currency: goalCurrency, targetDate: goalDate } : undefined;
   }
   function enableGoal() {
     if (!goalCurrency)
@@ -272,9 +270,12 @@
     </div>
   {/if}
 </Layout>
-{#if selectingGoalCurrency}<WalletCurrencyModal
+{#if selectingGoalCurrency}<CurrencyPicker
+    title={$translate('accounts.currency')}
     currency={goalCurrency}
-    onSelect={(value) => (goalCurrency = value)}
+    onSelect={(value) => {
+      goalCurrency = value;
+    }}
     onClose={() => (selectingGoalCurrency = false)}
   />{/if}
 {#if iconSelecting}<SubScreen

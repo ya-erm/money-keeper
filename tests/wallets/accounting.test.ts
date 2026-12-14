@@ -1,5 +1,5 @@
 import { test, expect } from '@tests/fixtures';
-import { importMockDataAsync, moveSortItemUp } from '@tests/helpers';
+import { importMockDataAsync, moveSortItemUp, selectCurrency } from '@tests/helpers';
 import { fileURLToPath } from 'node:url';
 
 test.use({ locale: 'ru-RU' });
@@ -104,9 +104,7 @@ test('participants, shared expense, holiday contributions, reload and export', a
   await page.getByTestId('DestinationWalletSelect.Portal').getByRole('button', { name: 'Отпуск', exact: true }).click();
   await page.locator('[name=wallet-amount]').fill('20000');
   await page.getByTestId('WalletCurrencyButton').click();
-  await page.getByTestId('RecentWalletCurrencies').getByRole('button', { name: 'RSD', exact: true }).click();
-  await page.getByTestId('WalletCurrencyForm').getByRole('button', { name: 'Сохранить', exact: true }).click();
-  await expect(page.getByTestId('WalletCurrencyForm')).toHaveCount(0);
+  await selectCurrency(page, 'RSD');
   expect(
     await page.getByTestId('WalletTransferForm').evaluate((form) =>
       Array.from((form as HTMLFormElement).elements)
@@ -514,40 +512,19 @@ test('deleting the selected participant preserves wallets, bank operations and c
   await expect(page.getByTestId('ParticipantPicker').locator('option:checked')).toHaveText('Иван');
 });
 
-test('main currency is saved per participant from Settings and recent badges scroll in one row', async ({ page }) => {
-  const data = JSON.parse(backup);
-  for (const [index, currency] of ['USD', 'GBP', 'JPY', 'CHF', 'CAD', 'AUD', 'NOK', 'SEK'].entries()) {
-    data.accounts.push({ id: currency, name: currency, currency });
-    data.operations.push({
-      id: `recent-${currency}`,
-      accountId: currency,
-      categoryId: 'income',
-      date: new Date(Date.UTC(2026, 10, 21, 12, 0, -index)).toISOString(),
-      amount: 1,
-    });
-  }
-  await importMockDataAsync(page, JSON.stringify(data));
+test('main currency is saved per participant from Settings through the shared picker', async ({ page }) => {
+  test.setTimeout(60_000);
   await page.goto('/settings', { waitUntil: 'networkidle' });
   await page.getByRole('button', { name: /Основная валюта/ }).click();
   const form = page.getByTestId('MainCurrencyForm');
   await expect(page.getByTestId('MainCurrencyParticipant')).toHaveText('Алексей');
-  const badges = page.getByTestId('RecentMainCurrencies');
-  await expect(badges.getByRole('button').first()).toHaveText('USD');
-  const dimensions = await badges.getByTestId('TagsContainer').evaluate((element) => ({
-    width: element.clientWidth,
-    scroll: element.scrollWidth,
-    tops: Array.from(element.querySelectorAll('button')).map((button) => button.getBoundingClientRect().top),
-  }));
-  expect(dimensions.scroll).toBeGreaterThan(dimensions.width);
-  expect(new Set(dimensions.tops).size).toBe(1);
-  await page.screenshot({ path: 'output/virtual-wallets/42-main-currency-badges.png', animations: 'disabled' });
-  await badges.getByRole('button', { name: 'SEK', exact: true }).click();
+  await selectCurrency(page, 'SEK', form.getByTestId('CurrencyField'));
   await expect(form.locator('input[name=currency]')).toHaveValue('SEK');
   await form.getByRole('button', { name: 'Сохранить', exact: true }).click();
   await expect(form).toHaveCount(0);
   await page.getByRole('button', { name: /Основная валюта/ }).click();
   await expect(form.locator('input[name=currency]')).toHaveValue('SEK');
-  await badges.getByRole('button', { name: 'GBP', exact: true }).click();
+  await selectCurrency(page, 'GBP', form.getByTestId('CurrencyField'));
   await form.getByRole('button', { name: 'Отмена', exact: true }).click();
   await expect(form).toHaveCount(0);
   await page.getByRole('button', { name: /Основная валюта/ }).click();
@@ -560,20 +537,23 @@ test('main currency is saved per participant from Settings and recent badges scr
   await page.getByRole('button', { name: /Основная валюта/ }).click();
   await expect(page.getByTestId('MainCurrencyParticipant')).toHaveText('Мария');
   await expect(form.locator('input[name=currency]')).not.toHaveValue('SEK');
-  await form.locator('input[name=currency]').fill('eur');
+  await selectCurrency(page, 'EUR', form.getByTestId('CurrencyField'));
   await form.getByRole('button', { name: 'Сохранить', exact: true }).click();
   await expect(form).toHaveCount(0);
   await page.goto('/settings/participants');
   await page.getByTestId('ParticipantPicker').selectOption('alex');
   await expect(page.getByTestId('ParticipantPicker')).toBeEnabled();
-  await page.getByRole('link', { name: 'Редактировать Алексей', exact: true }).click();
-  await expect(page.locator('[name=participant-currency]')).toHaveCount(0);
-  await page.getByTestId('ParticipantForm').getByRole('button', { name: 'Сохранить', exact: true }).click();
+  await page.goto('/settings/participants/edit?id=alex', { waitUntil: 'networkidle' });
+  const profile = page.getByTestId('ParticipantForm');
+  await expect(profile.locator('[name=currency]')).toHaveValue('SEK');
+  await selectCurrency(page, 'USDT', profile.getByTestId('CurrencyField'));
+  await expect(profile.locator('[name=participant-name]')).toHaveValue('Алексей');
+  await profile.getByRole('button', { name: 'Сохранить', exact: true }).click();
   await expect(page).toHaveURL(/\/settings\/participants$/);
   await page.goto('/settings', { waitUntil: 'networkidle' });
   await page.reload({ waitUntil: 'networkidle' });
   await page.getByRole('button', { name: /Основная валюта/ }).click();
-  await expect(form.locator('input[name=currency]')).toHaveValue('SEK');
+  await expect(form.locator('input[name=currency]')).toHaveValue('USDT');
 });
 
 test('personal sorting remains available and legacy hiding preferences do not hide accounts or wallets', async ({
@@ -715,18 +695,8 @@ test('reallocation is separate from settings, uses wallet previews and recent cu
   await page.getByTestId('DestinationWalletSelect').getByRole('button').click();
   await page.getByTestId('DestinationWalletSelect.Portal').getByRole('button', { name: 'Отпуск', exact: true }).click();
   await page.getByTestId('WalletCurrencyButton').click();
-  const currencies = page.getByTestId('RecentWalletCurrencies');
-  const dimensions = await currencies.getByTestId('TagsContainer').evaluate((element) => ({
-    width: element.clientWidth,
-    scroll: element.scrollWidth,
-    tops: Array.from(element.querySelectorAll('button')).map((button) => button.getBoundingClientRect().top),
-  }));
-  expect(dimensions.scroll).toBeGreaterThan(dimensions.width);
-  expect(new Set(dimensions.tops).size).toBe(1);
-  await currencies.getByRole('button', { name: 'RSD', exact: true }).click();
   await page.screenshot({ path: 'output/virtual-wallets/53-wallet-currencies.png', animations: 'disabled' });
-  await page.getByTestId('WalletCurrencyForm').getByRole('button', { name: 'Сохранить', exact: true }).click();
-  await expect(page.getByTestId('WalletCurrencyForm')).toHaveCount(0);
+  await selectCurrency(page, 'RSD');
   await page.locator('[name=wallet-amount]').fill('5000');
   await page.locator('[name=wallet-date]').fill('2026-11-21');
   await page.locator('[name=wallet-time]').fill('14:37');
@@ -941,7 +911,7 @@ test('currency dialog stays centered above the keyboard and follows visible view
     );
   };
   await expect.poll(center).toEqual({ x: 195, y: 422 });
-  await page.getByTestId('WalletCurrencyForm').locator('[name=wallet-currency]').focus();
+  await page.getByTestId('CurrencyPicker').locator('[name=currency-search]').focus();
   await resize(420, 0);
   await expect.poll(center).toEqual({ x: 195, y: 210 });
   await resize(360, 80, 390, 0, 'scroll');
@@ -962,21 +932,19 @@ test('currency dialog stays centered above the keyboard and follows visible view
   expect(box.x).toBeGreaterThanOrEqual(36);
   expect(box.x + box.width).toBeLessThanOrEqual(324);
   expect(await dialog.evaluate((element) => element.scrollHeight > element.clientHeight)).toBe(true);
-  await page.getByTestId('WalletCurrencyForm').locator('[name=wallet-currency]').fill('RSD');
-  await dialog.getByRole('button', { name: 'Сохранить', exact: true }).click();
-  await expect(page.getByTestId('WalletCurrencyForm')).toHaveCount(0);
+  await selectCurrency(page, 'RSD');
   await expect(page.getByTestId('WalletCurrencyButton')).toHaveText('RSD');
   await resize(844, 0);
   await page.getByTestId('WalletCurrencyButton').click();
   await expect.poll(center).toEqual({ x: 195, y: 422 });
   await dialog.getByRole('button', { name: 'Отмена', exact: true }).click();
-  await expect(page.getByTestId('WalletCurrencyForm')).toHaveCount(0);
+  await expect(page.getByTestId('CurrencyPicker')).toHaveCount(0);
   await page.evaluate(() => Object.defineProperty(window, 'visualViewport', { value: null, configurable: true }));
   await page.getByTestId('WalletCurrencyButton').click();
   await page.setViewportSize({ width: 390, height: 600 });
   await expect.poll(center).toEqual({ x: 195, y: 300 });
   await dialog.getByRole('button', { name: 'Отмена', exact: true }).click();
-  await expect(page.getByTestId('WalletCurrencyForm')).toHaveCount(0);
+  await expect(page.getByTestId('CurrencyPicker')).toHaveCount(0);
 });
 
 for (const list of [

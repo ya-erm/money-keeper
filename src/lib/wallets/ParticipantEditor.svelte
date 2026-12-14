@@ -3,6 +3,7 @@
   import { v4 as uuid } from 'uuid';
   import Button from '@ya-erm/svelte-ui/Button';
   import Input from '@ya-erm/svelte-ui/Input';
+  import CurrencyField from '#lib/currencies/CurrencyField.svelte';
   import { showErrorToast } from '@ya-erm/svelte-ui/toasts';
   import { accountsStore } from '#lib/data/accounts.js';
   import { participantsService, participantsStore, selectedParticipantStore } from '#lib/data/participants.js';
@@ -16,6 +17,8 @@
   export let id: string | null = null;
   let draft: Participant = { id: uuid(), name: '', allocationPreset: 'first' };
   let initializedId: string | null = null;
+  let initialCurrency = '';
+  let currency = '';
   let busy = false;
   let deleteOpened = false;
   $: participant = creating ? undefined : $participantsStore.find((item) => item.id === id);
@@ -24,6 +27,8 @@
     // eslint-disable-next-line no-useless-assignment
     initializedId = participant.id;
     draft = { ...participant, allocationPreset: participant.allocationPreset ?? 'first' };
+    initialCurrency = participant.currency ?? '';
+    currency = initialCurrency;
   }
   async function save() {
     if (busy || !draft.name.trim() || (!creating && !participant)) return;
@@ -35,7 +40,7 @@
         ...current,
         ...draft,
         name: draft.name.trim(),
-        currency: current?.currency,
+        currency: currency !== initialCurrency ? currency || undefined : current?.currency,
         accountsOrder: creating ? $accountsStore.map((item) => item.id) : current?.accountsOrder,
         walletsOrder: current?.walletsOrder,
       });
@@ -80,6 +85,12 @@
         bind:value={draft.name}
         required
         maxlength={100}
+      />
+      <CurrencyField
+        name="currency"
+        label={$translate('currency_rates.default_currency')}
+        bind:value={currency}
+        clearable
       />
       <label
         >{$translate('wallets.default_allocation')}

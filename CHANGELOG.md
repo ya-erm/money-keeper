@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.42.0 - 2026-12-15
+
+### Added
+
+- One searchable currency picker for accounts, exchange rates, operations, debts, wallets, and participant settings. It includes a currency directory, custom codes, and the five most recent selections.
+
 ## 2.41.0 - 2026-12-13
 
 ### Added

@@ -11,6 +11,7 @@
   import Input from '@ya-erm/svelte-ui/Input';
   import InputLabel from '@ya-erm/svelte-ui/InputLabel';
   import GridCircleItem from '#lib/ui/GridCircleItem.svelte';
+  import CurrencyField from '#lib/currencies/CurrencyField.svelte';
   import SubScreen from '#lib/ui/layout/SubScreen.svelte';
   import Modal from '#lib/ui/Modal.svelte';
   import { deleteSearchParam, getSearchParam, setSearchParam } from '#lib/utils/index.js';
@@ -51,6 +52,7 @@
   };
 
   const handleSave = async () => {
+    if (!currency) return;
     const existingAccount = account;
     const id = existingAccount?.id ?? uuid();
     await accountsService.save({
@@ -109,7 +111,7 @@
       />
       <Input label={$translate('accounts.name')} name="name" bind:value={name} required v2 />
     </div>
-    <Input label={$translate('accounts.currency')} name="currency" bind:value={currency} required />
+    <CurrencyField label={$translate('accounts.currency')} name="currency" bind:value={currency} />
     <div class="account-color-field">
       <Input
         label={$translate('accounts.color')}
@@ -162,7 +164,7 @@
       {#if archived}
         <Button bordered text={$translate('accounts.restore')} onClick={handleRestore} />
       {:else}
-        <Button bordered text={$translate('common.save')} type="submit" />
+        <Button bordered text={$translate('common.save')} type="submit" disabled={!currency} />
       {/if}
     </div>
   </form>
