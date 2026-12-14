@@ -60,7 +60,7 @@ export function currencyDirectory(locale: string, custom: CustomCurrency[], know
     const region = upper === 'EUR' ? 'EU' : upper.slice(0, 2);
     const flag =
       !customEntry && !crypto && localizedName && !upper.startsWith('X') && regions.of(region)
-        ? String.fromCodePoint(...[...region].map((char) => 0x1f1a5 + char.charCodeAt(0)))
+        ? region.toLowerCase()
         : '';
     return {
       code,

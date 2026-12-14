@@ -5,6 +5,7 @@
 ### Added
 
 - One searchable currency picker for accounts, exchange rates, operations, debts, wallets, and participant settings. It includes a currency directory, custom codes, and the five most recent selections.
+- The currency picker fills the screen on phones and shows circular flags in the directory.
 
 ## 2.41.0 - 2026-12-13
 

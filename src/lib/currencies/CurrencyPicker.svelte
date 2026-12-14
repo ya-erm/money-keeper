@@ -1,4 +1,17 @@
+<script lang="ts" module>
+  import { addCollection, getIcon } from '@iconify/svelte';
+
+  let circleFlagsLoaded: Promise<boolean> | undefined;
+
+  function loadCircleFlags() {
+    return (circleFlagsLoaded ??= import('@iconify-json/circle-flags/icons.json')
+      .then(({ default: collection }) => addCollection(collection))
+      .catch(() => false));
+  }
+</script>
+
 <script lang="ts">
+  import { onMount } from 'svelte';
   import Button from '@ya-erm/svelte-ui/Button';
   import Icon from '@ya-erm/svelte-ui/Icon';
   import { accountsStore, currencyRatesStore, memberSettingsStore, operationsStore } from '#lib/data/index.js';
@@ -27,7 +40,12 @@
   let draftCode = '';
   let draftName = '';
   let draftSymbol = '';
+  let flagsReady = false;
   const close = () => dialog.close();
+
+  onMount(() => {
+    void loadCircleFlags().then((loaded) => (flagsReady = loaded));
+  });
 
   function showDialog(element: HTMLDialogElement) {
     // Keep the picker outside the parent form and any surrounding modal.
@@ -121,6 +139,12 @@
       else if (shown.length === 1) void select(shown[0].code);
     }
   }
+
+  function dismissBackdrop(event: MouseEvent) {
+    if (event.target !== dialog) return;
+    const { left, right, top, bottom } = dialog.getBoundingClientRect();
+    if (event.clientX < left || event.clientX > right || event.clientY < top || event.clientY > bottom) close();
+  }
 </script>
 
 {#snippet option(entry: CurrencyEntry)}
@@ -134,10 +158,9 @@
     on:click={() => select(entry.code)}
   >
     <span class="emblem" aria-hidden="true">
-      {#if entry.flag}{entry.flag}{:else if entry.crypto}<Icon name="mdi:bitcoin" size={1.2} />{:else}<Icon
-          name="mdi:cash"
-          size={1.2}
-        />{/if}
+      {#if flagsReady && entry.flag && getIcon(`circle-flags:${entry.flag}`)}
+        <span data-testId="CurrencyFlag"><Icon name={`circle-flags:${entry.flag}`} size={1.8} /></span>
+      {:else if entry.crypto}<Icon name="mdi:bitcoin" size={1.2} />{:else}<Icon name="mdi:cash" size={1.2} />{/if}
     </span>
     <span class="identity"><strong>{entry.name}</strong><span>{entry.code}</span></span>
     {#if entry.symbol !== entry.code}<span class="symbol">{entry.symbol}</span>{/if}
@@ -150,13 +173,11 @@
   aria-labelledby="currency-picker-title"
   data-testId="CurrencyPicker"
   use:showDialog
-  use:fitDialogToViewport
+  use:fitDialogToViewport={{ fullScreenOnMobile: true }}
   use:subScreenHistory={close}
   on:close={onClose}
   on:keydown={handleKey}
-  on:click={(event) => {
-    if (event.target === dialog) close();
-  }}
+  on:click={dismissBackdrop}
 >
   <h2 id="currency-picker-title">{title ?? $translate('currencies.select')}</h2>
   <div class="picker">
@@ -311,7 +332,10 @@
     place-items: center;
     border-radius: 50%;
     background: var(--background-color);
-    font-size: 1.2rem;
+    overflow: hidden;
+  }
+  .emblem > span {
+    display: flex;
   }
   .identity {
     flex: 1;
@@ -333,5 +357,29 @@
     justify-content: space-between;
     gap: 0.5rem;
     flex-wrap: wrap;
+  }
+  @media (max-width: 767px) {
+    dialog[open] {
+      display: flex;
+      flex-direction: column;
+      width: 100vw;
+      height: 100dvh;
+      padding: max(1rem, env(safe-area-inset-top)) max(1rem, env(safe-area-inset-right))
+        max(1rem, env(safe-area-inset-bottom)) max(1rem, env(safe-area-inset-left));
+      border: 0;
+      border-radius: 0;
+    }
+    .picker {
+      flex: 1;
+      min-height: 0;
+    }
+    .list {
+      flex: 1;
+      min-height: 0;
+      max-height: none;
+    }
+    .actions {
+      flex-shrink: 0;
+    }
   }
 </style>

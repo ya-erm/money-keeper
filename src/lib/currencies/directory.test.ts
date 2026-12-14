@@ -5,7 +5,7 @@ import { isCurrencyCode } from './codes';
 describe('currency directory', () => {
   it('combines localized names, English searches, flags and symbols', () => {
     const eur = currencyDirectory('ru-RU', [], []).find(({ code }) => code === 'EUR');
-    expect(eur).toMatchObject({ name: 'евро', symbol: '€', flag: '🇪🇺' });
+    expect(eur).toMatchObject({ name: 'евро', symbol: '€', flag: 'eu' });
     expect(eur?.searchText).toContain(normalizeCurrencySearch('Euro'));
   });
 

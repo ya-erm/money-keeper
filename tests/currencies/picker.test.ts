@@ -16,7 +16,7 @@ test('finds currencies by name and symbol, preserves the form, and remembers fiv
   await search.fill('Serbian dinar');
   const rsd = picker.locator('[data-code=RSD]');
   await expect(rsd).toContainText('Serbian Dinar');
-  await expect(rsd).toContainText('🇷🇸');
+  await expect(rsd.getByTestId('CurrencyFlag').locator('svg')).toBeVisible();
   await search.fill('₿');
   await expect(picker.locator('[data-code=BTC]')).toBeVisible();
   await page.screenshot({ path: testInfo.outputPath('currency-search-390px.png'), animations: 'disabled' });
@@ -50,4 +50,27 @@ test('finds currencies by name and symbol, preserves the form, and remembers fiv
   await expect(recent.first()).toContainText('Example token');
   await expect(recent.first()).toContainText('✦');
   await page.screenshot({ path: testInfo.outputPath('currency-recents-390px.png'), animations: 'disabled' });
+});
+
+test('shows a full-screen currency picker with circular flags in Russian', async ({ context, page }, testInfo) => {
+  await context.addCookies([{ name: 'locale', value: 'ru-RU', url: testInfo.project.use.baseURL }]);
+  await openPathAsync(page, '/accounts?action=create');
+  const field = page.getByTestId('AccountForm').getByTestId('CurrencyField');
+  const picker = page.getByTestId('CurrencyPicker');
+  for (const code of ['RSD', 'EUR', 'RUB', 'USD', 'GBP']) await selectCurrency(page, code, field);
+  await field.click();
+  await expect(picker.getByRole('heading', { name: 'Валюта', exact: true })).toBeVisible();
+  await expect(picker.getByRole('button', { name: 'Добавить валюту' })).toBeVisible();
+  expect(await picker.boundingBox()).toEqual({ x: 0, y: 0, width: 390, height: 844 });
+  await page.mouse.click(5, 5);
+  await expect(picker).toBeVisible();
+  const option = picker.getByTestId('RecentCurrencies').locator('[data-code=RSD]');
+  await expect(option).toContainText(/сербский динар/i);
+  const flag = option.getByTestId('CurrencyFlag').locator('svg');
+  await expect(flag).toBeVisible();
+  const [emblemBox, flagBox] = await Promise.all([option.locator('.emblem').boundingBox(), flag.boundingBox()]);
+  if (!emblemBox || !flagBox) throw new Error('The circular flag is not displayed');
+  expect(flagBox.width).toBeCloseTo(emblemBox.width, 0);
+  expect(flagBox.height).toBeCloseTo(emblemBox.height, 0);
+  await page.screenshot({ path: testInfo.outputPath('currency-picker-ru-390px.png'), animations: 'disabled' });
 });
