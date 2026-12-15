@@ -333,15 +333,22 @@ test('one conversion covers the exact deficit, survives reload and can be edited
   await save(page);
   await page.reload({ waitUntil: 'networkidle' });
   await expect(wallet.getByTestId('WalletBalance')).toHaveText('489.72 EUR');
-  const row = page.getByTestId('WalletHistoryEntry').filter({ hasText: 'Конвертация' });
+  const row = page.getByTestId('WalletHistoryEntry').filter({ hasText: 'Виртуальная конвертация' });
   await expect(row).toHaveCount(1);
   await expect(row.getByText('EUR → RSD', { exact: true })).toBeVisible();
   await expect(page.getByTestId('WalletHistoryEntry').filter({ hasText: 'Нераспределённое' })).toContainText(
-    'Перераспределение',
+    'Виртуальный перевод',
   );
   await expect(row).toContainText('-10.28 EUR');
   await expect(row).toContainText('+1 234 RSD');
   await page.screenshot({ path: 'output/conversion/history-390.png', animations: 'disabled' });
+  const search = page.getByTestId('WalletDetails').getByPlaceholder('Поиск', { exact: true });
+  for (const label of ['Виртуальный перевод', 'Виртуальная конвертация']) {
+    await search.fill(label.toLowerCase());
+    await expect(page.getByTestId('WalletHistoryEntry')).toHaveCount(1);
+    await expect(page.getByTestId('WalletHistoryEntry').getByText(label, { exact: true })).toBeVisible();
+  }
+  await search.clear();
   await openOverview(page);
   const eur = await expand(page);
   await expect(eur.locator('summary')).toContainText('810.28');
@@ -492,7 +499,7 @@ test('swaps wallet endpoints without treating an empty choice as unallocated or 
   await page.screenshot({ path: 'output/conversion/wallet-swap-390.png', animations: 'disabled' });
   await save(page);
   const entry = page.getByTestId('WalletHistoryEntry').filter({ hasText: 'Бюджет на месяц' });
-  await expect(entry).toContainText('Перераспределение');
+  await expect(entry).toContainText('Виртуальный перевод');
   await entry.click();
   await pickWallet(page, false, 'Нераспределённое');
   await pickAccount(page, 'Карта EUR');

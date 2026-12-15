@@ -10,7 +10,7 @@
 
 ### Changed
 
-- Wallet history shows Reallocation or Conversion below the wallet or currency pair. Comments appear on a separate line.
+- Wallet history shows Virtual transfer or Virtual conversion below the wallet or currency pair. Comments appear on a separate line.
 - Reallocations to or from unallocated funds require a matching account. Conversions require one account per currency, so both changes appear in the account breakdown. No account is needed between two wallets.
 
 ## 2.42.0 - 2026-12-15

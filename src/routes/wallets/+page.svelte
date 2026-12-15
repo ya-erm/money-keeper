@@ -70,6 +70,8 @@
     ]),
   );
   $: history = currentWallet ? (entriesByWallet.get(currentWallet.id) ?? []) : [];
+  $: transferLabel = $translate('wallets.virtual_transfer');
+  $: conversionLabel = $translate('wallets.virtual_conversion');
   $: filtered = history.filter((entry) => {
     if (
       entry.operation?.linkedTransactionId &&
@@ -82,10 +84,10 @@
       return false;
     const conversion = entry.transfer?.conversion;
     const text = conversion
-      ? `${$translate('wallets.conversion')} ${conversion.currency} ${conversion.amount} ${entry.transfer?.comment ?? ''}`
+      ? `${conversionLabel} ${conversion.currency} ${conversion.amount} ${entry.transfer?.comment ?? ''}`
       : entry.operation
         ? `${entry.operation.comment ?? ''} ${categories.find((category) => category.id === entry.operation?.categoryId)?.name ?? ''}`
-        : `${$translate('wallets.redistribution')} ${walletName(entry.transfer?.fromWalletId)} ${walletName(entry.transfer?.toWalletId)} ${entry.transfer?.comment ?? ''}`;
+        : `${transferLabel} ${$translate('wallets.redistribution')} ${walletName(entry.transfer?.fromWalletId)} ${walletName(entry.transfer?.toWalletId)} ${entry.transfer?.comment ?? ''}`;
     return (
       !search ||
       `${text} ${entry.date} ${entry.amount} ${entry.currency}`.toLocaleLowerCase().includes(search.toLocaleLowerCase())
@@ -222,9 +224,7 @@
                                   ? `${entry.currency} → ${conversion.currency}`
                                   : `${walletName(entry.transfer.fromWalletId)} → ${walletName(entry.transfer.toWalletId)}`}</span
                               >
-                              <span class="hint"
-                                >{$translate(conversion ? 'wallets.conversion' : 'wallets.redistribution')}</span
-                              >
+                              <span class="hint">{conversion ? conversionLabel : transferLabel}</span>
                               {#if entry.transfer.comment}<span class="hint">{entry.transfer.comment}</span>{/if}
                             </span>
                             <span class="amount">

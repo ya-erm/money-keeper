@@ -183,7 +183,7 @@ test('two devices synchronize wallet payments, savings and personal preferences 
     await expect(unallocatedEur.locator('[data-account-id=eur]')).toContainText('10 EUR');
     await expect(unallocatedEur.getByTestId('UnallocatedUnattributed')).toHaveCount(0);
     await target.goto('/wallets?wallet=b');
-    const conversion = target.getByTestId('WalletHistoryEntry').filter({ hasText: 'Конвертация' });
+    const conversion = target.getByTestId('WalletHistoryEntry').filter({ hasText: 'Виртуальная конвертация' });
     await expect(conversion).toHaveCount(1);
     await expect(conversion).toContainText('-10 EUR');
     await expect(conversion).toContainText('+1 200 RSD');
