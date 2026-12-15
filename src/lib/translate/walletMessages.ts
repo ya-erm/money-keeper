@@ -86,7 +86,7 @@ export const walletRu = {
   'wallets.choose_destination': 'Выберите, куда перевести деньги.',
   'wallets.transfer_not_found': 'Перераспределение не найдено',
   'wallets.invalid_transfer': 'Выберите разные кошельки, валюту и положительную сумму.',
-  'wallets.convert_proportionally': 'Распределить полученную сумму в тех же пропорциях',
+  'wallets.convert_proportionally': 'Распределить полученные суммы так же',
   'wallets.empty': 'Создайте участников и кошельки, затем распределите текущие деньги из «Нераспределённого».',
   'wallets.no_accounts': 'Сначала создайте реальный счёт.',
   'wallets.preferences': 'Настройки участника',

@@ -1183,7 +1183,7 @@ test('swaps transfer accounts with their amounts and wallet splits when creating
   await expect(page.getByTestId('TransactionForm')).toContainText('501 RSD');
   await swap.click();
   await expect(page.getByTestId('AllocationAmount.0')).toHaveValue('501');
-  await page.getByRole('checkbox', { name: /Распределить полученную сумму/ }).uncheck();
+  await page.getByRole('checkbox', { name: 'Распределить полученные суммы так же', exact: true }).uncheck();
   await page.getByTestId('WalletAllocationMode.Button.other').last().click();
   await swap.click();
   await expect(page.getByTestId('WalletAllocationMode.Button.other').first()).toHaveClass(/active/);
