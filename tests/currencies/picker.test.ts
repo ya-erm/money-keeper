@@ -211,6 +211,8 @@ test('search results include regional currencies without metals or accounting un
   const codes = await results.evaluateAll((elements) => elements.map((element) => element.getAttribute('data-code')));
   expect(codes).toEqual(expect.arrayContaining(['UGX', 'XAF', 'XCD', 'XCG', 'XOF', 'XPF']));
   for (const code of ['XAU', 'XDR', 'UYI']) expect(codes).not.toContain(code);
+  await expect(picker.locator('[data-code=XCG]')).toContainText('Карибский гульден');
+  await expect(picker.locator('[data-code=UGX]').getByTestId('CurrencyFlag').locator('svg')).toBeVisible();
   await page.screenshot({ path: testInfo.outputPath('currency-search-x-ru-390px.png'), animations: 'disabled' });
 
   await search.fill('XAU');

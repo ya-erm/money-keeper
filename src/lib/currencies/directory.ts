@@ -20,6 +20,13 @@ const cryptoCurrencies: Record<string, [string, string]> = {
   BNB: ['BNB', 'BNB'],
 };
 
+// Older browser locale data may not have names for newer ISO codes.
+const currencyNameFallbacks: Record<string, { en: string; ru: string }> = {
+  SLE: { en: 'Sierra Leonean Leone', ru: 'Леоне' },
+  XCG: { en: 'Caribbean Guilder', ru: 'Карибский гульден' },
+  ZWG: { en: 'Zimbabwe Gold', ru: 'Зимбабвийский золотой' },
+};
+
 const builtInCurrencyCodes = [...currentIsoCurrencyCodes, ...Object.keys(cryptoCurrencies)];
 const english = new Intl.DisplayNames('en', { type: 'currency', fallback: 'none' });
 const regions = new Intl.DisplayNames('en', { type: 'region', fallback: 'none' });
@@ -29,7 +36,12 @@ export function currencyAppearance(code: string, custom?: CustomCurrency): Curre
   const crypto = Boolean(custom?.crypto || cryptoCurrencies[upper]);
   const region = upper === 'EUR' ? 'EU' : upper.slice(0, 2);
   const flag =
-    !custom && !crypto && /^[A-Z]{3}$/.test(upper) && !upper.startsWith('X') && english.of(upper) && regions.of(region)
+    !custom &&
+    !crypto &&
+    /^[A-Z]{3}$/.test(upper) &&
+    !upper.startsWith('X') &&
+    (english.of(upper) || currencyNameFallbacks[upper]) &&
+    regions.of(region)
       ? region.toLowerCase()
       : '';
   return { flag, crypto };
@@ -45,6 +57,7 @@ export function normalizeCurrencySearch(text: string) {
 
 export function currencyDirectory(locale: string, custom: CustomCurrency[], knownCodes: string[]) {
   const names = new Intl.DisplayNames(locale, { type: 'currency', fallback: 'none' });
+  const language = new Intl.Locale(locale).language === 'ru' ? 'ru' : 'en';
   const customByCode = new Map(custom.map((entry) => [entry.code, entry]));
   const codes = new Set(
     [...builtInCurrencyCodes, ...customByCode.keys(), ...knownCodes].filter(
@@ -57,8 +70,9 @@ export function currencyDirectory(locale: string, custom: CustomCurrency[], know
     const isIsoShape = /^[A-Z]{3}$/.test(upper);
     const customEntry = customByCode.get(code);
     const crypto = cryptoCurrencies[upper];
-    const englishName = isIsoShape ? english.of(upper) : undefined;
-    const localizedName = (isIsoShape ? names.of(upper) : undefined) ?? englishName;
+    const fallbackName = currencyNameFallbacks[upper];
+    const englishName = (isIsoShape ? english.of(upper) : undefined) ?? fallbackName?.en;
+    const localizedName = (isIsoShape ? names.of(upper) : undefined) ?? fallbackName?.[language] ?? englishName;
     const name = (customEntry?.name || crypto?.[0] || localizedName || code).replace(/^\p{Ll}/u, (initial) =>
       initial.toLocaleUpperCase(locale),
     );
