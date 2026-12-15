@@ -331,6 +331,7 @@ export type Messages =
   | 'transactions.incoming'
   | 'transactions.outgoing'
   | 'transactions.transfer'
+  | 'transactions.swap_direction'
   | 'transactions.from'
   | 'transactions.to'
   | 'transactions.account'

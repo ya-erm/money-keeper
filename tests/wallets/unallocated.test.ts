@@ -124,7 +124,7 @@ test('unallocated funds have their own pseudo-card with expandable currencies an
 test('new distributions can specify a bank account and persist only virtual bookkeeping', async ({ page }) => {
   await seed(page);
   await openOverview(page);
-  await page.getByTestId('UnallocatedCard').getByRole('link', { name: 'Перевести', exact: true }).click();
+  await page.getByTestId('UnallocatedCard').getByRole('link', { name: 'Перераспределить', exact: true }).click();
   await pickWallet(page, false, 'Алексей');
   await page.locator('[name=wallet-amount]').fill('200');
   await pickAccount(page, 'Наличные EUR');
@@ -189,7 +189,7 @@ test('a currency with one account selects it automatically and changing currency
   await seed(page);
   await openOverview(page);
   const rsd = await expand(page, 'RSD');
-  await rsd.getByRole('link', { name: 'Перевести', exact: true }).click();
+  await rsd.getByRole('link', { name: 'Перераспределить', exact: true }).click();
   await expect(page.getByTestId('WalletCurrencyButton')).toHaveText('RSD');
   await expect(page.getByTestId('UnallocatedAccountSelect')).toContainText('Карта RSD');
   await page.getByTestId('WalletCurrencyButton').click();
@@ -298,7 +298,10 @@ test('one conversion covers the exact deficit, survives reload and can be edited
   await page.goto('/wallets?wallet=alice', { waitUntil: 'networkidle' });
   const wallet = page.getByTestId('WalletCard').filter({ hasText: 'Алексей' });
   await expect(wallet).toContainText('-1 234 RSD');
-  await wallet.getByRole('link', { name: 'Конвертировать' }).click();
+  await expect(wallet.getByRole('link', { name: 'Конвертировать' })).toHaveCount(0);
+  await wallet.getByRole('link', { name: 'Перераспределить', exact: true }).click();
+  await expect(page.getByTestId('SourceWalletSelect')).toContainText('Алексей');
+  await page.getByTestId('WalletTransferType.Button.conversion').click();
   const debit = page.locator('[name=conversion-debit]');
   const credit = page.locator('[name=conversion-credit]');
   await expect(debit).toHaveValue('10.28');
@@ -385,4 +388,44 @@ test('switches modes on new and existing transfers, keeping the draft and replac
   expect(final.walletTransfers).toHaveLength(1);
   expect(final.walletTransfers[0]).toMatchObject({ id: 'legacy', fromWalletId: 'alice', toWalletId: 'bob', amount: 5 });
   expect(final.walletTransfers[0].conversion).toBeUndefined();
+});
+
+test('swaps wallet endpoints without treating an empty choice as unallocated or clearing the draft', async ({
+  page,
+}) => {
+  await seed(page);
+  await page.getByTestId('WalletCard').first().getByRole('link', { name: 'Перераспределить' }).click();
+  const swap = page.getByRole('button', { name: 'Поменять местами' });
+  const from = page.getByTestId('SourceWalletSelect');
+  const to = page.getByTestId('DestinationWalletSelect');
+  await page.locator('[name=wallet-amount]').fill('25');
+  await page.locator('[name=wallet-comment]').fill('Бюджет на месяц');
+  await swap.click();
+  await expect(from).toContainText('Выберите кошелёк');
+  await expect(to).toContainText('Алексей');
+  await page.getByRole('button', { name: 'Сохранить', exact: true }).click();
+  const warning = page.getByRole('alert').filter({ hasText: 'Выберите, откуда перевести деньги.' });
+  await expect(warning).toBeVisible();
+  await warning.getByRole('button').click();
+  await pickWallet(page, true, 'Мария');
+  await swap.click();
+  await expect(from).toContainText('Алексей');
+  await expect(to).toContainText('Мария');
+  await expect(page.locator('[name=wallet-amount]')).toHaveValue('25');
+  await expect(page.locator('[name=wallet-comment]')).toHaveValue('Бюджет на месяц');
+  await page.screenshot({ path: 'output/conversion/wallet-swap-390.png', animations: 'disabled' });
+  await save(page);
+  await page.getByTestId('WalletHistoryEntry').filter({ hasText: 'Бюджет на месяц' }).click();
+  await pickWallet(page, false, 'Нераспределённое');
+  await pickAccount(page, 'Карта EUR');
+  await swap.click();
+  await expect(from).toContainText('Нераспределённое');
+  await expect(to).toContainText('Алексей');
+  await expect(page.getByTestId('UnallocatedAccountSelect')).toContainText('Карта EUR');
+  await save(page);
+  const data = await exported(page);
+  expect(data.walletTransfers).toHaveLength(2);
+  const transfer = data.walletTransfers.find((item: { comment?: string }) => item.comment === 'Бюджет на месяц');
+  expect(transfer).toMatchObject({ toWalletId: 'alice', amount: 25, currency: 'EUR', unallocatedAccountId: 'a' });
+  expect(transfer.fromWalletId).toBeUndefined();
 });

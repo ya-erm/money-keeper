@@ -340,6 +340,7 @@ export const ruDict: Dictionary = {
   'transactions.incoming': 'Доход',
   'transactions.outgoing': 'Расход',
   'transactions.transfer': 'Перевод',
+  'transactions.swap_direction': 'Поменять местами',
   'transactions.from': 'Откуда',
   'transactions.to': 'Куда',
   'transactions.account': 'Счёт',

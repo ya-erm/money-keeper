@@ -11,6 +11,7 @@
   import { walletOverviewStore } from './overview.js';
   import { suggestConversion, type ConversionDraft } from './conversion.js';
   import WalletConversionFields from './WalletConversionFields.svelte';
+  import SwapTransferButton from '#lib/ui/SwapTransferButton.svelte';
   import WalletSelector from './WalletSelector.svelte';
   import CurrencyPicker from '#lib/currencies/CurrencyPicker.svelte';
   import { showErrorToast } from '@ya-erm/svelte-ui/toasts';
@@ -174,10 +175,13 @@
       { replace: true },
     );
   }
+  function swapWallets() {
+    [fromId, toId] = [toId, fromId];
+  }
   async function saveTransfer() {
     if (busy || !ready) return;
-    if (!converting && toId === null) {
-      showErrorToast($translate('wallets.choose_destination'));
+    if (!converting && (fromId === null || toId === null)) {
+      showErrorToast($translate(fromId === null ? 'wallets.choose_source' : 'wallets.choose_destination'));
       return;
     }
     const current = transferId ? walletTransfersService.getById(draftId) : undefined;
@@ -271,13 +275,15 @@
           testId="SourceWalletSelect"
           disabled={busy}
         />
-        <WalletSelector
-          name="to-wallet"
-          label={$translate('wallets.to')}
-          bind:walletId={toId}
-          testId="DestinationWalletSelect"
-          disabled={busy}
-        />
+        <SwapTransferButton onSwap={swapWallets} disabled={busy || fromId === toId}>
+          <WalletSelector
+            name="to-wallet"
+            label={$translate('wallets.to')}
+            bind:walletId={toId}
+            testId="DestinationWalletSelect"
+            disabled={busy}
+          />
+        </SwapTransferButton>
         <div class="two-fields">
           <label
             >{$translate('transactions.amount')}<input

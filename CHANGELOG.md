@@ -5,7 +5,8 @@
 ### Added
 
 - Convert currencies within a wallet in one entry. Use saved rates to cover a negative balance or enter both amounts manually. Account balances, income and expenses stay unchanged.
-- Switch between transfers and conversions when creating or editing a wallet entry.
+- Use Reallocate on the wallet card to open the form. Switch between reallocation and conversion when creating or editing an entry.
+- Swap the source and destination on wallet reallocations and bank transfers. Amounts and wallet shares stay with their accounts.
 
 ### Changed
 
