@@ -406,7 +406,7 @@ test('swaps wallet endpoints without treating an empty choice as unallocated or 
   await page.getByRole('button', { name: 'Сохранить', exact: true }).click();
   const warning = page.getByRole('alert').filter({ hasText: 'Выберите, откуда перевести деньги.' });
   await expect(warning).toBeVisible();
-  await warning.getByRole('button').click();
+  await expect(warning).toBeHidden();
   await pickWallet(page, true, 'Мария');
   await swap.click();
   await expect(from).toContainText('Алексей');
