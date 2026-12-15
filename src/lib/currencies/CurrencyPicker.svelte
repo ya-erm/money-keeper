@@ -24,6 +24,7 @@
   import { handleError } from '#lib/utils/handleError.js';
   import { isCurrencyCode } from './codes.js';
   import { currencyDirectory, normalizeCurrencySearch, type CurrencyEntry } from './directory.js';
+  import { isWithdrawnCurrency } from './iso4217.js';
   import { customCurrencies, recentCurrencies, rememberCurrency } from './preferences.js';
 
   export let currency = '';
@@ -81,8 +82,8 @@
   $: recent = $recentCurrencies.flatMap((code) => entriesByCode.get(code) ?? []);
   $: preferred = [...new Set([currency, ...suggestions, ...$accountsStore.map((item) => item.currency)])]
     .filter((code) => code && !$recentCurrencies.includes(code))
-    .slice(0, 5)
-    .flatMap((code) => entriesByCode.get(code) ?? []);
+    .flatMap((code) => entriesByCode.get(code) ?? [])
+    .slice(0, 5);
   $: search = normalizeCurrencySearch(query);
   $: shown = directory
     .filter((entry) =>
@@ -93,7 +94,8 @@
     .sort((a, b) => a.name.localeCompare(b.name, locale) || a.code.localeCompare(b.code));
   $: codeToAdd = draftCode.trim().toUpperCase();
   $: duplicate = directory.some((entry) => entry.code.toUpperCase() === codeToAdd);
-  $: canAdd = isCurrencyCode(codeToAdd) && !duplicate && !!draftName.trim();
+  $: withdrawn = isWithdrawnCurrency(codeToAdd);
+  $: canAdd = isCurrencyCode(codeToAdd) && !duplicate && !withdrawn && !!draftName.trim();
 
   async function select(code: string, custom?: { code: string; name: string; symbol: string }) {
     if (busy) return;
@@ -162,7 +164,7 @@
         <span data-testId="CurrencyFlag"><Icon name={`circle-flags:${entry.flag}`} size={1.8} /></span>
       {:else if entry.crypto}<Icon name="mdi:bitcoin" size={1.2} />{:else}<Icon name="mdi:cash" size={1.2} />{/if}
     </span>
-    <span class="identity"><strong>{entry.name}</strong><span>{entry.code}</span></span>
+    <span class="identity"><span class="name">{entry.name}</span><span class="code">{entry.code}</span></span>
     {#if entry.symbol !== entry.code}<span class="symbol">{entry.symbol}</span>{/if}
     {#if entry.code === currency}<Icon name="mdi:check" size={1.25} />{/if}
   </button>
@@ -193,7 +195,8 @@
           {$translate('currencies.symbol')}
           <input name="currency-symbol" bind:value={draftSymbol} maxlength={12} />
         </label>
-        {#if duplicate}<p role="status">{$translate('currencies.duplicate')}</p>{/if}
+        {#if duplicate}<p role="status">{$translate('currencies.duplicate')}</p>
+        {:else if withdrawn}<p role="status">{$translate('currencies.withdrawn')}</p>{/if}
       </div>
       <div class="grid-col-2 gap-1">
         <Button text={$translate('common.back')} color="secondary" onClick={() => (adding = false)} />
@@ -343,12 +346,12 @@
     display: flex;
     flex-direction: column;
   }
-  .identity > span,
+  .code,
   .symbol {
     font-size: 0.85rem;
     color: var(--secondary-text-color);
   }
-  .identity > strong,
+  .name,
   .symbol {
     overflow-wrap: anywhere;
   }
@@ -368,6 +371,9 @@
         max(1rem, env(safe-area-inset-bottom)) max(1rem, env(safe-area-inset-left));
       border: 0;
       border-radius: 0;
+    }
+    dialog::backdrop {
+      background: var(--header-background-color, white);
     }
     .picker {
       flex: 1;

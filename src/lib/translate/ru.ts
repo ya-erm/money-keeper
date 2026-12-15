@@ -68,6 +68,7 @@ export const ruDict: Dictionary = {
   'currencies.name': 'Название',
   'currencies.symbol': 'Символ (необязательно)',
   'currencies.duplicate': 'Этот код уже существует',
+  'currencies.withdrawn': 'Эта валюта выведена из обращения',
   'common.create': 'Создать',
   'common.edit': 'Редактировать',
   'common.save': 'Сохранить',

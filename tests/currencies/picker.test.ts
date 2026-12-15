@@ -65,7 +65,9 @@ test('shows a full-screen currency picker with circular flags in Russian', async
   await page.mouse.click(5, 5);
   await expect(picker).toBeVisible();
   const option = picker.getByTestId('RecentCurrencies').locator('[data-code=RSD]');
-  await expect(option).toContainText(/сербский динар/i);
+  const name = option.getByText('Сербский динар', { exact: true });
+  await expect(name).toBeVisible();
+  await expect(name).toHaveCSS('font-weight', '400');
   const flag = option.getByTestId('CurrencyFlag').locator('svg');
   await expect(flag).toBeVisible();
   const [emblemBox, flagBox] = await Promise.all([option.locator('.emblem').boundingBox(), flag.boundingBox()]);
@@ -73,4 +75,51 @@ test('shows a full-screen currency picker with circular flags in Russian', async
   expect(flagBox.width).toBeCloseTo(emblemBox.width, 0);
   expect(flagBox.height).toBeCloseTo(emblemBox.height, 0);
   await page.screenshot({ path: testInfo.outputPath('currency-picker-ru-390px.png'), animations: 'disabled' });
+
+  await picker.locator('[name=currency-search]').focus();
+  await page.evaluate(() => {
+    const viewport = window.visualViewport;
+    if (!viewport) throw new Error('Visual viewport is unavailable');
+    Object.defineProperty(viewport, 'height', { value: 465 });
+    viewport.dispatchEvent(new Event('resize'));
+  });
+  await expect.poll(() => picker.boundingBox()).toEqual({ x: 0, y: 0, width: 390, height: 465 });
+  await expect(picker.getByRole('button', { name: 'Добавить валюту' })).toBeInViewport();
+  expect(await picker.evaluate((element) => getComputedStyle(element, '::backdrop').backgroundColor)).toBe(
+    'rgb(255, 255, 255)',
+  );
+  await page.screenshot({ path: testInfo.outputPath('currency-picker-keyboard-390px.png'), animations: 'disabled' });
+});
+
+test('keeps the account form and currency picker readable in dark mode', async ({ context, page }, testInfo) => {
+  await context.addCookies([{ name: 'locale', value: 'ru-RU', url: testInfo.project.use.baseURL }]);
+  await page.emulateMedia({ colorScheme: 'dark' });
+  await openPathAsync(page, '/accounts?action=create');
+  const form = page.getByTestId('AccountForm');
+  const field = form.getByTestId('CurrencyField');
+  const white = 'rgb(255, 255, 255)';
+  await expect(page.getByText('Новый счёт', { exact: true })).toHaveCSS('color', white);
+  for (const label of ['Валюта', 'Цвет', 'Теги', 'Показывать кнопку сканирования QR-кода']) {
+    await expect(form.getByText(label, { exact: true })).toHaveCSS('color', white);
+  }
+  await expect(form.locator('input[name=color]')).toHaveCSS('color', white);
+  await expect(form.locator('input[name=name]')).toHaveCSS('color', white);
+  await page.screenshot({ path: testInfo.outputPath('account-dark-ru-390px.png'), animations: 'disabled' });
+
+  await field.click();
+  const picker = page.getByTestId('CurrencyPicker');
+  await expect(picker).toHaveCSS('background-color', 'rgb(18, 18, 18)');
+  expect(await picker.evaluate((element) => getComputedStyle(element, '::backdrop').backgroundColor)).toBe(
+    'rgb(18, 18, 18)',
+  );
+  await expect(picker.getByRole('heading', { name: 'Валюта', exact: true })).toHaveCSS('color', white);
+  await expect(picker.locator('[data-code=EUR]').getByText('Евро', { exact: true })).toHaveCSS('color', white);
+  await expect(picker.locator('[data-code=USD]')).toBeAttached();
+  await page.screenshot({ path: testInfo.outputPath('currency-picker-dark-ru-390px.png'), animations: 'disabled' });
+
+  await picker.locator('[name=currency-search]').fill('BGN');
+  await expect(picker.getByTestId('CurrencyOption')).toHaveCount(0);
+  await picker.getByRole('button', { name: 'Добавить валюту' }).click();
+  await expect(picker.getByRole('status')).toHaveText('Эта валюта выведена из обращения');
+  await expect(picker.getByRole('button', { name: 'Добавить', exact: true })).toBeDisabled();
 });

@@ -7,6 +7,15 @@
 - One searchable currency picker for accounts, exchange rates, operations, debts, wallets, and participant settings. It includes a currency directory, custom codes, and the five most recent selections.
 - The currency picker fills the screen on phones and shows circular flags in the directory.
 
+### Changed
+
+- The currency picker lists current currencies and displays their names in regular weight with an initial capital.
+
+### Fixed
+
+- Account forms use readable text colors in dark mode.
+- The account form stays hidden behind the currency picker while the mobile keyboard is open.
+
 ## 2.41.0 - 2026-12-13
 
 ### Added
