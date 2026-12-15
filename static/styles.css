@@ -331,6 +331,19 @@ a {
   text-align: right;
 }
 
+.navigation-title {
+  font-size: 1.25rem;
+  font-weight: normal;
+  text-align: center;
+}
+
+.list-group-title {
+  color: var(--secondary-text-color);
+  font-size: 12px;
+  font-weight: normal;
+  text-transform: uppercase;
+}
+
 /* Font-weight */
 .font-normal {
   font-weight: normal;

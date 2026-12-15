@@ -1,4 +1,5 @@
 <script lang="ts">
+  import CurrencyIcon from '#lib/currencies/CurrencyIcon.svelte';
   import { onMount } from 'svelte';
   import { afterNavigate } from '$app/navigation';
   import dayjs from 'dayjs';
@@ -747,7 +748,9 @@
                 anotherCurrencyModalOpened = true;
               }}
             >
-              {$translate('transactions.another_currency')}
+              <span class="flex items-center gap-0.25"
+                ><CurrencyIcon size={1} />{$translate('transactions.another_currency')}</span
+              >
             </Button>
           {:else}
             <Button appearance="link" underlined={false} onClick={() => (anotherCurrency = null)}

@@ -10,6 +10,8 @@
 ### Changed
 
 - The currency picker lists current currencies and displays their names in regular weight with an initial capital.
+- Cryptocurrencies have a separate tab. Currency fields show the selected currency icon, and search has a magnifying glass.
+- The picker uses the same title and search styles as other screens. Built-in cryptocurrencies have distinct logos.
 
 ### Fixed
 

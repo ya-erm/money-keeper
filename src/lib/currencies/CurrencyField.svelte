@@ -1,4 +1,5 @@
 <script lang="ts">
+  import CurrencyIcon from './CurrencyIcon.svelte';
   import Icon from '@ya-erm/svelte-ui/Icon';
   import { translate } from '#lib/translate/index.js';
   import CurrencyPicker from './CurrencyPicker.svelte';
@@ -24,7 +25,10 @@
     data-field={name}
     on:click={() => (picking = true)}
   >
-    <span>{value || $translate('currencies.select')}</span>
+    <span class="currency-value">
+      <CurrencyIcon code={value} />
+      <span>{value || $translate('currencies.select')}</span>
+    </span>
     <Icon name="mdi:chevron-right" size={1.2} />
   </button>
 </div>
@@ -62,7 +66,11 @@
     background: var(--header-background-color);
     cursor: pointer;
   }
-  button span {
+  .currency-value {
+    display: flex;
+    min-width: 0;
+    align-items: center;
+    gap: 0.45rem;
     overflow-wrap: anywhere;
   }
 </style>

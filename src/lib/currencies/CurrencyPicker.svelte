@@ -1,17 +1,4 @@
-<script lang="ts" module>
-  import { addCollection, getIcon } from '@iconify/svelte';
-
-  let circleFlagsLoaded: Promise<boolean> | undefined;
-
-  function loadCircleFlags() {
-    return (circleFlagsLoaded ??= import('@iconify-json/circle-flags/icons.json')
-      .then(({ default: collection }) => addCollection(collection))
-      .catch(() => false));
-  }
-</script>
-
 <script lang="ts">
-  import { onMount } from 'svelte';
   import Button from '@ya-erm/svelte-ui/Button';
   import Icon from '@ya-erm/svelte-ui/Icon';
   import { accountsStore, currencyRatesStore, memberSettingsStore, operationsStore } from '#lib/data/index.js';
@@ -19,11 +6,19 @@
   import { participantsStore } from '#lib/data/participants.js';
   import { walletsStore, walletTransfersStore } from '#lib/data/wallets.js';
   import { activeLocale, translate } from '#lib/translate/index.js';
+  import SearchInput from '#lib/ui/SearchInput.svelte';
   import { fitDialogToViewport } from '#lib/ui/fitDialogToViewport.js';
   import { subScreenHistory } from '#lib/ui/layout/subScreenHistory.js';
   import { handleError } from '#lib/utils/handleError.js';
   import { isCurrencyCode } from './codes.js';
-  import { currencyDirectory, normalizeCurrencySearch, type CurrencyEntry } from './directory.js';
+  import CurrencyIcon from './CurrencyIcon.svelte';
+  import {
+    currencyAppearance,
+    currencyDirectory,
+    normalizeCurrencySearch,
+    type CurrencyEntry,
+    type CustomCurrency,
+  } from './directory.js';
   import { isWithdrawnCurrency } from './iso4217.js';
   import { customCurrencies, recentCurrencies, rememberCurrency } from './preferences.js';
 
@@ -34,6 +29,14 @@
   export let onSelect: (code: string) => void | Promise<void>;
   export let onClose: () => void;
 
+  const tabs = ['fiat', 'crypto'] as const;
+  type CurrencyTab = (typeof tabs)[number];
+  let tab: CurrencyTab = currencyAppearance(
+    currency,
+    $customCurrencies.find((item) => item.code === currency),
+  ).crypto
+    ? 'crypto'
+    : 'fiat';
   let dialog: HTMLDialogElement;
   let busy = false;
   let query = '';
@@ -41,12 +44,7 @@
   let draftCode = '';
   let draftName = '';
   let draftSymbol = '';
-  let flagsReady = false;
   const close = () => dialog.close();
-
-  onMount(() => {
-    void loadCircleFlags().then((loaded) => (flagsReady = loaded));
-  });
 
   function showDialog(element: HTMLDialogElement) {
     // Keep the picker outside the parent form and any surrounding modal.
@@ -78,14 +76,15 @@
   ];
   $: locale = $activeLocale ?? 'en-US';
   $: directory = currencyDirectory(locale, $customCurrencies, knownCodes);
-  $: entriesByCode = new Map(directory.map((entry) => [entry.code, entry]));
+  $: tabEntries = directory.filter((entry) => entry.crypto === (tab === 'crypto'));
+  $: entriesByCode = new Map(tabEntries.map((entry) => [entry.code, entry]));
   $: recent = $recentCurrencies.flatMap((code) => entriesByCode.get(code) ?? []);
   $: preferred = [...new Set([currency, ...suggestions, ...$accountsStore.map((item) => item.currency)])]
     .filter((code) => code && !$recentCurrencies.includes(code))
     .flatMap((code) => entriesByCode.get(code) ?? [])
     .slice(0, 5);
   $: search = normalizeCurrencySearch(query);
-  $: shown = directory
+  $: shown = tabEntries
     .filter((entry) =>
       search
         ? search.split(/\s+/).every((part) => entry.searchText.includes(part))
@@ -97,7 +96,7 @@
   $: withdrawn = isWithdrawnCurrency(codeToAdd);
   $: canAdd = isCurrencyCode(codeToAdd) && !duplicate && !withdrawn && !!draftName.trim();
 
-  async function select(code: string, custom?: { code: string; name: string; symbol: string }) {
+  async function select(code: string, custom?: CustomCurrency) {
     if (busy) return;
     busy = true;
     try {
@@ -114,7 +113,8 @@
 
   function startAdding() {
     const candidate = query.trim().toUpperCase();
-    draftCode = isCurrencyCode(candidate) && !entriesByCode.has(candidate) ? candidate : '';
+    draftCode =
+      isCurrencyCode(candidate) && !directory.some((entry) => entry.code.toUpperCase() === candidate) ? candidate : '';
     draftName = '';
     draftSymbol = '';
     adding = true;
@@ -122,7 +122,12 @@
 
   function addCustom() {
     if (!canAdd) return;
-    void select(codeToAdd, { code: codeToAdd, name: draftName.trim(), symbol: draftSymbol.trim() });
+    void select(codeToAdd, {
+      code: codeToAdd,
+      name: draftName.trim(),
+      symbol: draftSymbol.trim(),
+      crypto: tab === 'crypto',
+    });
   }
 
   function handleKey(event: KeyboardEvent) {
@@ -142,6 +147,14 @@
     }
   }
 
+  function handleTabKey(event: KeyboardEvent, current: CurrencyTab) {
+    const { key } = event;
+    if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(key)) return;
+    event.preventDefault();
+    tab = key === 'Home' ? 'fiat' : key === 'End' ? 'crypto' : current === 'fiat' ? 'crypto' : 'fiat';
+    dialog.querySelector<HTMLButtonElement>(`#currency-tab-${tab}`)?.focus();
+  }
+
   function dismissBackdrop(event: MouseEvent) {
     if (event.target !== dialog) return;
     const { left, right, top, bottom } = dialog.getBoundingClientRect();
@@ -159,11 +172,7 @@
     aria-current={entry.code === currency ? 'true' : undefined}
     on:click={() => select(entry.code)}
   >
-    <span class="emblem" aria-hidden="true">
-      {#if flagsReady && entry.flag && getIcon(`circle-flags:${entry.flag}`)}
-        <span data-testId="CurrencyFlag"><Icon name={`circle-flags:${entry.flag}`} size={1.8} /></span>
-      {:else if entry.crypto}<Icon name="mdi:bitcoin" size={1.2} />{:else}<Icon name="mdi:cash" size={1.2} />{/if}
-    </span>
+    <span class="emblem"><CurrencyIcon code={entry.code} appearance={entry} size={1.8} /></span>
     <span class="identity"><span class="name">{entry.name}</span><span class="code">{entry.code}</span></span>
     {#if entry.symbol !== entry.code}<span class="symbol">{entry.symbol}</span>{/if}
     {#if entry.code === currency}<Icon name="mdi:check" size={1.25} />{/if}
@@ -181,7 +190,7 @@
   on:keydown={handleKey}
   on:click={dismissBackdrop}
 >
-  <h2 id="currency-picker-title">{title ?? $translate('currencies.select')}</h2>
+  <h2 id="currency-picker-title" class="navigation-title picker-title">{title ?? $translate('currencies.select')}</h2>
   <div class="picker">
     {#if adding}
       <div class="custom">
@@ -203,44 +212,76 @@
         <Button text={$translate('common.add')} onClick={addCustom} disabled={!canAdd || busy} />
       </div>
     {:else}
-      <input
-        type="search"
-        name="currency-search"
-        aria-label={$translate('currencies.search')}
-        placeholder={$translate('currencies.search')}
-        bind:value={query}
-      />
-      <div class="list">
-        {#if !search && recent.length}
-          <div
-            class="group"
-            data-testId="RecentCurrencies"
-            role="group"
-            aria-label={$translate('currency_rates.recent_currencies')}
+      <div class="tabs" role="tablist" aria-label={$translate('currencies.kind')}>
+        {#each tabs as item (item)}
+          <button
+            type="button"
+            id={`currency-tab-${item}`}
+            role="tab"
+            aria-selected={tab === item}
+            aria-controls={`currency-panel-${item}`}
+            tabindex={tab === item ? 0 : -1}
+            on:click={() => (tab = item)}
+            on:keydown={(event) => handleTabKey(event, item)}
+            >{$translate(item === 'crypto' ? 'currencies.crypto' : 'currencies.fiat')}</button
           >
-            <h3>{$translate('currency_rates.recent_currencies')}</h3>
-            {#each recent as entry (entry.code)}{@render option(entry)}{/each}
-          </div>
-        {/if}
-        {#if !search && preferred.length}
-          <div class="group" role="group" aria-label={$translate('currencies.suggested')}>
-            <h3>{$translate('currencies.suggested')}</h3>
-            {#each preferred as entry (entry.code)}{@render option(entry)}{/each}
-          </div>
-        {/if}
-        {#if shown.length}
-          <div class="group" role="group" aria-label={$translate('currencies.directory')}>
-            {#if !search}<h3>{$translate('currencies.directory')}</h3>{/if}
-            {#each shown as entry (entry.code)}{@render option(entry)}{/each}
-          </div>
-        {:else}<p role="status">{$translate('common.nothing_found')}</p>{/if}
+        {/each}
       </div>
+      <div class="search">
+        <SearchInput name="currency-search" label={$translate('currencies.search')} bind:value={query} />
+      </div>
+      {#each tabs as item (item)}
+        <div
+          class="list"
+          id={`currency-panel-${item}`}
+          role="tabpanel"
+          aria-labelledby={`currency-tab-${item}`}
+          hidden={tab !== item}
+        >
+          {#if tab === item}
+            {#if !search && recent.length}
+              <div
+                class="group"
+                data-testId="RecentCurrencies"
+                role="group"
+                aria-label={$translate('currency_rates.recent_currencies')}
+              >
+                <h3 class="list-group-title">{$translate('currency_rates.recent_currencies')}</h3>
+                {#each recent as entry (entry.code)}{@render option(entry)}{/each}
+              </div>
+            {/if}
+            {#if !search && preferred.length}
+              <div class="group" role="group" aria-label={$translate('currencies.suggested')}>
+                <h3 class="list-group-title">{$translate('currencies.suggested')}</h3>
+                {#each preferred as entry (entry.code)}{@render option(entry)}{/each}
+              </div>
+            {/if}
+            {#if shown.length}
+              <div
+                class="group"
+                role="group"
+                aria-label={$translate(tab === 'crypto' ? 'currencies.crypto_directory' : 'currencies.directory')}
+              >
+                {#if !search}<h3 class="list-group-title">
+                    {$translate(tab === 'crypto' ? 'currencies.crypto_directory' : 'currencies.directory')}
+                  </h3>{/if}
+                {#each shown as entry (entry.code)}{@render option(entry)}{/each}
+              </div>
+            {:else}<p role="status">{$translate('common.nothing_found')}</p>{/if}
+          {/if}
+        </div>
+      {/each}
       <div class="actions">
         <Button appearance="link" text={$translate('common.cancel')} onClick={close} disabled={busy} />
         {#if clearable && currency}
           <Button appearance="link" text={$translate('common.clear')} onClick={() => select('')} disabled={busy} />
         {/if}
-        <Button appearance="link" text={$translate('currencies.add')} onClick={startAdding} disabled={busy} />
+        <Button
+          appearance="link"
+          text={$translate(tab === 'crypto' ? 'currencies.add_crypto' : 'currencies.add')}
+          onClick={startAdding}
+          disabled={busy}
+        />
       </div>
     {/if}
   </div>
@@ -262,10 +303,8 @@
   dialog::backdrop {
     background: rgb(0 0 0 / 30%);
   }
-  h2 {
+  .picker-title {
     margin: 0 0 0.75rem;
-    font-size: 1rem;
-    text-align: center;
   }
   .picker,
   .custom,
@@ -289,6 +328,37 @@
     padding: 0.5rem 0.7rem;
     font: inherit;
   }
+  .tabs,
+  .search {
+    flex-shrink: 0;
+  }
+  .tabs {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.25rem;
+    padding: 0.2rem;
+    border: 1px solid var(--border-color);
+    border-radius: 0.75rem;
+    background: var(--background-color);
+  }
+  .tabs button {
+    min-height: 2rem;
+    padding: 0.25rem;
+    border: 1px solid transparent;
+    border-radius: 0.55rem;
+    color: var(--primary-text-color);
+    background: transparent;
+    font: inherit;
+    cursor: pointer;
+  }
+  .tabs button[aria-selected='true'] {
+    border-color: var(--border-color);
+    background: var(--header-background-color);
+  }
+  .tabs button:focus-visible {
+    outline: 2px solid var(--active-color);
+    outline-offset: -2px;
+  }
   .list {
     max-height: min(52dvh, 26rem);
     overflow: auto;
@@ -301,7 +371,6 @@
   h3 {
     margin: 0;
     padding: 0.4rem;
-    font-size: 0.85rem;
   }
   p {
     margin: 0.25rem 0;
@@ -329,16 +398,8 @@
     outline-offset: -2px;
   }
   .emblem {
-    flex: 0 0 1.8rem;
-    height: 1.8rem;
-    display: grid;
-    place-items: center;
-    border-radius: 50%;
-    background: var(--background-color);
-    overflow: hidden;
-  }
-  .emblem > span {
     display: flex;
+    flex: none;
   }
   .identity {
     flex: 1;
@@ -367,17 +428,25 @@
       flex-direction: column;
       width: 100vw;
       height: 100dvh;
-      padding: max(1rem, env(safe-area-inset-top)) max(1rem, env(safe-area-inset-right))
-        max(1rem, env(safe-area-inset-bottom)) max(1rem, env(safe-area-inset-left));
+      padding: env(safe-area-inset-top) 0 env(safe-area-inset-bottom);
       border: 0;
       border-radius: 0;
     }
     dialog::backdrop {
       background: var(--header-background-color, white);
     }
+    .picker-title {
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+      min-height: 60px;
+      margin: 0;
+      border-bottom: 1px solid var(--border-color);
+    }
     .picker {
       flex: 1;
       min-height: 0;
+      padding: 0.75rem max(1rem, env(safe-area-inset-right)) 1rem max(1rem, env(safe-area-inset-left));
     }
     .list {
       flex: 1;

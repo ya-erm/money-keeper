@@ -1,4 +1,5 @@
 <script lang="ts">
+  import CurrencyIcon from '#lib/currencies/CurrencyIcon.svelte';
   import { goto } from '$app/navigation';
   import { v4 as uuid } from 'uuid';
   import dayjs from 'dayjs';
@@ -230,7 +231,8 @@
             aria-label={`${$translate('accounts.currency')}: ${transferCurrency}`}
             on:click={() => (selectingCurrency = true)}
           >
-            <span>{transferCurrency}</span><Icon name="mdi:chevron-down" size={1.1} />
+            <span class="flex items-center gap-0.25"><CurrencyIcon code={transferCurrency} />{transferCurrency}</span
+            ><Icon name="mdi:chevron-down" size={1.1} />
           </button>
         </div>
       </div>

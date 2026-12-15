@@ -1,4 +1,5 @@
 <script lang="ts">
+  import CurrencyIcon from '#lib/currencies/CurrencyIcon.svelte';
   import dayjs from 'dayjs';
   import { v4 as uuid } from 'uuid';
   import Button from '@ya-erm/svelte-ui/Button';
@@ -319,7 +320,10 @@
           aria-label={`${$translate('accounts.currency')}: ${currency}`}
           on:click={() => (selectingCurrency = true)}
         >
-          <span>{currency}</span>{#if !record}<Icon name="mdi:chevron-down" size={1.1} />{/if}
+          <span class="flex items-center gap-0.25"><CurrencyIcon code={currency} />{currency}</span>{#if !record}<Icon
+              name="mdi:chevron-down"
+              size={1.1}
+            />{/if}
         </button>
       </div>
     </div>

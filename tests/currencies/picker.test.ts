@@ -17,7 +17,14 @@ test('finds currencies by name and symbol, preserves the form, and remembers fiv
   const rsd = picker.locator('[data-code=RSD]');
   await expect(rsd).toContainText('Serbian Dinar');
   await expect(rsd.getByTestId('CurrencyFlag').locator('svg')).toBeVisible();
+  await expect(picker.locator('.search-icon svg')).toBeVisible();
   await search.fill('₿');
+  await expect(picker.locator('[data-code=BTC]')).toHaveCount(0);
+  const fiatTab = picker.getByRole('tab', { name: 'Currencies', exact: true });
+  const cryptoTab = picker.getByRole('tab', { name: 'Cryptocurrencies', exact: true });
+  await fiatTab.press('ArrowRight');
+  await expect(cryptoTab).toBeFocused();
+  await expect(cryptoTab).toHaveAttribute('aria-selected', 'true');
   await expect(picker.locator('[data-code=BTC]')).toBeVisible();
   await page.screenshot({ path: testInfo.outputPath('currency-search-390px.png'), animations: 'disabled' });
   await page.keyboard.press('Escape');
@@ -25,7 +32,7 @@ test('finds currencies by name and symbol, preserves the form, and remembers fiv
   await expect(name).toHaveValue('Travel savings');
   await expect(form.locator('[name=currency]')).toHaveValue('');
 
-  for (const code of ['RSD', 'EUR', 'GBP', 'JPY', 'USDT']) await selectCurrency(page, code, field);
+  for (const code of ['RSD', 'EUR', 'GBP', 'JPY', 'CHF']) await selectCurrency(page, code, field);
 
   await field.click();
   await search.fill('xpay2');
@@ -46,7 +53,7 @@ test('finds currencies by name and symbol, preserves the form, and remembers fiv
   const recent = picker.getByTestId('RecentCurrencies').getByTestId('CurrencyOption');
   await expect
     .poll(() => recent.evaluateAll((items) => items.map((item) => item.getAttribute('data-code'))))
-    .toEqual(['XPAY2', 'USDT', 'JPY', 'GBP', 'EUR']);
+    .toEqual(['XPAY2', 'CHF', 'JPY', 'GBP', 'EUR']);
   await expect(recent.first()).toContainText('Example token');
   await expect(recent.first()).toContainText('✦');
   await page.screenshot({ path: testInfo.outputPath('currency-recents-390px.png'), animations: 'disabled' });
@@ -57,7 +64,10 @@ test('shows a full-screen currency picker with circular flags in Russian', async
   await openPathAsync(page, '/accounts?action=create');
   const field = page.getByTestId('AccountForm').getByTestId('CurrencyField');
   const picker = page.getByTestId('CurrencyPicker');
+  await expect(field.locator('.currency-icon svg')).toBeVisible();
   for (const code of ['RSD', 'EUR', 'RUB', 'USD', 'GBP']) await selectCurrency(page, code, field);
+  await expect(field.getByTestId('CurrencyFlag').locator('svg')).toBeVisible();
+  await page.screenshot({ path: testInfo.outputPath('account-currency-icon-ru-390px.png'), animations: 'disabled' });
   await field.click();
   await expect(picker.getByRole('heading', { name: 'Валюта', exact: true })).toBeVisible();
   await expect(picker.getByRole('button', { name: 'Добавить валюту' })).toBeVisible();
@@ -122,4 +132,38 @@ test('keeps the account form and currency picker readable in dark mode', async (
   await picker.getByRole('button', { name: 'Добавить валюту' }).click();
   await expect(picker.getByRole('status')).toHaveText('Эта валюта выведена из обращения');
   await expect(picker.getByRole('button', { name: 'Добавить', exact: true })).toBeDisabled();
+});
+
+test('adds a custom cryptocurrency and keeps it in the crypto tab', async ({ context, page }, testInfo) => {
+  await context.addCookies([{ name: 'locale', value: 'ru-RU', url: testInfo.project.use.baseURL }]);
+  await openPathAsync(page, '/accounts?action=create');
+  const form = page.getByTestId('AccountForm');
+  const field = form.getByTestId('CurrencyField');
+  const picker = page.getByTestId('CurrencyPicker');
+  const fiat = picker.getByRole('tab', { name: 'Валюты', exact: true });
+  const crypto = picker.getByRole('tab', { name: 'Криптовалюты', exact: true });
+  await field.click();
+  await crypto.click();
+  await expect(picker.locator('[data-code=BTC]')).toBeVisible();
+  await expect(picker.locator('[data-code=EUR]')).toHaveCount(0);
+  await expect(picker.getByTestId('CryptoCurrencyIcon').locator('svg')).toHaveCount(12);
+  const search = picker.locator('[name=currency-search]');
+  const searchBox = await search.boundingBox();
+  const listBox = await picker.getByRole('tabpanel').boundingBox();
+  if (!searchBox || !listBox) throw new Error('The cryptocurrency list or search field is hidden');
+  expect(listBox.y - searchBox.y - searchBox.height).toBeLessThan(16);
+  await page.screenshot({ path: testInfo.outputPath('currency-crypto-ru-390px.png'), animations: 'disabled' });
+
+  await search.fill('TOK42');
+  await picker.getByRole('button', { name: 'Добавить криптовалюту' }).click();
+  await picker.locator('[name=currency-name]').fill('Тестовый токен');
+  await picker.getByRole('button', { name: 'Добавить', exact: true }).click();
+  await expect(field).toHaveText('TOK42');
+  await expect(field.locator('.currency-icon svg')).toBeVisible();
+  await field.click();
+  await expect(crypto).toHaveAttribute('aria-selected', 'true');
+  await expect(picker.getByTestId('RecentCurrencies').locator('[data-code=TOK42]')).toBeVisible();
+  await fiat.click();
+  await expect(picker.locator('[data-code=TOK42]')).toHaveCount(0);
+  await expect(picker.locator('[data-code=EUR]')).toBeAttached();
 });

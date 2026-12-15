@@ -1,4 +1,5 @@
 <script lang="ts">
+  import CurrencyIcon from '#lib/currencies/CurrencyIcon.svelte';
   import { goto } from '$app/navigation';
   import { v4 as uuid } from 'uuid';
   import Button from '@ya-erm/svelte-ui/Button';
@@ -210,7 +211,8 @@
                   data-testId="WalletGoalCurrencyButton"
                   aria-label={`${$translate('accounts.currency')}: ${goalCurrency}`}
                 >
-                  {goalCurrency}<Icon name="mdi:chevron-down" size={1.1} />
+                  <span class="flex items-center gap-0.25"><CurrencyIcon code={goalCurrency} />{goalCurrency}</span
+                  ><Icon name="mdi:chevron-down" size={1.1} />
                 </button>
               </div>
             </div>

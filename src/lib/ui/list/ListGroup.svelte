@@ -20,11 +20,8 @@
     padding-bottom: 0;
   }
   .list-group-title {
-    color: var(--secondary-text-color);
-    text-transform: uppercase;
     margin-bottom: 10px;
     margin-left: 10px;
-    font-size: 12px;
   }
   ul {
     margin: 0;

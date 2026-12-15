@@ -1,8 +1,9 @@
 import { currencySymbols } from '#lib/data/currencySymbols.js';
 import { currentIsoCurrencyCodes, isWithdrawnCurrency } from './iso4217.js';
 
-export type CustomCurrency = { code: string; name: string; symbol: string };
-export type CurrencyEntry = CustomCurrency & { flag: string; searchText: string; crypto: boolean };
+export type CustomCurrency = { code: string; name: string; symbol: string; crypto?: boolean };
+export type CurrencyAppearance = { flag: string; crypto: boolean };
+export type CurrencyEntry = CustomCurrency & CurrencyAppearance & { searchText: string };
 
 const cryptoCurrencies: Record<string, [string, string]> = {
   BTC: ['Bitcoin', '₿'],
@@ -20,6 +21,19 @@ const cryptoCurrencies: Record<string, [string, string]> = {
 };
 
 const builtInCurrencyCodes = [...currentIsoCurrencyCodes, ...Object.keys(cryptoCurrencies)];
+const english = new Intl.DisplayNames('en', { type: 'currency', fallback: 'none' });
+const regions = new Intl.DisplayNames('en', { type: 'region', fallback: 'none' });
+
+export function currencyAppearance(code: string, custom?: CustomCurrency): CurrencyAppearance {
+  const upper = code.toUpperCase();
+  const crypto = Boolean(custom?.crypto || cryptoCurrencies[upper]);
+  const region = upper === 'EUR' ? 'EU' : upper.slice(0, 2);
+  const flag =
+    !custom && !crypto && /^[A-Z]{3}$/.test(upper) && !upper.startsWith('X') && english.of(upper) && regions.of(region)
+      ? region.toLowerCase()
+      : '';
+  return { flag, crypto };
+}
 
 export function normalizeCurrencySearch(text: string) {
   return text
@@ -31,8 +45,6 @@ export function normalizeCurrencySearch(text: string) {
 
 export function currencyDirectory(locale: string, custom: CustomCurrency[], knownCodes: string[]) {
   const names = new Intl.DisplayNames(locale, { type: 'currency', fallback: 'none' });
-  const english = new Intl.DisplayNames('en', { type: 'currency', fallback: 'none' });
-  const regions = new Intl.DisplayNames('en', { type: 'region', fallback: 'none' });
   const customByCode = new Map(custom.map((entry) => [entry.code, entry]));
   const codes = new Set(
     [...builtInCurrencyCodes, ...customByCode.keys(), ...knownCodes].filter(
@@ -60,17 +72,11 @@ export function currencyDirectory(locale: string, custom: CustomCurrency[], know
             .find((part) => part.type === 'currency')?.value
         : '') ||
       code;
-    const region = upper === 'EUR' ? 'EU' : upper.slice(0, 2);
-    const flag =
-      !customEntry && !crypto && localizedName && !upper.startsWith('X') && regions.of(region)
-        ? region.toLowerCase()
-        : '';
     return {
       code,
       name,
       symbol,
-      flag,
-      crypto: Boolean(crypto),
+      ...currencyAppearance(code, customEntry),
       searchText: normalizeCurrencySearch([code, name, symbol, englishName].filter(Boolean).join(' ')),
     };
   });

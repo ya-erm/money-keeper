@@ -546,7 +546,9 @@ test('main currency is saved per participant from Settings through the shared pi
   await page.goto('/settings/participants/edit?id=alex', { waitUntil: 'networkidle' });
   const profile = page.getByTestId('ParticipantForm');
   await expect(profile.locator('[name=currency]')).toHaveValue('SEK');
-  await selectCurrency(page, 'USDT', profile.getByTestId('CurrencyField'));
+  await profile.getByTestId('CurrencyField').click();
+  await page.getByRole('tab', { name: 'Криптовалюты', exact: true }).click();
+  await selectCurrency(page, 'USDT');
   await expect(profile.locator('[name=participant-name]')).toHaveValue('Алексей');
   await profile.getByRole('button', { name: 'Сохранить', exact: true }).click();
   await expect(page).toHaveURL(/\/settings\/participants$/);
@@ -917,7 +919,9 @@ test('currency picker fills the mobile viewport and follows keyboard offsets', a
   });
   await resize(220, 90, 320, 20);
   await expect.poll(bounds).toEqual({ x: 20, y: 90, width: 320, height: 220 });
-  expect(await dialog.locator('.list').evaluate((element) => element.scrollHeight > element.clientHeight)).toBe(true);
+  expect(await dialog.getByRole('tabpanel').evaluate((element) => element.scrollHeight > element.clientHeight)).toBe(
+    true,
+  );
   await selectCurrency(page, 'RSD');
   await expect(page.getByTestId('WalletCurrencyButton')).toHaveText('RSD');
   await resize(844, 0);
