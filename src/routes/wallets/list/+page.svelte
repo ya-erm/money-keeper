@@ -17,10 +17,11 @@
     SYSTEM_CATEGORY_DEBT_IN,
     SYSTEM_CATEGORY_DEBT_OUT,
   } from '#lib/data/categories.js';
-  import { participantsService, participantHistoryStore, selectedParticipantStore } from '#lib/data/participants.js';
+  import { participantsService, activeParticipantsStore, selectedParticipantStore } from '#lib/data/participants.js';
   import { walletsStore, walletTransfersStore } from '#lib/data/wallets.js';
   import type { VirtualWallet, Participant } from '#lib/data/interfaces.js';
   import { orderedItems, walletEntries, walletBalance, walletCurrencies } from '#lib/wallets/calculations.js';
+  import { walletOwnerName } from '#lib/wallets/owners.js';
   import WalletListItem from '#lib/wallets/WalletListItem.svelte';
   import WalletListButtons from '#lib/wallets/WalletListButtons.svelte';
   import { translate } from '#lib/translate/index.js';
@@ -40,8 +41,7 @@
   $: ordered = orderedItems($walletsStore, participant?.walletsOrder);
   $: filtered = ordered.filter(
     (wallet) =>
-      !search ||
-      `${wallet.name} ${ownerName(wallet.participantId)}`.toLocaleLowerCase().includes(search.toLocaleLowerCase()),
+      !search || `${wallet.name} ${$walletOwnerName(wallet)}`.toLocaleLowerCase().includes(search.toLocaleLowerCase()),
   );
   $: archived = filtered.filter((wallet) => wallet.archived);
   $: syncDraft(sortable, ordered, filtered, participant);
@@ -75,10 +75,6 @@
       return [wallet.id, currencies.map((currency) => ({ currency, amount: walletBalance(entries, currency) }))];
     }),
   );
-  function ownerName(id?: string) {
-    return id ? ($participantHistoryStore.find((item) => item.id === id)?.name ?? '…') : $translate('wallets.shared');
-  }
-
   function reordered(event: CustomEvent<DndEvent<VirtualWallet>>) {
     items = event.detail.items;
   }
@@ -104,7 +100,9 @@
 
 <Layout title={$translate('wallets.title')} onBack={() => goto('/wallets')} rightSlot={WalletListButtons}>
   <div class="wallet-list" data-testId="WalletList">
-    {#if !participant}<p><a href="/settings/participants">{$translate('wallets.choose_for_sorting')}</a></p>{/if}
+    {#if $activeParticipantsStore.length && !participant}<p>
+        <a href="/settings/participants">{$translate('wallets.choose_for_sorting')}</a>
+      </p>{/if}
     <SortingToolbar
       sorting={sortable}
       {busy}
@@ -129,7 +127,6 @@
           <div class="row-content">
             <WalletListItem
               {wallet}
-              ownerName={ownerName(wallet.participantId)}
               balances={balances.get(wallet.id) ?? []}
               draggable={sortable}
               onClick={() => goto(`/wallets?wallet=${encodeURIComponent(wallet.id)}`)}
@@ -144,7 +141,6 @@
           {#each archived as wallet (wallet.id)}<li>
               <WalletListItem
                 {wallet}
-                ownerName={ownerName(wallet.participantId)}
                 balances={balances.get(wallet.id) ?? []}
                 onClick={() => goto(`/wallets?wallet=${encodeURIComponent(wallet.id)}`)}
               />

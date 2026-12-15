@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.43.1 - 2026-12-15
+
+### Changed
+
+- When there are no active participants, wallet cards and lists hide owner labels and icons, and the wallet form hides the owner field. Existing assignments are preserved.
+
 ## 2.43.0 - 2026-12-15
 
 ### Added
