@@ -326,6 +326,9 @@
     margin: 0;
     overflow-wrap: anywhere;
   }
+  .picker-title:focus {
+    outline: none;
+  }
   .back-button,
   .add-button {
     display: flex;

@@ -63,7 +63,6 @@ const iconsToBundle = [
   'mdi:circle-multiple-outline',
   'mdi:cash',
   'mdi:cash-multiple',
-  'mdi:cash-sync',
   'mdi:key-outline',
   'mdi:history',
   'mdi:bug-outline',

@@ -182,7 +182,7 @@ test('shows exchange icons for empty exchange rate fields', async ({ context, pa
   const second = fields.and(page.locator('[data-field="cur2"]'));
   for (const field of [first, second]) {
     const placeholder = field.locator('.currency-icon.placeholder');
-    await expect(placeholder.locator('svg')).toBeVisible();
+    await expect(placeholder.locator('svg.iconify--mk').locator('g')).toHaveCount(2);
     await expect(placeholder).toHaveCSS('background-color', 'rgb(216, 216, 216)');
     await expect(placeholder).toHaveCSS('border-radius', '50%');
   }
@@ -221,4 +221,35 @@ test('search results include regional currencies without metals or accounting un
   await picker.locator('[name=currency-name]').fill('Золото');
   await expect(picker.getByRole('status')).toHaveText('Этот код ISO не относится к обычной валюте');
   await expect(picker.getByRole('button', { name: 'Добавить', exact: true })).toBeDisabled();
+});
+
+test('avoids focus outlines on the picker heading and main currency modal', async ({ context, page }, testInfo) => {
+  await context.addCookies([{ name: 'locale', value: 'ru-RU', url: testInfo.project.use.baseURL }]);
+  await openPathAsync(page, '/settings');
+  const settingsButton = page.getByRole('button', { name: /Основная валюта/ });
+  await settingsButton.click();
+  const modal = page.getByRole('dialog', { name: 'Основная валюта', exact: true });
+  const field = modal.getByTestId('CurrencyField');
+  await selectCurrency(page, 'USD', field);
+  await modal.getByRole('button', { name: 'Сохранить', exact: true }).click();
+  await expect(modal).not.toBeVisible();
+  await settingsButton.click();
+
+  await field.press('Enter');
+  const picker = page.getByTestId('CurrencyPicker');
+  const heading = picker.getByRole('heading', { name: 'Валюта', exact: true });
+  const back = picker.getByRole('button', { name: 'Назад', exact: true });
+  await expect(heading).toBeFocused();
+  await expect(heading).toHaveCSS('outline-style', 'none');
+  await page.screenshot({ path: testInfo.outputPath('main-currency-picker-ru-390px.png'), animations: 'disabled' });
+
+  await heading.press('Shift+Tab');
+  await expect(back).toBeFocused();
+  await expect(back).toHaveCSS('outline-style', 'solid');
+  await back.press('Enter');
+  await expect(picker).not.toBeVisible();
+  await expect(field).toHaveText('USD');
+  await modal.focus();
+  await expect(modal).toHaveCSS('outline-style', 'none');
+  await page.screenshot({ path: testInfo.outputPath('main-currency-return-ru-390px.png'), animations: 'disabled' });
 });

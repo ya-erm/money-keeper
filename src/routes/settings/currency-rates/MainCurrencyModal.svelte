@@ -50,6 +50,9 @@
 </Modal>
 
 <style>
+  :global(dialog[aria-labelledby='main-currency-modal.header']:focus) {
+    outline: none;
+  }
   .participant {
     margin: 0;
     color: var(--secondary-text-color);

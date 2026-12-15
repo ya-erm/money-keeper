@@ -67,7 +67,7 @@
   {:else}
     <Icon
       name={code ? (display.crypto ? 'mdi:circle-multiple-outline' : 'mdi:cash') : (placeholderIcon ?? 'mdi:magnify')}
-      size={code || placeholderIcon ? size * 0.7 : size}
+      size={code ? size * 0.7 : size}
     />
   {/if}
 </span>

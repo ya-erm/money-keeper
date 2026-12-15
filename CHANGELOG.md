@@ -11,12 +11,13 @@
 
 - The currency picker lists current currencies and displays their names in regular weight with an initial capital. Precious metals and accounting units are excluded from the list.
 - Cryptocurrencies have a separate tab. Currency fields show the selected currency icon, and search has a magnifying glass.
-- The picker uses the same title and search styles as other screens. Built-in cryptocurrencies have distinct logos. The back and add buttons are in the header. Empty exchange-rate fields show an exchange icon.
+- The picker uses the same title and search styles as other screens. Built-in cryptocurrencies have distinct logos. The back and add buttons are in the header. Empty exchange-rate fields show a dollar and a euro separated by a slash.
 
 ### Fixed
 
 - Account forms use readable text colors in dark mode.
 - The account form stays hidden behind the currency picker while the mobile keyboard is open.
+- Opening the main currency picker and returning to the form no longer draws a focus ring around the heading or modal.
 
 ## 2.41.0 - 2026-12-13
 
