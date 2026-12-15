@@ -1,5 +1,6 @@
 <script lang="ts">
   import WalletOwner from './WalletOwner.svelte';
+  import { walletOwnerName } from './owners.js';
   import WalletIcon from './WalletIcon.svelte';
   import type { VirtualWallet } from '#lib/data/interfaces.js';
   import { settingsStore } from '#lib/data/settings.js';
@@ -12,7 +13,7 @@
   export let unallocated = false;
   $: href = unallocated ? '/wallets?unallocated=1' : `/wallets?wallet=${encodeURIComponent(wallet.id)}`;
   export let wallet: VirtualWallet;
-  export let ownerName: string;
+  $: ownerName = $walletOwnerName(wallet);
   export let balances: { currency: string; amount: number }[];
   $: nonzero = balances.filter((balance) => balance.amount !== 0 || balances.length === 1);
 </script>
@@ -20,14 +21,14 @@
 <article class="wallet-card" data-testId={unallocated ? 'UnallocatedCard' : 'WalletCard'} data-id={wallet.id}>
   <div class="heading">
     <WalletIcon {wallet} size={1.25} padding={0.25} />
-    <a class="name" {href}
-      ><strong>{wallet.name}</strong><span class="hint"
-        >{#if unallocated}{ownerName}{:else}<WalletOwner
-            personal={!!wallet.participantId}
-            name={ownerName}
-          />{/if}</span
-      ></a
-    >
+    <a class="name" {href}>
+      <strong>{wallet.name}</strong>
+      {#if unallocated}
+        <span class="hint">{$translate('wallets.unallocated_hint')}</span>
+      {:else if ownerName}
+        <span class="hint"><WalletOwner personal={!!wallet.participantId} name={ownerName} /></span>
+      {/if}
+    </a>
     {#if !unallocated}<WalletOptionsButton {wallet} from="settings" />{/if}
   </div>
   <a class="balances" {href}>
@@ -74,7 +75,7 @@
     position: relative;
     padding-right: 1.5rem;
     display: flex;
-    align-items: flex-start;
+    align-items: center;
     gap: 0.5rem;
     justify-content: space-between;
   }

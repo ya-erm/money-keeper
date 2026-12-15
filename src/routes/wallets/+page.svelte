@@ -126,7 +126,6 @@
     {#if $memberSettingsStore?.walletsEnabled}
       <WalletCards
         wallets={cardWallets}
-        participants={$participantHistoryStore}
         selectedId={currentWallet?.id ?? ''}
         bind:unallocatedHidden
         unallocatedBalances={$walletOverviewStore.get('') ?? []}

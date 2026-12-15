@@ -1,10 +1,11 @@
 <script lang="ts">
   import WalletOwner from './WalletOwner.svelte';
+  import { walletOwnerName } from './owners.js';
   import WalletIcon from './WalletIcon.svelte';
   import { tick, onDestroy } from 'svelte';
   import { afterNavigate, goto } from '$app/navigation';
   import Icon from '@ya-erm/svelte-ui/Icon';
-  import type { Participant, VirtualWallet } from '#lib/data/interfaces.js';
+  import type { VirtualWallet } from '#lib/data/interfaces.js';
   import { settingsStore } from '#lib/data/settings.js';
   import { translate } from '#lib/translate/index.js';
   import WalletGoalProgress from './WalletGoalProgress.svelte';
@@ -13,7 +14,6 @@
   import { formatDebtMoney } from '#lib/debts/formatMoney.js';
 
   export let wallets: VirtualWallet[];
-  export let participants: Participant[];
   export let selectedId: string | undefined;
   export let currencies: string[];
   export let unallocatedHidden = false;
@@ -84,20 +84,16 @@
   data-testId="WalletCards"
 >
   {#each wallets as wallet (wallet.id)}
+    {@const ownerName = $walletOwnerName(wallet)}
     <div class="card" data-id={wallet.id} data-testId="WalletCard">
       <div class="card-content">
         <div class="card-heading">
           <WalletIcon {wallet} padding={0.5} />
-          <a class="name" href={`/wallets?wallet=${wallet.id}`}
-            ><span>{wallet.name}</span><span class="owner"
-              ><WalletOwner
-                personal={!!wallet.participantId}
-                name={wallet.participantId
-                  ? participants.find((person) => person.id === wallet.participantId)?.name
-                  : $translate('wallets.shared')}
-              /></span
-            ></a
-          >
+          <a class="name" href={`/wallets?wallet=${wallet.id}`}>
+            <span>{wallet.name}</span>
+            {#if ownerName}<span class="owner"><WalletOwner personal={!!wallet.participantId} name={ownerName} /></span
+              >{/if}
+          </a>
           <WalletOptionsButton {wallet} />
         </div>
         <button

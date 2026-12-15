@@ -5,7 +5,7 @@
   import { page } from '#lib/page.js';
   import { accountsStore, categoriesStore, operationsStore } from '#lib/data/index.js';
   import { accountsService } from '#lib/data/accounts.js';
-  import { participantsService, participantsStore, selectedParticipantStore } from '#lib/data/participants.js';
+  import { selectedParticipantStore } from '#lib/data/participants.js';
   import { membersService, memberSettingsStore } from '#lib/data/members.js';
   import { settingsService, settingsStore } from '#lib/data/settings.js';
   import { walletsStore, walletTransfersStore } from '#lib/data/wallets.js';
@@ -47,13 +47,6 @@
 
   function balance(id: string, currency: string, source = entriesByWallet) {
     return walletBalance(source.get(id) ?? [], currency);
-  }
-  function personName(id: string) {
-    return (
-      $participantsStore.find((item) => item.id === id)?.name ??
-      participantsService.deletedItems.find((item) => item.id === id)?.name ??
-      '…'
-    );
   }
   async function run(work: () => Promise<void>) {
     if (busy) return;
@@ -124,14 +117,12 @@
       {#each ordered.filter((wallet) => !wallet.archived) as wallet (wallet.id)}
         <WalletOverviewCard
           {wallet}
-          ownerName={wallet.participantId ? personName(wallet.participantId) : $translate('wallets.shared')}
           balances={currencies.map((currency) => ({ currency, amount: balance(wallet.id, currency) }))}
         />
       {/each}
       <WalletOverviewCard
         unallocated
         wallet={{ id: '', name: $translate('wallets.unallocated') }}
-        ownerName={$translate('wallets.unallocated_hint')}
         balances={$walletOverviewStore.get('') ?? []}
       />
     </div>
@@ -141,7 +132,6 @@
           {#each ordered.filter((wallet) => wallet.archived) as wallet (wallet.id)}
             <WalletOverviewCard
               {wallet}
-              ownerName={wallet.participantId ? personName(wallet.participantId) : $translate('wallets.shared')}
               balances={currencies.map((currency) => ({ currency, amount: balance(wallet.id, currency) }))}
             />
           {/each}

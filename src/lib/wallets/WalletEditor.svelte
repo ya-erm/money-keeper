@@ -6,7 +6,6 @@
   import Input from '@ya-erm/svelte-ui/Input';
   import InputLabel from '@ya-erm/svelte-ui/InputLabel';
   import Checkbox from '@ya-erm/svelte-ui/Checkbox';
-  import { selectedParticipantStore } from '#lib/data/participants.js';
   import { memberSettingsStore } from '#lib/data/members.js';
   import { accountsStore } from '#lib/data/accounts.js';
   import { currencyPrecision } from '#lib/debts/calculations.js';
@@ -15,7 +14,12 @@
   import { showErrorToast } from '@ya-erm/svelte-ui/toasts';
   import { page } from '#lib/page.js';
   import { walletsService, walletsStore } from '#lib/data/wallets.js';
-  import { participantsService, participantsStore } from '#lib/data/participants.js';
+  import {
+    activeParticipantsStore,
+    participantHistoryStore,
+    participantsService,
+    selectedParticipantStore,
+  } from '#lib/data/participants.js';
   import { translate } from '#lib/translate/index.js';
   import Layout from '#lib/ui/layout/Layout.svelte';
   import GridCircleItem from '#lib/ui/GridCircleItem.svelte';
@@ -96,18 +100,19 @@
       // Read the latest entity so an edit does not erase an update received from another device.
       const current = creating ? undefined : walletsService.getById(draftId);
       if (!creating && !current) throw new Error('Wallet is no longer available');
+      const participantId = $activeParticipantsStore.length ? ownerId || undefined : current?.participantId;
       await walletsService.save({
         ...current,
         id: draftId,
         name: name.trim(),
         icon: icon?.trim() || undefined,
         color: creating || color !== initialColor ? getWalletColor({ id: draftId, color }) : current?.color,
-        participantId: ownerId || undefined,
+        participantId,
         archived,
         // Editing another field must not overwrite a goal updated on another device.
         goal: creating || (JSON.stringify(draftGoal) ?? '') !== initialGoal ? draftGoal : current?.goal,
       });
-      const owner = participantsService.getById(ownerId);
+      const owner = participantId ? participantsService.getById(participantId) : undefined;
       if (creating && owner && !owner.walletsOrder?.length) {
         await participantsService.save({
           ...owner,
@@ -174,16 +179,21 @@
           required
         />
       </div>
-      <label class="owner"
-        >{$translate('wallets.owner')}
-        <select name="wallet-owner" bind:value={ownerId}>
-          <option value="">{$translate('wallets.shared')}</option>
-          {#each $participantsStore as person (person.id)}<option value={person.id}>{person.name}</option>{/each}
-          {#if ownerId && !$participantsStore.some((person) => person.id === ownerId)}<option value={ownerId}
-              >{participantsService.deletedItems.find((person) => person.id === ownerId)?.name ?? '…'}</option
-            >{/if}
-        </select>
-      </label>
+      {#if $activeParticipantsStore.length}
+        <label class="owner">
+          {$translate('wallets.owner')}
+          <select name="wallet-owner" bind:value={ownerId}>
+            <option value="">{$translate('wallets.shared')}</option>
+            {#each $activeParticipantsStore as person (person.id)}<option value={person.id}>{person.name}</option
+              >{/each}
+            {#if ownerId && !$activeParticipantsStore.some((person) => person.id === ownerId)}
+              <option value={ownerId}
+                >{$participantHistoryStore.find((person) => person.id === ownerId)?.name ?? '…'}</option
+              >
+            {/if}
+          </select>
+        </label>
+      {/if}
       <div class="goal-settings">
         <Checkbox bind:checked={goalEnabled} onChange={enableGoal} label={$translate('wallets.goal_enabled')} />
         {#if goalEnabled}
