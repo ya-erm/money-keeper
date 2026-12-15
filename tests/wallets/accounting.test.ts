@@ -96,7 +96,7 @@ test('participants, shared expense, holiday contributions, reload and export', a
   await page
     .getByTestId('WalletCard')
     .filter({ hasText: 'Отпуск' })
-    .getByRole('link', { name: 'Перевести', exact: true })
+    .getByRole('link', { name: 'Перераспределить', exact: true })
     .click();
   await page.getByTestId('SourceWalletSelect').getByRole('button').click();
   await page.getByTestId('SourceWalletSelect.Portal').getByRole('button', { name: 'Алексей', exact: true }).click();
@@ -665,7 +665,7 @@ test('reallocation is separate from settings, uses wallet previews and recent cu
   expect(hintBox!.y + hintBox!.height).toBeLessThan(headingBox!.y);
   await expect(page.getByTestId('WalletTransferForm')).toHaveCount(0);
   await page.screenshot({ path: 'output/virtual-wallets/51-wallet-settings-explanation.png', animations: 'disabled' });
-  await page.getByTestId('UnallocatedCard').getByRole('link', { name: 'Перевести', exact: true }).click();
+  await page.getByTestId('UnallocatedCard').getByRole('link', { name: 'Перераспределить', exact: true }).click();
   await expect(page).toHaveURL(/\/wallets\/transfer\?wallet=&from=settings$/);
   await expect(page.getByTestId('EnableWallets')).toHaveCount(0);
   await expect(page.getByTestId('ActiveWallets')).toHaveCount(0);
@@ -676,7 +676,7 @@ test('reallocation is separate from settings, uses wallet previews and recent cu
   await page
     .getByTestId('WalletCard')
     .filter({ hasText: 'Отпуск' })
-    .getByRole('link', { name: 'Перевести', exact: true })
+    .getByRole('link', { name: 'Перераспределить', exact: true })
     .click();
   await expect(page).toHaveURL(/\/wallets\/transfer\?wallet=holiday$/);
   await expect(page.getByTestId('DestinationWalletSelect')).toContainText('Куда');
@@ -883,7 +883,7 @@ test('currency picker fills the mobile viewport and follows keyboard offsets', a
   await page
     .getByTestId('WalletCard')
     .filter({ hasText: 'Алексей' })
-    .getByRole('link', { name: 'Перевести', exact: true })
+    .getByRole('link', { name: 'Перераспределить', exact: true })
     .click();
   await page.evaluate(() => {
     const viewport = Object.assign(new EventTarget(), {
@@ -1125,7 +1125,7 @@ test('wallet transfer requires a destination and distinguishes an explicit unall
   await page
     .getByTestId('WalletCard')
     .filter({ hasText: 'Мария' })
-    .getByRole('link', { name: 'Перевести', exact: true })
+    .getByRole('link', { name: 'Перераспределить', exact: true })
     .click();
   await expect(page.getByTestId('SourceWalletSelect')).toContainText('Мария');
   await expect(page.getByTestId('DestinationWalletSelect')).toContainText('Выберите кошелёк');
@@ -1153,4 +1153,72 @@ test('wallet transfer requires a destination and distinguishes an explicit unall
   await page.goto('/wallets/transfer?to=holiday', { waitUntil: 'networkidle' });
   await expect(page.getByTestId('SourceWalletSelect')).toContainText('Алексей');
   await expect(page.getByTestId('DestinationWalletSelect')).toContainText('Отпуск');
+});
+
+test('swaps transfer accounts with their amounts and wallet splits when creating and editing', async ({ page }) => {
+  test.setTimeout(90000);
+  await page.goto('/transactions/create?type=TRANSFER', { waitUntil: 'networkidle' });
+  const swap = page.getByRole('button', { name: 'Поменять местами' });
+  const from = page.getByTestId('SourceAccountSelect');
+  const to = page.getByTestId('DestinationAccountSelect');
+  const amount = page.locator('input[name=amount]');
+  const received = page.locator('input[name=destinationAmount]');
+  await swap.click();
+  await expect(from).toContainText('Выберите счёт');
+  await expect(to).toContainText('Карта RSD');
+  await swap.click();
+  await to.getByRole('button').click();
+  await page.getByTestId('DestinationAccountSelect.Portal').getByText('Счёт EUR', { exact: true }).click();
+  await amount.fill('1200');
+  await received.fill('10');
+  await page.getByTestId('WalletAllocationMode.Button.custom').click();
+  await page.getByTestId('AllocationAmount.0').fill('501');
+  await page.locator('input[name=comment]').fill('Обмен');
+  await swap.click();
+  await expect(from).toContainText('Счёт EUR');
+  await expect(to).toContainText('Карта RSD');
+  await expect(amount).toHaveValue('10');
+  await expect(received).toHaveValue('1200');
+  await expect(page.getByTestId('AllocationAmount.0')).toHaveValue('4.18');
+  await expect(page.getByTestId('TransactionForm')).toContainText('501 RSD');
+  await swap.click();
+  await expect(page.getByTestId('AllocationAmount.0')).toHaveValue('501');
+  await page.getByRole('checkbox', { name: 'Распределить полученные суммы так же', exact: true }).uncheck();
+  await page.getByTestId('WalletAllocationMode.Button.other').last().click();
+  await swap.click();
+  await expect(page.getByTestId('WalletAllocationMode.Button.other').first()).toHaveClass(/active/);
+  await expect(page.getByTestId('AllocationAmount.0')).toHaveValue('501');
+  await page.screenshot({ path: 'output/conversion/account-swap-390.png', animations: 'disabled' });
+  await page.getByTestId('CreateTransactionButton').click();
+  await expect(page.getByTestId('TransactionForm')).not.toBeVisible();
+  async function exportedTransfer() {
+    await page.goto('/settings/import-export', { waitUntil: 'networkidle' });
+    await page.getByTestId('ShowExportTextAreaButton').click();
+    const data = JSON.parse(await page.getByTestId('ExportTextArea').inputValue());
+    return data.operations.filter((op: { comment?: string }) => op.comment === 'Обмен');
+  }
+  const created = await exportedTransfer();
+  expect(created).toHaveLength(2);
+  const debit = created.find((op: { accountId: string }) => op.accountId === 'eur');
+  expect(debit).toMatchObject({ amount: 10, walletAllocation: { shares: [{ walletId: 'maria-wallet', amount: 10 }] } });
+  expect(created.find((op: { id: string }) => op.id === debit.linkedTransactionId)).toMatchObject({
+    accountId: 'rsd',
+    amount: 1200,
+    walletAllocation: { shares: [{ walletId: 'alex-wallet', amount: 501 }] },
+  });
+  await page.goto('/transactions/edit?id=' + debit.linkedTransactionId, { waitUntil: 'networkidle' });
+  await expect(from).toContainText('Счёт EUR');
+  await swap.click();
+  await expect(from).toContainText('Карта RSD');
+  await expect(amount).toHaveValue('1200');
+  await page.getByTestId('SaveTransactionButton').click();
+  await expect(page.getByTestId('TransactionForm')).not.toBeVisible();
+  const edited = await exportedTransfer();
+  expect(edited).toHaveLength(2);
+  expect(edited.find((op: { id: string }) => op.id === debit.id)).toMatchObject({
+    accountId: 'rsd',
+    amount: 1200,
+    linkedTransactionId: debit.linkedTransactionId,
+    walletAllocation: { shares: [{ walletId: 'alex-wallet', amount: 501 }] },
+  });
 });

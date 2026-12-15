@@ -141,6 +141,13 @@ test('two devices synchronize wallet payments, savings and personal preferences 
         date: '2026-11-21T10:00:00Z',
         unallocatedAccountId: 'card',
       });
+      await data.walletTransfersService.save({
+        id: 'conversion',
+        currency: 'EUR',
+        amount: 10,
+        conversion: { walletId: 'b', currency: 'RSD', amount: 1200, sourceAccountId: 'eur', targetAccountId: 'card' },
+        date: '2026-11-21T11:00:00Z',
+      });
       await data.journalService.uploadQueue();
     });
     await target.evaluate(async () => {
@@ -169,8 +176,18 @@ test('two devices synchronize wallet payments, savings and personal preferences 
     await target.goto('/wallets?unallocated=1');
     const unallocatedRsd = target.locator('[data-testid=UnallocatedCurrency][data-currency=RSD]');
     await unallocatedRsd.locator('summary').click();
-    await expect(unallocatedRsd.locator('[data-account-id=card]')).toContainText('100');
+    await expect(unallocatedRsd.locator('[data-account-id=card]')).toContainText('-1 300');
     await expect(unallocatedRsd.getByTestId('UnallocatedUnattributed')).toHaveCount(0);
+    const unallocatedEur = target.locator('[data-testid=UnallocatedCurrency][data-currency=EUR]');
+    await unallocatedEur.locator('summary').click();
+    await expect(unallocatedEur.locator('[data-account-id=eur]')).toContainText('10 EUR');
+    await expect(unallocatedEur.getByTestId('UnallocatedUnattributed')).toHaveCount(0);
+    await target.goto('/wallets?wallet=b');
+    const conversion = target.getByTestId('WalletHistoryEntry').filter({ hasText: 'Виртуальная конвертация' });
+    await expect(conversion).toHaveCount(1);
+    await expect(conversion).toContainText('-10 EUR');
+    await expect(conversion).toContainText('+1 200 RSD');
+    expect(rows.filter((row) => JSON.parse(row.data).walletTransfer?.id === 'conversion')).toHaveLength(1);
     await target.goto('/settings/participants');
     await target.getByTestId('ParticipantPicker').selectOption('alex');
     await expect(target.getByTestId('ParticipantPicker')).toBeEnabled();

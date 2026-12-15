@@ -1,5 +1,19 @@
 # Changelog
 
+## 2.43.0 - 2026-12-15
+
+### Added
+
+- Convert currencies within a wallet in one entry. Use saved rates to cover a negative balance or enter both amounts manually. Account balances, income and expenses stay unchanged.
+- Use Reallocate on the wallet card to open the form. Switch between reallocation and conversion when creating or editing an entry.
+- Swap the source and destination on wallet reallocations and bank transfers. Amounts and wallet shares stay with their accounts.
+
+### Changed
+
+- Wallets now outline operation icons in wallet colors by default. Turning off outlines in wallet settings keeps them off even when you re-enable wallets.
+- Wallet history shows Virtual transfer or Virtual conversion below the wallet or currency pair. Comments appear on a separate line.
+- Reallocations to or from unallocated funds require a matching account. Conversions require one account per currency, so both changes appear in the account breakdown. No account is needed between two wallets.
+
 ## 2.42.0 - 2026-12-15
 
 ### Added

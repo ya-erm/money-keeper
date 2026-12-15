@@ -339,6 +339,7 @@ export const enDict: Dictionary = {
   'transactions.incoming': 'Incoming',
   'transactions.outgoing': 'Outgoing',
   'transactions.transfer': 'Transfer',
+  'transactions.swap_direction': 'Swap source and destination',
   'transactions.from': 'From',
   'transactions.to': 'To',
   'transactions.account': 'Account',

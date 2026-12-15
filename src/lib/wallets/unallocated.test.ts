@@ -136,9 +136,9 @@ describe('unallocated funds and account provenance', () => {
       validateWalletTransfer({ ...move, fromWalletId: 'other', unallocatedAccountId: 'a' }, wallets, accounts),
     ).toBe(false);
     expect(validateWalletTransfer({ ...move, fromWalletId: '', toWalletId: undefined }, wallets, accounts)).toBe(false);
-    expect(validateWalletTransfer(move, wallets, accounts)).toBe(true);
+    expect(validateWalletTransfer(move, wallets, accounts)).toBe(false);
   });
-  it('round-trips the optional attribution through journal snapshots without adding bank operations', () => {
+  it('round-trips the account attribution through journal snapshots without adding bank operations', () => {
     const transfer = { ...move, unallocatedAccountId: 'a' };
     const snapshot = { ...createEmptySnapshot(), accounts, virtualWallets: wallets, operations };
     const result = reduceJournal([

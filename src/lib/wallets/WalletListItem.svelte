@@ -91,6 +91,7 @@
     flex-shrink: 0;
   }
   .identity {
+    line-height: 1.2;
     display: flex;
     flex-direction: column;
     gap: 0.25rem;
@@ -104,6 +105,7 @@
     white-space: nowrap;
   }
   small {
+    display: flex;
     color: var(--secondary-text-color);
     font-size: 0.85rem;
   }

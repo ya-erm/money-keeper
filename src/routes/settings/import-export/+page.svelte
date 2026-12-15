@@ -400,7 +400,7 @@
         <span>{$translate('settings.known_places')}: <b>{v2.knownPlaces?.length ?? 0}</b></span>
         <span>{$translate('wallets.participants')}: <b>{v2.participants?.length ?? 0}</b></span>
         <span>{$translate('wallets.title')}: <b>{v2.virtualWallets?.length ?? 0}</b></span>
-        <span>{$translate('wallets.internal')}: <b>{v2.walletTransfers?.length ?? 0}</b></span>
+        <span>{$translate('wallets.transfer_count')}: <b>{v2.walletTransfers?.length ?? 0}</b></span>
       </p>
 
       <Button data-testId="AddToJournalButton" disabled={uploading} class="w-full" onClick={addToJournal}>
@@ -439,7 +439,7 @@
       <span>{$translate('settings.known_places')}: <b>{current.knownPlaces?.length ?? 0}</b></span>
       <span>{$translate('wallets.participants')}: <b>{current.participants.length}</b></span>
       <span>{$translate('wallets.title')}: <b>{current.virtualWallets.length}</b></span>
-      <span>{$translate('wallets.internal')}: <b>{current.walletTransfers.length}</b></span>
+      <span>{$translate('wallets.transfer_count')}: <b>{current.walletTransfers.length}</b></span>
     </p>
     <a href={URL.createObjectURL(currentJsonFile)} download={`export-${dayjs().format('YYYY-MM-DD')}.json`}>
       <Button class="w-full">{$translate('import_export.save')}</Button>
