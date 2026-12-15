@@ -745,7 +745,6 @@
               underlined={false}
               onClick={() => {
                 anotherCurrencyModalOpened = true;
-                anotherCurrency = settings?.lastAnotherCurrency ?? null;
               }}
             >
               {$translate('transactions.another_currency')}

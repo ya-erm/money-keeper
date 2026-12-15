@@ -1,5 +1,24 @@
 # Changelog
 
+## 2.42.0 - 2026-12-15
+
+### Added
+
+- One searchable currency picker for accounts, exchange rates, operations, debts, wallets, and participant settings. It includes a currency directory, custom codes, and the five most recent selections.
+- The currency picker fills the screen on phones and shows circular flags in the directory.
+
+### Changed
+
+- The currency picker lists current currencies and displays their names in regular weight with an initial capital. Precious metals and accounting units are excluded from the list.
+- Cryptocurrencies have a separate tab. Currency fields show the selected currency icon, and search has a magnifying glass.
+- The picker uses the same title and search styles as other screens. Built-in cryptocurrencies have distinct logos. The back and add buttons are in the header. Exchange-rate fields display their icons in larger circles, with the Material Icons exchange symbol in empty fields.
+
+### Fixed
+
+- Account forms use readable text colors in dark mode.
+- The account form stays hidden behind the currency picker while the mobile keyboard is open.
+- Opening the main currency picker and returning to the form no longer draws a focus ring around the heading or modal.
+
 ## 2.41.0 - 2026-12-13
 
 ### Added

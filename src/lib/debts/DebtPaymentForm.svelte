@@ -1,4 +1,5 @@
 <script lang="ts">
+  import CurrencyIcon from '#lib/currencies/CurrencyIcon.svelte';
   import dayjs from 'dayjs';
   import { v4 as uuid } from 'uuid';
   import Button from '@ya-erm/svelte-ui/Button';
@@ -24,6 +25,7 @@
   import TransactionListItem from '../../routes/transactions/TransactionListItem.svelte';
   import DebtOperationPicker from './DebtOperationPicker.svelte';
   import DebtCurrencyModal from './DebtCurrencyModal.svelte';
+  import { isCurrencyCode } from '#lib/currencies/codes.js';
 
   export let contact: DebtContact | null = null;
   export let repayment = false;
@@ -39,7 +41,6 @@
       $debtEntriesStore[0]?.currency ||
       $memberSettingsStore?.currency ||
       'EUR');
-  $: currency = currency.trim().toUpperCase();
   let amount = record
     ? String(Math.abs(record.amount))
     : repayment && contact
@@ -145,7 +146,7 @@
     if (saving) return;
     error = '';
     const value = Number(amount);
-    if (!/^[A-Z]{3}$/.test(currency)) {
+    if (!isCurrencyCode(currency)) {
       error = $translate('debts.invalid');
       return;
     }
@@ -319,7 +320,10 @@
           aria-label={`${$translate('accounts.currency')}: ${currency}`}
           on:click={() => (selectingCurrency = true)}
         >
-          <span>{currency}</span>{#if !record}<Icon name="mdi:chevron-down" size={1.1} />{/if}
+          <span class="flex items-center gap-0.25"><CurrencyIcon code={currency} />{currency}</span>{#if !record}<Icon
+              name="mdi:chevron-down"
+              size={1.1}
+            />{/if}
         </button>
       </div>
     </div>

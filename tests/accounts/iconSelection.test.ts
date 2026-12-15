@@ -1,5 +1,5 @@
 import { expect, test } from '@tests/fixtures';
-import { importMockDataAsync, openPathAsync } from '@tests/helpers';
+import { importMockDataAsync, openPathAsync, selectCurrency } from '@tests/helpers';
 import { mockData } from '@tests/mock';
 
 test.beforeEach(async ({ context }, testInfo) => {
@@ -14,7 +14,7 @@ test('picks an icon from the scrollable catalog without losing the account draft
   const choices = picker.getByTestId('IconChoice');
 
   await form.locator('input[name="name"]').fill('Повседневный счёт');
-  await form.locator('input[name="currency"]').fill('RSD');
+  await selectCurrency(page, 'RSD', form.getByTestId('CurrencyField'));
   await form.getByLabel('Показывать кнопку сканирования QR-кода').check();
   await iconButton.click();
 
@@ -76,7 +76,7 @@ test('previews a custom name and remembers the chosen icon after editing an acco
   const [iconBox, nameBox, currencyBox] = await Promise.all([
     iconButton.boundingBox(),
     form.locator('input[name="name"]').boundingBox(),
-    form.locator('input[name="currency"]').boundingBox(),
+    form.getByTestId('CurrencyField').boundingBox(),
   ]);
   if (!iconBox || !nameBox || !currencyBox) throw new Error('Account form fields are not visible');
   expect(iconBox.x + iconBox.width).toBeLessThan(nameBox.x);

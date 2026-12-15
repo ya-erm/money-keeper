@@ -1,6 +1,6 @@
 import { expect, test } from '@tests/fixtures';
 import type { Page } from '@playwright/test';
-import { openPathAsync } from '@tests/helpers';
+import { openPathAsync, selectCurrency } from '@tests/helpers';
 
 const getLocators = (page: Page) => {
   const form = page.getByTestId('AccountForm');
@@ -8,7 +8,7 @@ const getLocators = (page: Page) => {
     form,
     nameInput: form.locator('input[name="name"]'),
     iconButton: form.getByTestId('AccountIconButton'),
-    currencyInput: form.locator('input[name="currency"]'),
+    currencyField: form.getByTestId('CurrencyField'),
     colorInput: form.locator('input[name="color"]'),
     submitButton: form.locator('button[type="submit"]'),
     accountCardName: page.locator('[data-testId="AccountName"]'),
@@ -19,10 +19,10 @@ test.describe('Accounts > Create', () => {
   test('requires a name and currency and defaults the icon background to white', async ({ page }, testInfo) => {
     await openPathAsync(page, '/accounts?action=create');
 
-    const { nameInput, currencyInput, colorInput, iconButton, submitButton } = getLocators(page);
+    const { nameInput, currencyField, colorInput, iconButton, submitButton } = getLocators(page);
 
     await expect(nameInput).toHaveAttribute('required', '');
-    await expect(currencyInput).toHaveAttribute('required', '');
+    await expect(submitButton).toBeDisabled();
     await expect(colorInput).toHaveValue('#ffffff');
     const nativeColor = page.getByTestId('AccountForm').locator('input[type="color"]');
     await expect(nativeColor).toHaveValue('#ffffff');
@@ -33,7 +33,7 @@ test.describe('Accounts > Create', () => {
 
     const accountName = 'Everyday account';
     await nameInput.fill(accountName);
-    await currencyInput.fill('RSD');
+    await selectCurrency(page, 'RSD', currencyField);
     await page.screenshot({ path: testInfo.outputPath('account-default-white-390.png'), animations: 'disabled' });
 
     await page.emulateMedia({ colorScheme: 'dark' });
@@ -53,12 +53,12 @@ test.describe('Accounts > Create', () => {
   test('create new account', async ({ page }) => {
     await openPathAsync(page, '/accounts?action=create');
 
-    const { form, nameInput, currencyInput, iconButton, colorInput, submitButton, accountCardName } = getLocators(page);
+    const { form, nameInput, currencyField, iconButton, colorInput, submitButton, accountCardName } = getLocators(page);
 
     const accountName = 'Bank card';
 
     await nameInput.fill(accountName);
-    await currencyInput.fill('USD');
+    await selectCurrency(page, 'USD', currencyField);
     await iconButton.click();
     const picker = page.getByTestId('AccountIconPicker');
     await picker.getByRole('button', { name: 'mdi:credit-card-outline', exact: true, includeHidden: true }).click();

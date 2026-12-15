@@ -1,4 +1,5 @@
 <script lang="ts">
+  import CurrencyIcon from '#lib/currencies/CurrencyIcon.svelte';
   import { goto } from '$app/navigation';
   import { v4 as uuid } from 'uuid';
   import Button from '@ya-erm/svelte-ui/Button';
@@ -10,7 +11,7 @@
   import { accountsStore } from '#lib/data/accounts.js';
   import { currencyPrecision } from '#lib/debts/calculations.js';
   import { isValidSavingsGoal } from './savingsGoal.js';
-  import WalletCurrencyModal from './WalletCurrencyModal.svelte';
+  import CurrencyPicker from '#lib/currencies/CurrencyPicker.svelte';
   import { showErrorToast } from '@ya-erm/svelte-ui/toasts';
   import { page } from '#lib/page.js';
   import { walletsService, walletsStore } from '#lib/data/wallets.js';
@@ -46,9 +47,7 @@
   let initialGoal = '';
   $: iconBackground = getWalletColor({ id: draftId, color });
   function goalValue() {
-    return goalEnabled
-      ? { amount: Number(goalAmount), currency: goalCurrency.trim().toUpperCase(), targetDate: goalDate }
-      : undefined;
+    return goalEnabled ? { amount: Number(goalAmount), currency: goalCurrency, targetDate: goalDate } : undefined;
   }
   function enableGoal() {
     if (!goalCurrency)
@@ -212,7 +211,8 @@
                   data-testId="WalletGoalCurrencyButton"
                   aria-label={`${$translate('accounts.currency')}: ${goalCurrency}`}
                 >
-                  {goalCurrency}<Icon name="mdi:chevron-down" size={1.1} />
+                  <span class="flex items-center gap-0.25"><CurrencyIcon code={goalCurrency} />{goalCurrency}</span
+                  ><Icon name="mdi:chevron-down" size={1.1} />
                 </button>
               </div>
             </div>
@@ -272,9 +272,12 @@
     </div>
   {/if}
 </Layout>
-{#if selectingGoalCurrency}<WalletCurrencyModal
+{#if selectingGoalCurrency}<CurrencyPicker
+    title={$translate('accounts.currency')}
     currency={goalCurrency}
-    onSelect={(value) => (goalCurrency = value)}
+    onSelect={(value) => {
+      goalCurrency = value;
+    }}
     onClose={() => (selectingGoalCurrency = false)}
   />{/if}
 {#if iconSelecting}<SubScreen

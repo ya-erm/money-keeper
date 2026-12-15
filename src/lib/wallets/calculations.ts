@@ -7,6 +7,7 @@ import type {
   WalletTransfer,
 } from '../data/interfaces';
 import { fromMinor, isValidMoney, toMinor } from '../debts/calculations';
+import { isCurrencyCode } from '../currencies/codes';
 
 export function orderedItems<T extends { id: string }>(items: T[], order: string[] = []): T[] {
   const rank = new Map(order.map((id, index) => [id, index]));
@@ -57,7 +58,7 @@ export function validateWalletTransfer(
   accounts?: Account[],
 ): boolean {
   if (
-    !/^[A-Z]{3}$/.test(transfer.currency) ||
+    !isCurrencyCode(transfer.currency) ||
     !isValidMoney(transfer.amount, transfer.currency) ||
     transfer.amount <= 0 ||
     !Number.isFinite(Date.parse(transfer.date)) ||

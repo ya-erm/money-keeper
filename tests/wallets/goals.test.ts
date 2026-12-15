@@ -1,6 +1,6 @@
 import type { Page } from '@playwright/test';
 import { test, expect } from '@tests/fixtures';
-import { importMockDataAsync } from '@tests/helpers';
+import { importMockDataAsync, selectCurrency } from '@tests/helpers';
 
 test.use({ locale: 'ru-RU', actionTimeout: 10000 });
 test.setTimeout(90000);
@@ -96,9 +96,7 @@ async function saveWallet(page: Page) {
   await expect(page.getByTestId('WalletForm')).toHaveCount(0);
 }
 async function selectGoalCurrency(page: Page, currency: string) {
-  await page.getByTestId('WalletGoalCurrencyButton').click();
-  await page.getByTestId('RecentWalletCurrencies').getByRole('button', { name: currency, exact: true }).click();
-  await page.getByTestId('WalletCurrencyForm').getByRole('button', { name: 'Сохранить', exact: true }).click();
+  await selectCurrency(page, currency, page.getByTestId('WalletGoalCurrencyButton'));
 }
 
 test('an ordinary wallet gains an editable goal, survives reload and JSON import, and can return to an ordinary wallet', async ({
@@ -205,8 +203,8 @@ test('shows missing rates instead of a false percentage and uses the saved rate 
   await page.screenshot({ path: 'output/wallet-savings-goals/04-missing-rate-390.png', fullPage: true });
   await holiday(page).getByTestId('WalletGoalMissingRates').click();
   await page.getByRole('link', { name: 'Новый курс валют', exact: true }).click();
-  await page.locator('[name=cur1]').fill('EUR');
-  await page.locator('[name=cur2]').fill('RSD');
+  await selectCurrency(page, 'EUR', page.locator('[data-field=cur1]'));
+  await selectCurrency(page, 'RSD', page.locator('[data-field=cur2]'));
   await page.locator('[name=rate]').fill('120');
   await page.locator('form').getByRole('button', { name: 'Сохранить', exact: true, includeHidden: true }).click();
   await expect(page.getByText('EUR / RSD', { exact: true })).toBeVisible();

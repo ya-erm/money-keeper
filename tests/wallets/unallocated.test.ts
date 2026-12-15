@@ -1,6 +1,6 @@
 import type { Page } from '@playwright/test';
 import { test, expect } from '@tests/fixtures';
-import { importMockDataAsync } from '@tests/helpers';
+import { importMockDataAsync, selectCurrency } from '@tests/helpers';
 
 test.use({ locale: 'ru-RU', actionTimeout: 10000 });
 test.setTimeout(90000);
@@ -198,8 +198,7 @@ test('a currency with one account selects it automatically and changing currency
   await expect(page.getByTestId('WalletCurrencyButton')).toHaveText('RSD');
   await expect(page.getByTestId('UnallocatedAccountSelect')).toContainText('Карта RSD');
   await page.getByTestId('WalletCurrencyButton').click();
-  await page.getByTestId('RecentWalletCurrencies').getByRole('button', { name: 'EUR', exact: true }).click();
-  await page.getByTestId('WalletCurrencyForm').getByRole('button', { name: 'Сохранить', exact: true }).click();
+  await selectCurrency(page, 'EUR');
   await expect(page.getByTestId('UnallocatedAccountSelect')).toContainText('Выберите счёт');
   await pickAccount(page, 'Карта EUR');
   await pickWallet(page, false, 'Алексей');

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import CurrencyIcon from '#lib/currencies/CurrencyIcon.svelte';
   import Button from '@ya-erm/svelte-ui/Button';
   import Input from '@ya-erm/svelte-ui/Input';
   import Icon from '@ya-erm/svelte-ui/Icon';
@@ -106,7 +107,8 @@
             class="currency-button"
             data-testId="DebtShareCurrency"
             aria-label={`${$translate('debts.currency')}: ${shareCurrency}`}
-            on:click={() => (currencyContactId = share.contactId)}>{shareCurrency}</button
+            on:click={() => (currencyContactId = share.contactId)}
+            ><CurrencyIcon code={shareCurrency} size={1} />{shareCurrency}</button
           ></Input
         >
         <Button
@@ -210,6 +212,9 @@
     align-items: center;
   }
   .currency-button {
+    display: flex;
+    align-items: center;
+    gap: 0.25rem;
     align-self: stretch;
     padding: 0 0.65rem;
     border: 0;

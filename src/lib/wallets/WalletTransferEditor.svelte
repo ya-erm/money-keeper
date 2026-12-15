@@ -1,4 +1,5 @@
 <script lang="ts">
+  import CurrencyIcon from '#lib/currencies/CurrencyIcon.svelte';
   import { goto } from '$app/navigation';
   import { v4 as uuid } from 'uuid';
   import dayjs from 'dayjs';
@@ -6,7 +7,7 @@
   import InputLabel from '@ya-erm/svelte-ui/InputLabel';
   import Input from '@ya-erm/svelte-ui/Input';
   import WalletSelector from './WalletSelector.svelte';
-  import WalletCurrencyModal from './WalletCurrencyModal.svelte';
+  import CurrencyPicker from '#lib/currencies/CurrencyPicker.svelte';
   import { showErrorToast } from '@ya-erm/svelte-ui/toasts';
   import { page } from '#lib/page.js';
   import { $initialized as dataInitialized } from '#lib/data/initialized.js';
@@ -152,7 +153,7 @@
       ...(unallocatedEndpoint && effectiveAccountId ? { unallocatedAccountId: effectiveAccountId } : {}),
       fromWalletId: fromId || undefined,
       toWalletId: toId || undefined,
-      currency: transferCurrency.trim().toUpperCase(),
+      currency: transferCurrency,
       amount: Number(amount),
       date:
         current && dayjs(current.date).format('YYYY-MM-DD') === date && dayjs(current.date).format('HH:mm') === time
@@ -230,7 +231,8 @@
             aria-label={`${$translate('accounts.currency')}: ${transferCurrency}`}
             on:click={() => (selectingCurrency = true)}
           >
-            <span>{transferCurrency}</span><Icon name="mdi:chevron-down" size={1.1} />
+            <span class="flex items-center gap-0.25"><CurrencyIcon code={transferCurrency} />{transferCurrency}</span
+            ><Icon name="mdi:chevron-down" size={1.1} />
           </button>
         </div>
       </div>
@@ -291,9 +293,13 @@
   {:else if $dataInitialized}<p>{$translate('wallets.transfer_not_found')}</p>{/if}
 </Layout>
 
-{#if selectingCurrency}<WalletCurrencyModal
+{#if selectingCurrency}<CurrencyPicker
+    title={$translate('accounts.currency')}
     currency={transferCurrency}
-    onSelect={(value) => (transferCurrency = value)}
+    suggestions={currencies}
+    onSelect={(value) => {
+      transferCurrency = value;
+    }}
     onClose={() => (selectingCurrency = false)}
   />{/if}
 

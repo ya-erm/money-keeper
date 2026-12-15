@@ -116,7 +116,7 @@ describe('debt accounting', () => {
       validateDebt(
         {
           ...operation,
-          debt: { kind: 'payment', shares: [{ contactId: 'anna', amount: 1, currency: 'eur' }], personalAmount: 1 },
+          debt: { kind: 'payment', shares: [{ contactId: 'anna', amount: 1, currency: 'EU R' }], personalAmount: 1 },
         },
         'EUR',
         'OUT',
