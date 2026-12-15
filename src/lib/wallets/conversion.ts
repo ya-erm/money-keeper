@@ -8,6 +8,8 @@ export type ConversionDraft = {
   amount?: number;
   targetCurrency: string;
   targetAmount?: number;
+  sourceAccountId?: string;
+  targetAccountId?: string;
   useRate: boolean;
 };
 

@@ -160,7 +160,14 @@ export type WalletAllocation = { shares: { walletId: string; amount: number }[] 
 /** No bank movement. For ordinary transfers a missing endpoint denotes unallocated funds. */
 export type WalletTransfer = {
   /** A conversion stores both amounts together and has no ordinary transfer endpoints. */
-  conversion?: { walletId: string; currency: string; amount: number };
+  conversion?: {
+    walletId: string;
+    currency: string;
+    amount: number;
+    /** Unallocated funds increase on the source account and decrease on the target. Missing on older entries. */
+    sourceAccountId?: string;
+    targetAccountId?: string;
+  };
   /** Attribution of a move into/out of unallocated funds; never a bank transaction. */
   unallocatedAccountId?: string;
   id: string;

@@ -45,7 +45,7 @@ describe('wallet conversions', () => {
     expect(convertedAmount(1, 1.23456, 'KWD')).toBe(1.235);
     expect(convertedAmount(1, 123.67, 'JPY')).toBe(124);
   });
-  it('records a single entry with both legs and mirrors it in unallocated funds without a bank account', () => {
+  it('preserves both sides of legacy conversions with no account information', () => {
     const entries = walletEntries(wallet, [], [], [], [conversion], now);
     expect(entries).toHaveLength(1);
     expect(walletBalance(entries, 'EUR')).toBe(-10.28);
@@ -64,8 +64,40 @@ describe('wallet conversions', () => {
     );
     expect(breakdown([conversion]).map((row) => row.unattributed)).toEqual([10.28, -1234]);
   });
+  it('requires both matching accounts on save and reconciles each side against its own account', () => {
+    const accounts = [
+      { id: 'eur', name: 'Euro', currency: 'EUR' },
+      { id: 'other', name: 'Cash', currency: 'EUR' },
+      { id: 'rsd', name: 'Dinar', currency: 'RSD' },
+    ];
+    const linked = {
+      ...conversion,
+      conversion: { ...conversion.conversion, sourceAccountId: 'eur', targetAccountId: 'rsd' },
+    };
+    expect(validateWalletTransfer(linked, wallets, accounts)).toBe(true);
+    for (const patch of [
+      { sourceAccountId: undefined },
+      { targetAccountId: undefined },
+      { sourceAccountId: 'rsd' },
+      { targetAccountId: 'other' },
+      { targetAccountId: 'missing' },
+    ]) {
+      expect(
+        validateWalletTransfer({ ...linked, conversion: { ...linked.conversion, ...patch } }, wallets, accounts),
+      ).toBe(false);
+    }
+    const breakdown = (transfers: WalletTransfer[]) =>
+      unallocatedBreakdown({ wallets, operations: [], accounts, categories: [], transfers, now });
+    const [eur, rsd] = breakdown([linked]);
+    expect(eur.accounts.map((row) => row.amount)).toEqual([10.28, 0]);
+    expect(rsd.accounts[0].amount).toBe(-1234);
+    expect([eur.unattributed, rsd.unattributed]).toEqual([0, 0]);
+    expect(breakdown([{ ...linked, deleted: true }])).toEqual(breakdown([]));
+    expect(breakdown([{ ...linked, amount: -1 }])).toEqual(breakdown([]));
+    expect(breakdown([{ ...linked, date: '2027-01-01' }])).toEqual(breakdown([]));
+  });
   it('rejects invalid conversions as a whole and ignores deleted or future entries', () => {
-    expect(validateWalletTransfer(conversion, wallets)).toBe(true);
+    expect(validateWalletTransfer(conversion, wallets)).toBe(false);
     for (const patch of [
       { amount: 0 },
       { fromWalletId: 'w' },

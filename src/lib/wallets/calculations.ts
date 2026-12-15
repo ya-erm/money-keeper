@@ -65,11 +65,8 @@ export function walletCurrencies(accounts: Account[], transfers: WalletTransfer[
   ];
 }
 
-export function validateWalletTransfer(
-  transfer: WalletTransfer,
-  wallets: VirtualWallet[],
-  accounts?: Account[],
-): boolean {
+// History must still include older entries without account attribution.
+function validWalletAmounts(transfer: WalletTransfer, wallets: VirtualWallet[]): boolean {
   if (
     !isCurrencyCode(transfer.currency) ||
     !isValidMoney(transfer.amount, transfer.currency) ||
@@ -93,17 +90,25 @@ export function validateWalletTransfer(
     );
   }
   if ((transfer.fromWalletId || '') === (transfer.toWalletId || '')) return false;
-  if (
-    transfer.unallocatedAccountId &&
-    (!!transfer.fromWalletId === !!transfer.toWalletId ||
-      !accounts?.some(
-        (account) => account.id === transfer.unallocatedAccountId && account.currency === transfer.currency,
-      ))
-  )
-    return false;
   return [transfer.fromWalletId, transfer.toWalletId].every(
     (id) => !id || wallets.some((wallet) => wallet.id === id && !wallet.deleted),
   );
+}
+
+export function validateWalletTransfer(
+  transfer: WalletTransfer,
+  wallets: VirtualWallet[],
+  accounts: Account[] = [],
+): boolean {
+  if (!validWalletAmounts(transfer, wallets)) return false;
+  const matches = (id: string | undefined, currency: string) =>
+    !!id && accounts.some((account) => account.id === id && account.currency === currency);
+  const target = transfer.conversion;
+  if (target)
+    return matches(target.sourceAccountId, transfer.currency) && matches(target.targetAccountId, target.currency);
+  return transfer.fromWalletId && transfer.toWalletId
+    ? !transfer.unallocatedAccountId
+    : matches(transfer.unallocatedAccountId, transfer.currency);
 }
 
 export type WalletEntry = {
@@ -145,7 +150,7 @@ export function walletEntries(
     if (transfer.deleted || !Number.isFinite(Date.parse(transfer.date)) || Date.parse(transfer.date) > now.getTime())
       continue;
     if (transfer.conversion) {
-      if (transfer.conversion.walletId === wallet.id && validateWalletTransfer(transfer, [wallet]))
+      if (transfer.conversion.walletId === wallet.id && validWalletAmounts(transfer, [wallet]))
         entries.push({
           id: transfer.id,
           date: transfer.date,

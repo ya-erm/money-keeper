@@ -17,13 +17,11 @@
   import { showErrorToast } from '@ya-erm/svelte-ui/toasts';
   import { page } from '#lib/page.js';
   import { $initialized as dataInitialized } from '#lib/data/initialized.js';
-  import { accountsService } from '#lib/data/accounts.js';
-  import AccountSelector from '../../routes/transactions/form/AccountSelector.svelte';
-  import Button from '@ya-erm/svelte-ui/Button';
-  import { accountsStore } from '#lib/data/accounts.js';
+  import { accountsService, accountsStore } from '#lib/data/accounts.js';
+  import WalletAccountField from './WalletAccountField.svelte';
   import { selectedParticipantStore } from '#lib/data/participants.js';
   import { walletsStore, walletTransfersService, walletTransfersStore } from '#lib/data/wallets.js';
-  import type { Account, Participant, WalletTransfer } from '#lib/data/interfaces.js';
+  import type { Participant, WalletTransfer } from '#lib/data/interfaces.js';
   import { translate } from '#lib/translate/index.js';
   import Layout from '#lib/ui/layout/Layout.svelte';
   import HeaderFormSubmitButton from '#lib/ui/layout/HeaderFormSubmitButton.svelte';
@@ -42,14 +40,13 @@
   let time = dayjs().format('HH:mm');
   let selectingCurrency = false;
   let comment = '';
-  let unallocatedAccountId: string | null | undefined; // undefined suggests the only account, null clears it.
+  let unallocatedAccountId: string | null | undefined; // Keep missing historical assignments explicit.
   let converting = false;
   let conversion: ConversionDraft | null = null;
   $: modes = [
     { id: 'transfer', title: $translate('wallets.redistribution') },
     { id: 'conversion', title: $translate('wallets.conversion') },
   ];
-  let selectingAccount = false;
   $: currencyFromUrl = $page.url.searchParams.get('currency') ?? '';
   $: allAccounts = [...$accountsStore, ...accountsService.deletedItems];
   $: transferId = $page.url.searchParams.get('transfer');
@@ -68,21 +65,7 @@
     currencyFromUrl,
     $page.url.searchParams.get('type') === 'conversion',
   );
-  $: matchingAccounts = formKey
-    ? $accountsStore.filter((account) => !account.archived && account.currency === transferCurrency)
-    : [];
   $: unallocatedEndpoint = !!formKey && (fromId === '' || toId === '');
-  $: effectiveAccountId = allAccounts.some(
-    (account) => account.id === unallocatedAccountId && account.currency === transferCurrency,
-  )
-    ? (unallocatedAccountId ?? null)
-    : unallocatedAccountId === undefined && matchingAccounts.length === 1
-      ? matchingAccounts[0].id
-      : null;
-  $: bankFilter = accountFilterFor(transferCurrency, effectiveAccountId);
-  function accountFilterFor(currency: string, selected: string | null) {
-    return (account: Account) => account.currency === currency && (!account.archived || account.id === selected);
-  }
   function initialize(
     loaded: boolean,
     id: string | null,
@@ -132,6 +115,8 @@
           amount: transfer.amount,
           targetCurrency: transfer.conversion.currency,
           targetAmount: transfer.conversion.amount,
+          sourceAccountId: transfer.conversion.sourceAccountId,
+          targetAccountId: transfer.conversion.targetAccountId,
           useRate: false,
         }
       : null;
@@ -184,6 +169,20 @@
       showErrorToast($translate(fromId === null ? 'wallets.choose_source' : 'wallets.choose_destination'));
       return;
     }
+    const missingCurrency =
+      converting && conversion
+        ? (!conversion.sourceAccountId && conversion.currency) ||
+          (!conversion.targetAccountId && conversion.targetCurrency)
+        : unallocatedEndpoint && !unallocatedAccountId && transferCurrency;
+    if (missingCurrency) {
+      const hasAccount = $accountsStore.some((account) => !account.archived && account.currency === missingCurrency);
+      showErrorToast(
+        $translate(hasAccount ? 'wallets.require_account' : 'wallets.no_distribution_account', {
+          values: { currency: missingCurrency },
+        }),
+      );
+      return;
+    }
     const current = transferId ? walletTransfersService.getById(draftId) : undefined;
     if (transferId && !current) {
       showErrorToast($translate('wallets.save_failed'));
@@ -203,10 +202,12 @@
               walletId: conversion.walletId,
               currency: conversion.targetCurrency,
               amount: Number(conversion.targetAmount),
+              sourceAccountId: conversion.sourceAccountId,
+              targetAccountId: conversion.targetAccountId,
             },
           }
         : {
-            ...(unallocatedEndpoint && effectiveAccountId ? { unallocatedAccountId: effectiveAccountId } : {}),
+            ...(unallocatedEndpoint && unallocatedAccountId ? { unallocatedAccountId } : {}),
             fromWalletId: fromId || undefined,
             toWalletId: toId || undefined,
             currency: transferCurrency,
@@ -268,24 +269,22 @@
       {#if converting && conversion}
         <WalletConversionFields bind:draft={conversion} disabled={busy} />
       {:else}
-        <div class="wallet-endpoints">
+        <WalletSelector
+          name="from-wallet"
+          label={$translate('wallets.from')}
+          bind:walletId={fromId}
+          testId="SourceWalletSelect"
+          disabled={busy}
+        />
+        <SwapTransferButton onSwap={swapWallets} disabled={busy || fromId === toId}>
           <WalletSelector
-            name="from-wallet"
-            label={$translate('wallets.from')}
-            bind:walletId={fromId}
-            testId="SourceWalletSelect"
+            name="to-wallet"
+            label={$translate('wallets.to')}
+            bind:walletId={toId}
+            testId="DestinationWalletSelect"
             disabled={busy}
           />
-          <SwapTransferButton onSwap={swapWallets} disabled={busy || fromId === toId}>
-            <WalletSelector
-              name="to-wallet"
-              label={$translate('wallets.to')}
-              bind:walletId={toId}
-              testId="DestinationWalletSelect"
-              disabled={busy}
-            />
-          </SwapTransferButton>
-        </div>
+        </SwapTransferButton>
         <div class="two-fields">
           <label
             >{$translate('transactions.amount')}<input
@@ -314,24 +313,14 @@
         </div>
         {#if unallocatedEndpoint}
           <div class="flex-col gap-0.5" data-testId="UnallocatedAccountField">
-            {#if matchingAccounts.length || effectiveAccountId}
-              <AccountSelector
-                name="unallocated-account"
-                optional
-                testId="UnallocatedAccountSelect"
-                label={$translate('wallets.distribution_account')}
-                bind:accountId={() => effectiveAccountId, (value) => (unallocatedAccountId = value ?? null)}
-                bind:selecting={selectingAccount}
-                historicalAccount={allAccounts.find((account) => account.id === effectiveAccountId) ?? null}
-                accountFilter={bankFilter}
-              />
-              {#if effectiveAccountId}<Button
-                  appearance="link"
-                  text={$translate('wallets.without_account')}
-                  onClick={() => (unallocatedAccountId = null)}
-                />{/if}
-              <small class="account-hint">{$translate('wallets.distribution_account_hint')}</small>
-            {:else}<small class="account-hint">{$translate('wallets.no_distribution_account')}</small>{/if}
+            <WalletAccountField
+              name="unallocated-account"
+              testId="UnallocatedAccountSelect"
+              label={$translate('wallets.distribution_account')}
+              currency={transferCurrency}
+              bind:accountId={unallocatedAccountId}
+            />
+            <small class="account-hint">{$translate('wallets.distribution_account_hint')}</small>
           </div>
         {/if}
       {/if}
@@ -370,7 +359,7 @@
     currency={transferCurrency}
     suggestions={currencies}
     onSelect={(value) => {
-      if (value !== transferCurrency) unallocatedAccountId = editedTransfer ? null : undefined;
+      if (value !== transferCurrency) unallocatedAccountId = undefined;
       transferCurrency = value;
     }}
     onClose={() => (selectingCurrency = false)}
@@ -440,12 +429,6 @@
     display: flex;
     flex-direction: column;
     gap: 0.5rem;
-  }
-  .wallet-endpoints {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr);
-    grid-template-rows: repeat(2, 1fr);
-    gap: 1rem;
   }
   .two-fields {
     display: grid;

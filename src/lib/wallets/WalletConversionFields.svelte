@@ -3,6 +3,7 @@
   import { currencyRatesStore, settingsStore } from '#lib/data/index.js';
   import { formatDebtMoney } from '#lib/debts/formatMoney.js';
   import { translate } from '#lib/translate/index.js';
+  import WalletAccountField from './WalletAccountField.svelte';
   import WalletSelector from './WalletSelector.svelte';
   import { walletOverviewStore } from './overview.js';
   import { savingsConversionRate } from './savingsGoal.js';
@@ -31,9 +32,11 @@
     if (value === (source ? draft.currency : draft.targetCurrency)) return;
     if (source) {
       draft.currency = value;
+      draft.sourceAccountId = undefined;
       draft.amount = undefined;
     } else {
       draft.targetCurrency = value;
+      draft.targetAccountId = undefined;
       draft.targetAmount = undefined;
     }
     draft.useRate = true;
@@ -63,9 +66,10 @@
 />
 
 {#each [true, false] as source (source)}
+  {@const currency = source ? draft.currency : draft.targetCurrency}
   <div class="amount-row">
     <label>
-      {$translate(source ? 'wallets.debit' : 'wallets.credit')}
+      {$translate(source ? 'wallets.from' : 'wallets.to')}
       <input
         type="number"
         step="any"
@@ -87,6 +91,15 @@
       {disabled}
     />
   </div>
+  {#if currency}
+    <WalletAccountField
+      name={source ? 'conversion-source-account' : 'conversion-target-account'}
+      testId={source ? 'ConversionSourceAccountSelect' : 'ConversionTargetAccountSelect'}
+      label={$translate('wallets.currency_account', { values: { currency } })}
+      {currency}
+      bind:accountId={draft[source ? 'sourceAccountId' : 'targetAccountId']}
+    />
+  {/if}
 {/each}
 {#if same}
   <small class="error">{$translate('wallets.invalid_conversion')}</small>
