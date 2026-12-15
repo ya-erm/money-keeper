@@ -105,7 +105,7 @@
         <label class="visibility">
           <input
             type="checkbox"
-            checked={$settingsStore.showOperationWalletColors ?? false}
+            checked={$settingsStore.showOperationWalletColors}
             disabled={busy}
             on:change={(event) => {
               const showOperationWalletColors = event.currentTarget.checked;

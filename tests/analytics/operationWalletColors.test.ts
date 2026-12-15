@@ -7,7 +7,7 @@ test('shows wallet-colored outlines in operation lists and stacks wallet setting
   await importMockDataAsync(
     page,
     JSON.stringify({
-      walletsEnabled: true,
+      walletsEnabled: false,
       virtualWallets: [
         { id: 'travel', name: 'Travel', color: '#b84082' },
         { id: 'home', name: 'Home', color: '#208060' },
@@ -40,6 +40,7 @@ test('shows wallet-colored outlines in operation lists and stacks wallet setting
       ],
     }),
   );
+  const wallets = page.getByTestId('EnableWallets');
   const toggle = page.getByRole('checkbox', { name: 'Outline operation icons with wallet colors' });
   const market = page.getByTestId('TransactionListItem').and(page.locator('[data-id=market]'));
   const ring = market.getByTestId('OperationWalletRing');
@@ -53,8 +54,9 @@ test('shows wallet-colored outlines in operation lists and stacks wallet setting
   const [first, second] = await cards.evaluateAll((items) => items.map((item) => item.getBoundingClientRect()));
   expect(first.left).toBe(second.left);
   expect(first.bottom).toBeLessThan(second.top);
-  await expect(toggle).not.toBeChecked();
-  await toggle.check();
+  await expect(toggle).toHaveCount(0);
+  await wallets.check();
+  await expect(toggle).toBeChecked();
   await expect(toggle).toBeEnabled();
   await page.screenshot({ path: testInfo.outputPath('wallet-settings-column-390px.png'), animations: 'disabled' });
 
@@ -86,6 +88,15 @@ test('shows wallet-colored outlines in operation lists and stacks wallet setting
   await expect(toggle).toBeChecked();
   await toggle.uncheck();
   await expect(toggle).toBeEnabled();
+  await wallets.uncheck();
+  await expect(toggle).toHaveCount(0);
+  await wallets.check();
+  await expect(toggle).toBeEnabled();
+  await expect(toggle).not.toBeChecked();
+  await page.reload({ waitUntil: 'networkidle' });
+  await expect(wallets).toBeChecked();
+  await expect(toggle).toBeVisible();
+  await expect(toggle).not.toBeChecked();
   await page.goto('/accounts', { waitUntil: 'networkidle' });
   await expect(market).toBeVisible();
   await expect(ring).toHaveCount(0);
