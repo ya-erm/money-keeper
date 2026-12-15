@@ -7,6 +7,7 @@
   export let href: string | null = null;
   export let onClick: (() => void) | null = null;
   export let title: string | null = null;
+  export let disabled = false;
 
   const goBack = () => {
     history.back();
@@ -19,7 +20,7 @@
     {title ?? $translate('common.back')}
   </a>
 {:else}
-  <Button appearance="link" underlined={false} onClick={onClick ?? goBack}>
+  <Button appearance="link" underlined={false} onClick={onClick ?? goBack} {disabled}>
     <div class="flex items-center">
       <Icon name="mdi:chevron-left" />
       {title ?? $translate('common.back')}

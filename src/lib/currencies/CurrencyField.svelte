@@ -9,6 +9,7 @@
   export let value = '';
   export let clearable = false;
   export let disabled = false;
+  export let placeholderIcon: string | undefined = undefined;
   let picking = false;
 </script>
 
@@ -26,7 +27,7 @@
     on:click={() => (picking = true)}
   >
     <span class="currency-value">
-      <CurrencyIcon code={value} />
+      <CurrencyIcon code={value} {placeholderIcon} />
       <span>{value || $translate('currencies.select')}</span>
     </span>
     <Icon name="mdi:chevron-right" size={1.2} />

@@ -25,6 +25,7 @@
   export let code = '';
   export let appearance: CurrencyAppearance | undefined = undefined;
   export let size = 1.25;
+  export let placeholderIcon: string | undefined = undefined;
 
   let flagsReady = false;
   let cryptoReady = false;
@@ -54,6 +55,7 @@
 <span
   class="currency-icon"
   class:filled={!!code}
+  class:placeholder={!code && !!placeholderIcon}
   aria-hidden="true"
   style:--currency-icon-size={`${size}rem`}
   use:preloadIcons={{ flag: flagIcon, token: tokenIcon }}
@@ -64,8 +66,8 @@
     <span data-testId="CryptoCurrencyIcon"><Icon name={tokenIcon} {size} /></span>
   {:else}
     <Icon
-      name={code ? (display.crypto ? 'mdi:circle-multiple-outline' : 'mdi:cash') : 'mdi:magnify'}
-      size={code ? size * 0.7 : size}
+      name={code ? (display.crypto ? 'mdi:circle-multiple-outline' : 'mdi:cash') : (placeholderIcon ?? 'mdi:magnify')}
+      size={code || placeholderIcon ? size * 0.7 : size}
     />
   {/if}
 </span>
@@ -86,5 +88,9 @@
   }
   .filled {
     background: var(--background-color);
+  }
+  .placeholder {
+    background: var(--border-color);
+    color: var(--primary-text-color);
   }
 </style>

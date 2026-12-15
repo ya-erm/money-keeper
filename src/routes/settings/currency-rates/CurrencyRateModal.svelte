@@ -55,8 +55,18 @@
 >
   <form class="flex-col gap-1 container" on:submit|preventDefault={onSave}>
     <input name="id" value={item?.id} readonly class="hidden" />
-    <CurrencyField name="cur1" label={$translate('currency_rates.currency1')} bind:value={cur1} />
-    <CurrencyField name="cur2" label={$translate('currency_rates.currency2')} bind:value={cur2} />
+    <CurrencyField
+      name="cur1"
+      label={$translate('currency_rates.currency1')}
+      bind:value={cur1}
+      placeholderIcon="mdi:cash-sync"
+    />
+    <CurrencyField
+      name="cur2"
+      label={$translate('currency_rates.currency2')}
+      bind:value={cur2}
+      placeholderIcon="mdi:cash-sync"
+    />
     <Input
       name="rate"
       type="number"

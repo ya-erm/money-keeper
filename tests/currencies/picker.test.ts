@@ -36,8 +36,12 @@ test('finds currencies by name and symbol, preserves the form, and remembers fiv
 
   await field.click();
   await search.fill('xpay2');
-  await picker.getByRole('button', { name: 'Add currency' }).click();
+  const header = picker.locator('header');
+  await header.getByRole('button', { name: 'Add currency' }).click();
   await expect(picker.locator('[name=currency-code]')).toHaveValue('XPAY2');
+  await header.getByRole('button', { name: 'Back' }).click();
+  await expect(search).toHaveValue('xpay2');
+  await header.getByRole('button', { name: 'Add currency' }).click();
   await picker.locator('[name=currency-name]').fill('Example token');
   await picker.locator('[name=currency-symbol]').fill('✦');
   await page.screenshot({ path: testInfo.outputPath('currency-custom-390px.png'), animations: 'disabled' });
@@ -69,8 +73,10 @@ test('shows a full-screen currency picker with circular flags in Russian', async
   await expect(field.getByTestId('CurrencyFlag').locator('svg')).toBeVisible();
   await page.screenshot({ path: testInfo.outputPath('account-currency-icon-ru-390px.png'), animations: 'disabled' });
   await field.click();
-  await expect(picker.getByRole('heading', { name: 'Валюта', exact: true })).toBeVisible();
-  await expect(picker.getByRole('button', { name: 'Добавить валюту' })).toBeVisible();
+  const header = picker.locator('header');
+  await expect(header.getByRole('heading', { name: 'Валюта', exact: true })).toBeVisible();
+  await expect(header.getByRole('button', { name: 'Назад', exact: true })).toBeVisible();
+  await expect(header.getByRole('button', { name: 'Добавить валюту', exact: true })).toBeVisible();
   expect(await picker.boundingBox()).toEqual({ x: 0, y: 0, width: 390, height: 844 });
   await page.mouse.click(5, 5);
   await expect(picker).toBeVisible();
@@ -166,4 +172,23 @@ test('adds a custom cryptocurrency and keeps it in the crypto tab', async ({ con
   await fiat.click();
   await expect(picker.locator('[data-code=TOK42]')).toHaveCount(0);
   await expect(picker.locator('[data-code=EUR]')).toBeAttached();
+});
+
+test('shows exchange icons for empty exchange rate fields', async ({ context, page }, testInfo) => {
+  await context.addCookies([{ name: 'locale', value: 'ru-RU', url: testInfo.project.use.baseURL }]);
+  await openPathAsync(page, '/settings/currency-rates?action=create');
+  const fields = page.getByTestId('CurrencyField');
+  const first = fields.and(page.locator('[data-field="cur1"]'));
+  const second = fields.and(page.locator('[data-field="cur2"]'));
+  for (const field of [first, second]) {
+    const placeholder = field.locator('.currency-icon.placeholder');
+    await expect(placeholder.locator('svg')).toBeVisible();
+    await expect(placeholder).toHaveCSS('background-color', 'rgb(216, 216, 216)');
+    await expect(placeholder).toHaveCSS('border-radius', '50%');
+  }
+  await page.screenshot({ path: testInfo.outputPath('exchange-rate-empty-ru-390px.png'), animations: 'disabled' });
+
+  await selectCurrency(page, 'EUR', first);
+  await expect(first.getByTestId('CurrencyFlag').locator('svg')).toBeVisible();
+  await expect(second.locator('.currency-icon.placeholder')).toBeVisible();
 });

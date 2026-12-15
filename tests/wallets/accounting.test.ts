@@ -927,7 +927,7 @@ test('currency picker fills the mobile viewport and follows keyboard offsets', a
   await resize(844, 0);
   await page.getByTestId('WalletCurrencyButton').click();
   await expect.poll(bounds).toEqual({ x: 0, y: 0, width: 390, height: 844 });
-  await dialog.getByRole('button', { name: 'Отмена', exact: true }).click();
+  await dialog.getByRole('button', { name: 'Назад', exact: true }).click();
   await expect(page.getByTestId('CurrencyPicker')).toHaveCount(0);
   await page.evaluate(() => Object.defineProperty(window, 'visualViewport', { value: null, configurable: true }));
   await page.getByTestId('WalletCurrencyButton').click();
@@ -935,7 +935,7 @@ test('currency picker fills the mobile viewport and follows keyboard offsets', a
   await expect.poll(bounds).toEqual({ x: 0, y: 0, width: 390, height: 600 });
   await page.setViewportSize({ width: 1024, height: 768 });
   await expect.poll(async () => (await bounds())?.width).toBe(400);
-  await dialog.getByRole('button', { name: 'Отмена', exact: true }).click();
+  await dialog.getByRole('button', { name: 'Назад', exact: true }).click();
   await expect(page.getByTestId('CurrencyPicker')).toHaveCount(0);
 });
 

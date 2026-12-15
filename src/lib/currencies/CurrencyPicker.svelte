@@ -8,6 +8,8 @@
   import { activeLocale, translate } from '#lib/translate/index.js';
   import SearchInput from '#lib/ui/SearchInput.svelte';
   import { fitDialogToViewport } from '#lib/ui/fitDialogToViewport.js';
+  import HeaderBackButton from '#lib/ui/layout/HeaderBackButton.svelte';
+  import HeaderButton from '#lib/ui/layout/HeaderButton.svelte';
   import { subScreenHistory } from '#lib/ui/layout/subScreenHistory.js';
   import { handleError } from '#lib/utils/handleError.js';
   import { isCurrencyCode } from './codes.js';
@@ -50,6 +52,7 @@
     // Keep the picker outside the parent form and any surrounding modal.
     document.body.append(element);
     element.showModal();
+    element.querySelector<HTMLElement>('.picker-title')?.focus({ preventScroll: true });
     return {
       destroy() {
         if (element.open) element.close();
@@ -91,6 +94,7 @@
         : !recent.includes(entry) && !preferred.includes(entry),
     )
     .sort((a, b) => a.name.localeCompare(b.name, locale) || a.code.localeCompare(b.code));
+  $: addLabel = $translate(tab === 'crypto' ? 'currencies.add_crypto' : 'currencies.add');
   $: codeToAdd = draftCode.trim().toUpperCase();
   $: duplicate = directory.some((entry) => entry.code.toUpperCase() === codeToAdd);
   $: withdrawn = isWithdrawnCurrency(codeToAdd);
@@ -130,15 +134,17 @@
     });
   }
 
+  function goBack() {
+    if (busy) return;
+    if (adding) adding = false;
+    else close();
+  }
+
   function handleKey(event: KeyboardEvent) {
     if (event.key === 'Escape') {
       event.stopPropagation();
       event.preventDefault();
-      if (adding) {
-        adding = false;
-      } else {
-        close();
-      }
+      goBack();
     }
     if (event.key === 'Enter' && event.target instanceof HTMLInputElement) {
       event.preventDefault();
@@ -190,7 +196,24 @@
   on:keydown={handleKey}
   on:click={dismissBackdrop}
 >
-  <h2 id="currency-picker-title" class="navigation-title picker-title">{title ?? $translate('currencies.select')}</h2>
+  <header class="picker-header">
+    <div class="back-button"><HeaderBackButton onClick={goBack} disabled={busy} /></div>
+    <h2 id="currency-picker-title" class="navigation-title picker-title" tabindex="-1">
+      {adding ? addLabel : (title ?? $translate('currencies.select'))}
+    </h2>
+    <div class="add-button">
+      {#if adding}
+        <HeaderButton
+          icon="mdi:check"
+          label={$translate('common.add')}
+          onClick={addCustom}
+          disabled={!canAdd || busy}
+        />
+      {:else}
+        <HeaderButton icon="mdi:plus" label={addLabel} onClick={startAdding} disabled={busy} />
+      {/if}
+    </div>
+  </header>
   <div class="picker">
     {#if adding}
       <div class="custom">
@@ -206,10 +229,6 @@
         </label>
         {#if duplicate}<p role="status">{$translate('currencies.duplicate')}</p>
         {:else if withdrawn}<p role="status">{$translate('currencies.withdrawn')}</p>{/if}
-      </div>
-      <div class="grid-col-2 gap-1">
-        <Button text={$translate('common.back')} color="secondary" onClick={() => (adding = false)} />
-        <Button text={$translate('common.add')} onClick={addCustom} disabled={!canAdd || busy} />
       </div>
     {:else}
       <div class="tabs" role="tablist" aria-label={$translate('currencies.kind')}>
@@ -229,6 +248,9 @@
       </div>
       <div class="search">
         <SearchInput name="currency-search" label={$translate('currencies.search')} bind:value={query} />
+        {#if clearable && currency}
+          <Button appearance="link" text={$translate('common.clear')} onClick={() => select('')} disabled={busy} />
+        {/if}
       </div>
       {#each tabs as item (item)}
         <div
@@ -271,18 +293,6 @@
           {/if}
         </div>
       {/each}
-      <div class="actions">
-        <Button appearance="link" text={$translate('common.cancel')} onClick={close} disabled={busy} />
-        {#if clearable && currency}
-          <Button appearance="link" text={$translate('common.clear')} onClick={() => select('')} disabled={busy} />
-        {/if}
-        <Button
-          appearance="link"
-          text={$translate(tab === 'crypto' ? 'currencies.add_crypto' : 'currencies.add')}
-          onClick={startAdding}
-          disabled={busy}
-        />
-      </div>
     {/if}
   </div>
 </dialog>
@@ -303,8 +313,31 @@
   dialog::backdrop {
     background: rgb(0 0 0 / 30%);
   }
+  .picker-header {
+    display: grid;
+    grid-template-columns: minmax(5.5rem, 1fr) minmax(0, auto) minmax(5.5rem, 1fr);
+    align-items: center;
+    flex-shrink: 0;
+    min-height: 60px;
+  }
   .picker-title {
-    margin: 0 0 0.75rem;
+    margin: 0;
+    overflow-wrap: anywhere;
+  }
+  .back-button,
+  .add-button {
+    display: flex;
+  }
+  .back-button :global(button) {
+    min-height: 44px;
+    padding-inline: 0.5rem;
+  }
+  .add-button {
+    justify-content: flex-end;
+  }
+  .picker-header :global(button:focus-visible) {
+    outline: 2px solid var(--active-color);
+    outline-offset: -2px;
   }
   .picker,
   .custom,
@@ -331,6 +364,11 @@
   .tabs,
   .search {
     flex-shrink: 0;
+  }
+  .search {
+    display: flex;
+    gap: 0.5rem;
+    align-items: center;
   }
   .tabs {
     display: grid;
@@ -416,12 +454,6 @@
   .symbol {
     overflow-wrap: anywhere;
   }
-  .actions {
-    display: flex;
-    justify-content: space-between;
-    gap: 0.5rem;
-    flex-wrap: wrap;
-  }
   @media (max-width: 767px) {
     dialog[open] {
       display: flex;
@@ -435,13 +467,9 @@
     dialog::backdrop {
       background: var(--header-background-color, white);
     }
-    .picker-title {
-      display: grid;
-      place-items: center;
-      flex-shrink: 0;
-      min-height: 60px;
-      margin: 0;
+    .picker-header {
       border-bottom: 1px solid var(--border-color);
+      padding-inline: env(safe-area-inset-left) env(safe-area-inset-right);
     }
     .picker {
       flex: 1;
@@ -452,9 +480,6 @@
       flex: 1;
       min-height: 0;
       max-height: none;
-    }
-    .actions {
-      flex-shrink: 0;
     }
   }
 </style>

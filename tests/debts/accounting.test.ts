@@ -946,7 +946,7 @@ test('foreign debt without an exchange amount requires a personal share and curr
     .click();
   await page.getByTestId('DebtShareCurrency').click();
   await page.locator('[name=currency-search]').fill('RSD');
-  await page.getByTestId('CurrencyPicker').getByRole('button', { name: 'Отмена', exact: true }).click();
+  await page.getByTestId('CurrencyPicker').getByRole('button', { name: 'Назад', exact: true }).click();
   await expect(page.getByTestId('DebtShareCurrency')).toHaveText('EUR');
   await page.getByTestId('DebtShareCurrency').click();
   await selectCurrency(page, 'RSD');
@@ -1370,7 +1370,7 @@ test('debt currency is chosen in a modal and the last choice survives cancellati
   await expect(page.getByTestId('DebtCurrencyButton')).toHaveText('RSD');
   await page.getByTestId('DebtCurrencyButton').click();
   await page.locator('[name=currency-search]').fill('USD');
-  await page.getByTestId('CurrencyPicker').getByRole('button', { name: 'Отмена', exact: true }).click();
+  await page.getByTestId('CurrencyPicker').getByRole('button', { name: 'Назад', exact: true }).click();
   await expect(page.getByTestId('DebtCurrencyButton')).toHaveText('RSD');
   await page.getByTestId('DebtPaymentForm').getByRole('button', { name: 'Назад', exact: true }).click();
   await page.reload();
