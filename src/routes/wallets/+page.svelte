@@ -85,7 +85,7 @@
       ? `${$translate('wallets.conversion')} ${conversion.currency} ${conversion.amount} ${entry.transfer?.comment ?? ''}`
       : entry.operation
         ? `${entry.operation.comment ?? ''} ${categories.find((category) => category.id === entry.operation?.categoryId)?.name ?? ''}`
-        : `${walletName(entry.transfer?.fromWalletId)} ${walletName(entry.transfer?.toWalletId)} ${entry.transfer?.comment ?? ''}`;
+        : `${$translate('wallets.redistribution')} ${walletName(entry.transfer?.fromWalletId)} ${walletName(entry.transfer?.toWalletId)} ${entry.transfer?.comment ?? ''}`;
     return (
       !search ||
       `${text} ${entry.date} ${entry.amount} ${entry.currency}`.toLocaleLowerCase().includes(search.toLocaleLowerCase())
@@ -217,19 +217,15 @@
                                 padding={0.75}
                               /></span
                             ><span class="transfer-text">
-                              {#if conversion}
-                                <span>{$translate('wallets.conversion')}</span>
-                                <span class="hint"
-                                  >{entry.transfer.comment || `${entry.currency} → ${conversion.currency}`}</span
-                                >
-                              {:else}
-                                <span
-                                  >{walletName(entry.transfer.fromWalletId)} → {walletName(
-                                    entry.transfer.toWalletId,
-                                  )}</span
-                                >
-                                <span class="hint">{entry.transfer.comment || $translate('wallets.internal')}</span>
-                              {/if}
+                              <span
+                                >{conversion
+                                  ? `${entry.currency} → ${conversion.currency}`
+                                  : `${walletName(entry.transfer.fromWalletId)} → ${walletName(entry.transfer.toWalletId)}`}</span
+                              >
+                              <span class="hint"
+                                >{$translate(conversion ? 'wallets.conversion' : 'wallets.redistribution')}</span
+                              >
+                              {#if entry.transfer.comment}<span class="hint">{entry.transfer.comment}</span>{/if}
                             </span>
                             <span class="amount">
                               {#if $settingsStore.hideBalances}<HiddenMoney currency={entry.currency} />

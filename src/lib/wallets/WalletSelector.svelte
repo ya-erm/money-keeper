@@ -52,7 +52,7 @@
   }
 </script>
 
-<div class="selector" data-testId={testId}>
+<div class="selector" class:full={!compact} data-testId={testId}>
   {#if label}<InputLabel text={label} />{/if}
   <input type="hidden" {name} value={walletId ?? ''} />
   {#if compact}
@@ -115,6 +115,12 @@
     flex-direction: column;
     gap: 0.5rem;
     min-width: 0;
+  }
+  .selector.full {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto 1fr;
+    height: 100%;
   }
   .compact-select {
     display: flex;

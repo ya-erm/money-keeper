@@ -10,6 +10,7 @@
 
 ### Changed
 
+- Wallet history shows Reallocation or Conversion below the wallet or currency pair. Comments appear on a separate line.
 - Assigning a bank account is optional when transferring to or from unallocated funds.
 
 ## 2.42.0 - 2026-12-15

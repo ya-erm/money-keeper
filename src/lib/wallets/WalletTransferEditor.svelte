@@ -268,22 +268,24 @@
       {#if converting && conversion}
         <WalletConversionFields bind:draft={conversion} disabled={busy} />
       {:else}
-        <WalletSelector
-          name="from-wallet"
-          label={$translate('wallets.from')}
-          bind:walletId={fromId}
-          testId="SourceWalletSelect"
-          disabled={busy}
-        />
-        <SwapTransferButton onSwap={swapWallets} disabled={busy || fromId === toId}>
+        <div class="wallet-endpoints">
           <WalletSelector
-            name="to-wallet"
-            label={$translate('wallets.to')}
-            bind:walletId={toId}
-            testId="DestinationWalletSelect"
+            name="from-wallet"
+            label={$translate('wallets.from')}
+            bind:walletId={fromId}
+            testId="SourceWalletSelect"
             disabled={busy}
           />
-        </SwapTransferButton>
+          <SwapTransferButton onSwap={swapWallets} disabled={busy || fromId === toId}>
+            <WalletSelector
+              name="to-wallet"
+              label={$translate('wallets.to')}
+              bind:walletId={toId}
+              testId="DestinationWalletSelect"
+              disabled={busy}
+            />
+          </SwapTransferButton>
+        </div>
         <div class="two-fields">
           <label
             >{$translate('transactions.amount')}<input
@@ -438,6 +440,12 @@
     display: flex;
     flex-direction: column;
     gap: 0.5rem;
+  }
+  .wallet-endpoints {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: repeat(2, 1fr);
+    gap: 1rem;
   }
   .two-fields {
     display: grid;
