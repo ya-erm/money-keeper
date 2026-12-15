@@ -11,7 +11,7 @@
 
 - The currency picker lists current currencies and displays their names in regular weight with an initial capital. Precious metals and accounting units are excluded from the list.
 - Cryptocurrencies have a separate tab. Currency fields show the selected currency icon, and search has a magnifying glass.
-- The picker uses the same title and search styles as other screens. Built-in cryptocurrencies have distinct logos. The back and add buttons are in the header. Empty exchange-rate fields show a dollar and a euro separated by a slash.
+- The picker uses the same title and search styles as other screens. Built-in cryptocurrencies have distinct logos. The back and add buttons are in the header. Exchange-rate fields display their icons in larger circles, with the Material Icons exchange symbol in empty fields.
 
 ### Fixed
 

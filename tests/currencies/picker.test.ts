@@ -182,15 +182,18 @@ test('shows exchange icons for empty exchange rate fields', async ({ context, pa
   const second = fields.and(page.locator('[data-field="cur2"]'));
   for (const field of [first, second]) {
     const placeholder = field.locator('.currency-icon.placeholder');
-    await expect(placeholder.locator('svg.iconify--mk').locator('g')).toHaveCount(2);
+    await expect(placeholder.locator('svg.iconify--ic')).toBeVisible();
+    await expect(placeholder).toHaveCSS('width', '24px');
     await expect(placeholder).toHaveCSS('background-color', 'rgb(216, 216, 216)');
     await expect(placeholder).toHaveCSS('border-radius', '50%');
   }
-  await page.screenshot({ path: testInfo.outputPath('exchange-rate-empty-ru-390px.png'), animations: 'disabled' });
 
   await selectCurrency(page, 'EUR', first);
-  await expect(first.getByTestId('CurrencyFlag').locator('svg')).toBeVisible();
+  const flag = first.getByTestId('CurrencyFlag').locator('svg');
+  await expect(flag).toBeVisible();
+  await expect(flag).toHaveCSS('width', '24px');
   await expect(second.locator('.currency-icon.placeholder')).toBeVisible();
+  await page.screenshot({ path: testInfo.outputPath('exchange-rate-icons-ru-390px.png'), animations: 'disabled' });
 });
 
 test('search results include regional currencies without metals or accounting units', async ({

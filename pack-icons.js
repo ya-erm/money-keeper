@@ -58,6 +58,7 @@ const iconsToBundle = [
   'mdi:sort',
   'mdi:moon-waning-crescent',
   'mdi:currency-usd',
+  'ic:outline-currency-exchange',
   'mdi:repeat',
   'mdi:magnify',
   'mdi:circle-multiple-outline',
