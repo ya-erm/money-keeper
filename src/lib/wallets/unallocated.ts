@@ -1,6 +1,6 @@
 import type { Account, Category, Transaction, VirtualWallet, WalletTransfer } from '../data/interfaces';
 import { fromMinor, toMinor } from '../debts/calculations';
-import { walletBalance, walletEntries, type WalletEntry } from './calculations';
+import { walletCurrencies, walletBalance, walletEntries, type WalletEntry } from './calculations';
 
 type Operation = Transaction & { account?: Pick<Account, 'currency'>; category?: Pick<Category, 'type'> };
 export type UnallocatedCurrency = {
@@ -67,7 +67,8 @@ export function unallocatedBreakdown({
       );
   }
   for (const transfer of transfers.filter(current)) {
-    if (!transfer.unallocatedAccountId || (transfer.fromWalletId && transfer.toWalletId)) continue;
+    if (transfer.conversion || !transfer.unallocatedAccountId || (transfer.fromWalletId && transfer.toWalletId))
+      continue;
     const account = accountMap.get(transfer.unallocatedAccountId);
     if (!account || account.currency !== transfer.currency) continue;
     const delta = Number(walletIds.has(transfer.fromWalletId ?? '')) - Number(walletIds.has(transfer.toWalletId ?? ''));
@@ -76,12 +77,7 @@ export function unallocatedBreakdown({
       (accountAmounts.get(account.id) ?? 0) + delta * toMinor(transfer.amount, transfer.currency),
     );
   }
-  const currencies = [
-    ...new Set([
-      ...accounts.map((account) => account.currency),
-      ...transfers.filter((transfer) => !transfer.deleted).map((transfer) => transfer.currency),
-    ]),
-  ].sort();
+  const currencies = walletCurrencies(accounts, transfers).sort();
   return currencies.map((currency) => {
     const allocated = activeWallets.reduce(
       (sum, wallet) => sum + toMinor(walletBalance(ledger.get(wallet.id) ?? [], currency), currency),

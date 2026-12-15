@@ -121,17 +121,12 @@ test('unallocated funds have their own pseudo-card with expandable currencies an
   expect(data.participants[0].walletsOrder).toEqual(['alice', 'bob']);
 });
 
-test('new distributions require an explicit bank account when there is a choice and persist only virtual bookkeeping', async ({
-  page,
-}) => {
+test('new distributions can specify a bank account and persist only virtual bookkeeping', async ({ page }) => {
   await seed(page);
   await openOverview(page);
   await page.getByTestId('UnallocatedCard').getByRole('link', { name: 'Перевести', exact: true }).click();
   await pickWallet(page, false, 'Алексей');
   await page.locator('[name=wallet-amount]').fill('200');
-  await page.getByTestId('WalletTransferForm').getByRole('button', { name: 'Сохранить', exact: true }).click();
-  await expect(page.getByTestId('WalletTransferForm')).toBeVisible();
-  await expect(page.getByText('Выберите реальный счёт для распределения.', { exact: true })).toBeVisible();
   await pickAccount(page, 'Наличные EUR');
   await page.screenshot({
     path: 'output/unallocated/02-bank-attribution-390.png',
@@ -256,4 +251,138 @@ test('keeps a historical deleted account on an existing transfer when only its c
     comment: 'Исторический счёт',
   });
   expect(data.operations).toHaveLength(3);
+});
+
+test('new distributions can skip a choice or clear the only suggested account', async ({ page }) => {
+  await seed(page);
+  for (const currency of ['EUR', 'RSD']) {
+    await page.goto('/wallets/transfer?wallet=alice&currency=' + currency, { waitUntil: 'networkidle' });
+    await pickWallet(page, false, 'Нераспределённое');
+    await page.locator('[name=wallet-amount]').fill('25');
+    const field = page.getByTestId('UnallocatedAccountField');
+    if (currency === 'RSD') await field.getByRole('button', { name: 'Без привязки к счёту' }).click();
+    await expect(field).toContainText('опционально');
+    await expect(field).toContainText('Выберите счёт');
+    await page.locator('[name=wallet-amount]').blur();
+    if (currency === 'EUR')
+      await page.screenshot({ path: 'output/conversion/optional-390.png', animations: 'disabled' });
+    await save(page);
+  }
+  const data = await exported(page);
+  expect(data.walletTransfers).toHaveLength(3);
+  for (const transfer of data.walletTransfers) expect(transfer.unallocatedAccountId).toBeUndefined();
+  expect(data.operations).toHaveLength(3);
+});
+
+test('one conversion covers the exact deficit, survives reload and can be edited or deleted without bank payments', async ({
+  page,
+}) => {
+  await importMockDataAsync(
+    page,
+    JSON.stringify({
+      ...backup,
+      operations: [
+        ...backup.operations,
+        {
+          id: 'spending',
+          accountId: 'rsd',
+          categoryId: 'out',
+          date: '2026-11-29T13:00:00Z',
+          amount: 1234,
+          walletAllocation: { shares: [{ walletId: 'alice', amount: 1234 }] },
+        },
+      ],
+      currencyRates: [{ id: 'eur-rsd', cur1: 'EUR', cur2: 'RSD', rate: 120 }],
+    }),
+  );
+  await page.goto('/wallets?wallet=alice', { waitUntil: 'networkidle' });
+  const wallet = page.getByTestId('WalletCard').filter({ hasText: 'Алексей' });
+  await expect(wallet).toContainText('-1 234 RSD');
+  await wallet.getByRole('link', { name: 'Конвертировать' }).click();
+  const debit = page.locator('[name=conversion-debit]');
+  const credit = page.locator('[name=conversion-credit]');
+  await expect(debit).toHaveValue('10.28');
+  await expect(credit).toHaveValue('1234');
+  await expect(page.getByTestId('UnallocatedAccountField')).toHaveCount(0);
+  await debit.fill('10');
+  await expect(credit).toHaveValue('1200');
+  await credit.fill('1234');
+  await expect(debit).toHaveValue('10.28');
+  await credit.blur();
+  await expect(page.getByTestId('WalletTransferForm')).toContainText('+10.28 EUR и -1 234 RSD');
+  await expect(page.getByTestId('CurrencyFlag')).toHaveCount(2);
+  await page.screenshot({ path: 'output/conversion/convert-390.png', animations: 'disabled' });
+  await save(page);
+  await page.reload({ waitUntil: 'networkidle' });
+  await expect(wallet.getByTestId('WalletBalance')).toHaveText('489.72 EUR');
+  const row = page.getByTestId('WalletHistoryEntry').filter({ hasText: 'Конвертация' });
+  await expect(row).toHaveCount(1);
+  await expect(row).toContainText('-10.28 EUR');
+  await expect(row).toContainText('+1 234 RSD');
+  await page.screenshot({ path: 'output/conversion/history-390.png', animations: 'disabled' });
+  await openOverview(page);
+  await expect((await expand(page)).locator('summary')).toContainText('810.28');
+  await expect((await expand(page, 'RSD')).locator('summary')).toContainText('118 766');
+  await page.goto('/wallets?wallet=alice');
+  await row.click();
+  await expect(credit).toHaveValue('1234');
+  await expect(page.getByRole('checkbox')).not.toBeChecked();
+  await debit.fill('10.30');
+  await expect(credit).toHaveValue('1234');
+  await save(page);
+  const data = await exported(page);
+  expect(data.walletTransfers).toHaveLength(2);
+  expect(data.walletTransfers.find((item: { conversion?: unknown }) => item.conversion)).toMatchObject({
+    amount: 10.3,
+    currency: 'EUR',
+    conversion: { walletId: 'alice', currency: 'RSD', amount: 1234 },
+  });
+  expect(data.operations).toHaveLength(4);
+  await page.goto('/wallets?wallet=alice');
+  await row.click();
+  await page.getByRole('button', { name: 'Удалить', exact: true }).click();
+  await expect(row).toHaveCount(0);
+  await expect(wallet).toContainText('-1 234 RSD');
+  await expect(wallet).toContainText('500 EUR');
+});
+
+test('switches modes on new and existing transfers, keeping the draft and replacing the original record', async ({
+  page,
+}) => {
+  await seed(page);
+  await page.goto('/wallets/transfer?wallet=alice');
+  const convert = page.getByTestId('WalletTransferType.Button.conversion');
+  const redistribute = page.getByTestId('WalletTransferType.Button.transfer');
+  await page.locator('[name=wallet-amount]').fill('15');
+  await convert.click();
+  await expect(page.getByText('Курс не задан.', { exact: false })).toBeVisible();
+  await page.locator('[name=conversion-debit]').fill('3');
+  await page.locator('[name=conversion-credit]').fill('350');
+  await redistribute.click();
+  await expect(page.locator('[name=wallet-amount]')).toHaveValue('15');
+  await convert.click();
+  await expect(page.locator('[name=conversion-credit]')).toHaveValue('350');
+  await page.goto('/wallets/transfer?wallet=alice&transfer=legacy', { waitUntil: 'networkidle' });
+  await pickAccount(page, 'Карта EUR');
+  await convert.click();
+  await page.locator('[name=conversion-debit]').fill('5');
+  await selectCurrency(page, 'USD', page.locator('[data-field=conversion-target]'));
+  await page.locator('[name=conversion-credit]').fill('6');
+  await save(page);
+  const wallet = page.getByTestId('WalletCard').filter({ hasText: 'Алексей' });
+  await expect(wallet).toContainText('395 EUR');
+  await expect(wallet).toContainText('6 USD');
+  const data = await exported(page);
+  expect(data.walletTransfers).toHaveLength(1);
+  expect(data.walletTransfers[0]).toMatchObject({ id: 'legacy', conversion: { currency: 'USD', amount: 6 } });
+  expect(data.walletTransfers[0].unallocatedAccountId).toBeUndefined();
+  expect(data.walletTransfers[0].toWalletId).toBeUndefined();
+  await page.goto('/wallets/transfer?wallet=alice&transfer=legacy');
+  await redistribute.click();
+  await pickWallet(page, false, 'Мария');
+  await save(page);
+  const final = await exported(page);
+  expect(final.walletTransfers).toHaveLength(1);
+  expect(final.walletTransfers[0]).toMatchObject({ id: 'legacy', fromWalletId: 'alice', toWalletId: 'bob', amount: 5 });
+  expect(final.walletTransfers[0].conversion).toBeUndefined();
 });

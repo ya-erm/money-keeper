@@ -157,8 +157,10 @@ export type VirtualWallet = {
 
 export type WalletAllocation = { shares: { walletId: string; amount: number }[] };
 
-/** No bank movement. An absent endpoint denotes the unallocated balance. */
+/** No bank movement. For ordinary transfers a missing endpoint denotes unallocated funds. */
 export type WalletTransfer = {
+  /** A conversion stores both amounts together and has no ordinary transfer endpoints. */
+  conversion?: { walletId: string; currency: string; amount: number };
   /** Attribution of a move into/out of unallocated funds; never a bank transaction. */
   unallocatedAccountId?: string;
   id: string;

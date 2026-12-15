@@ -1,5 +1,16 @@
 # Changelog
 
+## 2.43.0 - 2026-12-15
+
+### Added
+
+- Convert currencies within a wallet in one entry. Use saved rates to cover a negative balance or enter both amounts manually. Account balances, income and expenses stay unchanged.
+- Switch between transfers and conversions when creating or editing a wallet entry.
+
+### Changed
+
+- Assigning a bank account is optional when transferring to or from unallocated funds.
+
 ## 2.42.0 - 2026-12-15
 
 ### Added

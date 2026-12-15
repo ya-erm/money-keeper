@@ -11,6 +11,7 @@
   import AccountList from '../../accounts/list/AccountList.svelte';
   import AccountListItem from '../../accounts/list/AccountListItem.svelte';
 
+  export let optional = false;
   export let historicalAccount: Account | null = null;
   export let name = 'accountId';
   export let testId: string = 'AccountSelect';
@@ -39,8 +40,8 @@
 </script>
 
 <label for={`account-list-item ${accountId}`} class="flex-col gap-0.5" data-testId={testId}>
-  <InputLabel text={label} />
-  <input {name} value={accountId} class="hidden" readonly required />
+  <InputLabel text={label} {optional} translate={$translate} />
+  <input {name} value={accountId} class="hidden" readonly required={!optional} />
 
   {#if account}
     <AccountListItem

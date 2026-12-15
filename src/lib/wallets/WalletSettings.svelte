@@ -21,7 +21,7 @@
   import { showErrorToast } from '@ya-erm/svelte-ui/toasts';
   import { walletOverviewStore } from './overview.js';
   import WalletOverviewCard from './WalletOverviewCard.svelte';
-  import { orderedItems, walletBalance, walletEntries } from '#lib/wallets/calculations.js';
+  import { orderedItems, walletCurrencies, walletBalance, walletEntries } from '#lib/wallets/calculations.js';
 
   let busy = false;
   $: participant = $selectedParticipantStore;
@@ -42,12 +42,7 @@
       walletEntries(wallet, $operationsStore, allCategories, allAccounts, $walletTransfersStore),
     ]),
   );
-  $: currencySet = Array.from(
-    new Set([
-      ...allAccounts.map((account) => account.currency),
-      ...$walletTransfersStore.map((transfer) => transfer.currency),
-    ]),
-  ).sort();
+  $: currencySet = walletCurrencies(allAccounts, $walletTransfersStore).sort();
   $: currencies = currencySet.length ? currencySet : ['RSD'];
 
   function balance(id: string, currency: string, source = entriesByWallet) {

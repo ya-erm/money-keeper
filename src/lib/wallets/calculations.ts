@@ -52,6 +52,19 @@ export function splitEqually(amount: number, count: number, currency: string): n
   );
 }
 
+export function transferCurrencies(transfer: WalletTransfer): string[] {
+  return transfer.conversion ? [transfer.currency, transfer.conversion.currency] : [transfer.currency];
+}
+
+export function walletCurrencies(accounts: Account[], transfers: WalletTransfer[]): string[] {
+  return [
+    ...new Set([
+      ...accounts.map((account) => account.currency),
+      ...transfers.filter((t) => !t.deleted).flatMap(transferCurrencies),
+    ]),
+  ];
+}
+
 export function validateWalletTransfer(
   transfer: WalletTransfer,
   wallets: VirtualWallet[],
@@ -61,10 +74,25 @@ export function validateWalletTransfer(
     !isCurrencyCode(transfer.currency) ||
     !isValidMoney(transfer.amount, transfer.currency) ||
     transfer.amount <= 0 ||
-    !Number.isFinite(Date.parse(transfer.date)) ||
-    (transfer.fromWalletId || '') === (transfer.toWalletId || '')
+    !Number.isFinite(Date.parse(transfer.date))
   )
     return false;
+  const target = transfer.conversion;
+  if (target) {
+    return (
+      !transfer.fromWalletId &&
+      !transfer.toWalletId &&
+      !transfer.unallocatedAccountId &&
+      !transfer.contributorParticipantId &&
+      !!target.walletId &&
+      wallets.some((wallet) => wallet.id === target.walletId && !wallet.deleted) &&
+      isCurrencyCode(target.currency) &&
+      target.currency.toUpperCase() !== transfer.currency.toUpperCase() &&
+      isValidMoney(target.amount, target.currency) &&
+      target.amount > 0
+    );
+  }
+  if ((transfer.fromWalletId || '') === (transfer.toWalletId || '')) return false;
   if (
     transfer.unallocatedAccountId &&
     (!!transfer.fromWalletId === !!transfer.toWalletId ||
@@ -116,6 +144,17 @@ export function walletEntries(
   for (const transfer of transfers) {
     if (transfer.deleted || !Number.isFinite(Date.parse(transfer.date)) || Date.parse(transfer.date) > now.getTime())
       continue;
+    if (transfer.conversion) {
+      if (transfer.conversion.walletId === wallet.id && validateWalletTransfer(transfer, [wallet]))
+        entries.push({
+          id: transfer.id,
+          date: transfer.date,
+          currency: transfer.currency,
+          amount: -transfer.amount,
+          transfer,
+        });
+      continue;
+    }
     if (transfer.toWalletId === wallet.id || transfer.fromWalletId === wallet.id)
       entries.push({
         id: transfer.id,
@@ -167,9 +206,11 @@ export function convertAllocation(
 
 export function walletBalance(entries: WalletEntry[], currency: string): number {
   return fromMinor(
-    entries
-      .filter((entry) => entry.currency === currency)
-      .reduce((sum, entry) => sum + toMinor(entry.amount, currency), 0),
+    entries.reduce((sum, entry) => {
+      if (entry.currency === currency) return sum + toMinor(entry.amount, currency);
+      const credit = entry.transfer?.conversion;
+      return credit?.currency === currency ? sum + toMinor(credit.amount, currency) : sum;
+    }, 0),
     currency,
   );
 }
@@ -185,6 +226,7 @@ export function walletContributions(
   for (const transfer of transfers) {
     if (
       transfer.deleted ||
+      transfer.conversion ||
       transfer.currency !== currency ||
       !transfer.contributorParticipantId ||
       !Number.isFinite(Date.parse(transfer.date)) ||

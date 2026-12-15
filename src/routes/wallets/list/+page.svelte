@@ -20,7 +20,7 @@
   import { participantsService, participantHistoryStore, selectedParticipantStore } from '#lib/data/participants.js';
   import { walletsStore, walletTransfersStore } from '#lib/data/wallets.js';
   import type { VirtualWallet, Participant } from '#lib/data/interfaces.js';
-  import { orderedItems, walletEntries, walletBalance } from '#lib/wallets/calculations.js';
+  import { orderedItems, walletEntries, walletBalance, walletCurrencies } from '#lib/wallets/calculations.js';
   import WalletListItem from '#lib/wallets/WalletListItem.svelte';
   import WalletListButtons from '#lib/wallets/WalletListButtons.svelte';
   import { translate } from '#lib/translate/index.js';
@@ -68,12 +68,7 @@
     SYSTEM_CATEGORY_DEBT_IN,
     SYSTEM_CATEGORY_DEBT_OUT,
   ];
-  $: currencies = [
-    ...new Set([
-      ...allAccounts.map((account) => account.currency),
-      ...$walletTransfersStore.map((transfer) => transfer.currency),
-    ]),
-  ];
+  $: currencies = walletCurrencies(allAccounts, $walletTransfersStore);
   $: balances = new Map(
     $walletsStore.map((wallet) => {
       const entries = walletEntries(wallet, $operationsStore, allCategories, allAccounts, $walletTransfersStore);

@@ -4,6 +4,7 @@
   import { accountsStore, currencyRatesStore, memberSettingsStore, operationsStore } from '#lib/data/index.js';
   import { debtRecordsStore } from '#lib/data/debts.js';
   import { participantsStore } from '#lib/data/participants.js';
+  import { transferCurrencies } from '#lib/wallets/calculations.js';
   import { walletsStore, walletTransfersStore } from '#lib/data/wallets.js';
   import { activeLocale, translate } from '#lib/translate/index.js';
   import SearchInput from '#lib/ui/SearchInput.svelte';
@@ -74,7 +75,7 @@
       ...(item.debt?.shares.map((share) => share.currency ?? '') ?? []),
     ]),
     ...$debtRecordsStore.map((item) => item.currency),
-    ...$walletTransfersStore.map((item) => item.currency),
+    ...$walletTransfersStore.flatMap(transferCurrencies),
     ...$walletsStore.map((item) => item.goal?.currency ?? ''),
   ];
   $: locale = $activeLocale ?? 'en-US';

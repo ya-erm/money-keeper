@@ -141,6 +141,13 @@ test('two devices synchronize wallet payments, savings and personal preferences 
         date: '2026-11-21T10:00:00Z',
         unallocatedAccountId: 'card',
       });
+      await data.walletTransfersService.save({
+        id: 'conversion',
+        currency: 'EUR',
+        amount: 10,
+        conversion: { walletId: 'b', currency: 'RSD', amount: 1200 },
+        date: '2026-11-21T11:00:00Z',
+      });
       await data.journalService.uploadQueue();
     });
     await target.evaluate(async () => {
@@ -170,7 +177,13 @@ test('two devices synchronize wallet payments, savings and personal preferences 
     const unallocatedRsd = target.locator('[data-testid=UnallocatedCurrency][data-currency=RSD]');
     await unallocatedRsd.locator('summary').click();
     await expect(unallocatedRsd.locator('[data-account-id=card]')).toContainText('100');
-    await expect(unallocatedRsd.getByTestId('UnallocatedUnattributed')).toHaveCount(0);
+    await expect(unallocatedRsd.getByTestId('UnallocatedUnattributed')).toContainText('-1 200');
+    await target.goto('/wallets?wallet=b');
+    const conversion = target.getByTestId('WalletHistoryEntry').filter({ hasText: 'Конвертация' });
+    await expect(conversion).toHaveCount(1);
+    await expect(conversion).toContainText('-10 EUR');
+    await expect(conversion).toContainText('+1 200 RSD');
+    expect(rows.filter((row) => JSON.parse(row.data).walletTransfer?.id === 'conversion')).toHaveLength(1);
     await target.goto('/settings/participants');
     await target.getByTestId('ParticipantPicker').selectOption('alex');
     await expect(target.getByTestId('ParticipantPicker')).toBeEnabled();
