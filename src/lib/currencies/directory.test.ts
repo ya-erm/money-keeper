@@ -18,6 +18,15 @@ describe('currency directory', () => {
     }
   });
 
+  it('keeps regional currencies and excludes ISO codes for metals, funds and accounting units', () => {
+    const directory = currencyDirectory('ru-RU', [{ code: 'XAU', name: 'Gold', symbol: 'Au' }], ['xdr', 'UYI', 'UGX']);
+    const codes = directory.map(({ code }) => code);
+    expect(codes).toEqual(expect.arrayContaining(['UGX', 'XAF', 'XCD', 'XCG', 'XOF', 'XPF']));
+    for (const code of ['XAU', 'XAG', 'XPT', 'XPD', 'XBC', 'XBD', 'XDR', 'xdr', 'UYI', 'UYW', 'CLF', 'BOV', 'VED']) {
+      expect(codes).not.toContain(code);
+    }
+  });
+
   it('keeps existing codes intact and includes custom and crypto codes', () => {
     const directory = currencyDirectory('en', [{ code: '1COIN', name: 'Test Coin', symbol: '✦' }], ['btc', 'local']);
     expect(directory).toContainEqual(expect.objectContaining({ code: 'btc', symbol: '₿', crypto: true }));

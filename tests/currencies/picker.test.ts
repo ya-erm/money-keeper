@@ -192,3 +192,31 @@ test('shows exchange icons for empty exchange rate fields', async ({ context, pa
   await expect(first.getByTestId('CurrencyFlag').locator('svg')).toBeVisible();
   await expect(second.locator('.currency-icon.placeholder')).toBeVisible();
 });
+
+test('search results include regional currencies without metals or accounting units', async ({
+  context,
+  page,
+}, testInfo) => {
+  await context.addCookies([{ name: 'locale', value: 'ru-RU', url: testInfo.project.use.baseURL }]);
+  await page.addInitScript(() => localStorage.setItem('mk_recent_currencies', JSON.stringify(['XAU', 'UYI', 'XOF'])));
+  await openPathAsync(page, '/accounts?action=create');
+  await page.getByTestId('AccountForm').getByTestId('CurrencyField').click();
+  const picker = page.getByTestId('CurrencyPicker');
+  const recent = picker.getByTestId('RecentCurrencies');
+  await expect(recent.locator('[data-code=XOF]')).toBeVisible();
+  await expect(recent.getByTestId('CurrencyOption')).toHaveCount(1);
+  const search = picker.locator('[name=currency-search]');
+  await search.fill('X');
+  const results = picker.getByTestId('CurrencyOption');
+  const codes = await results.evaluateAll((elements) => elements.map((element) => element.getAttribute('data-code')));
+  expect(codes).toEqual(expect.arrayContaining(['UGX', 'XAF', 'XCD', 'XCG', 'XOF', 'XPF']));
+  for (const code of ['XAU', 'XDR', 'UYI']) expect(codes).not.toContain(code);
+  await page.screenshot({ path: testInfo.outputPath('currency-search-x-ru-390px.png'), animations: 'disabled' });
+
+  await search.fill('XAU');
+  await expect(results).toHaveCount(0);
+  await picker.getByRole('button', { name: 'Добавить валюту' }).click();
+  await picker.locator('[name=currency-name]').fill('Золото');
+  await expect(picker.getByRole('status')).toHaveText('Этот код ISO не относится к обычной валюте');
+  await expect(picker.getByRole('button', { name: 'Добавить', exact: true })).toBeDisabled();
+});

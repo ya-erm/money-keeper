@@ -1,5 +1,5 @@
 import { currencySymbols } from '#lib/data/currencySymbols.js';
-import { currentIsoCurrencyCodes, isWithdrawnCurrency } from './iso4217.js';
+import { currentIsoCurrencyCodes, isSpecializedCurrencyCode, isWithdrawnCurrency } from './iso4217.js';
 
 export type CustomCurrency = { code: string; name: string; symbol: string; crypto?: boolean };
 export type CurrencyAppearance = { flag: string; crypto: boolean };
@@ -48,7 +48,7 @@ export function currencyDirectory(locale: string, custom: CustomCurrency[], know
   const customByCode = new Map(custom.map((entry) => [entry.code, entry]));
   const codes = new Set(
     [...builtInCurrencyCodes, ...customByCode.keys(), ...knownCodes].filter(
-      (code) => code.trim() && !isWithdrawnCurrency(code),
+      (code) => code.trim() && !isWithdrawnCurrency(code) && !isSpecializedCurrencyCode(code),
     ),
   );
 

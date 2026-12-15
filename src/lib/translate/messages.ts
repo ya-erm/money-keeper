@@ -40,6 +40,7 @@ export type Messages =
   | 'currencies.symbol'
   | 'currencies.duplicate'
   | 'currencies.withdrawn'
+  | 'currencies.specialized'
   | 'common.create'
   | 'common.edit'
   | 'common.save'

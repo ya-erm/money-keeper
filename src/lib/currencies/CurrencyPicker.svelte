@@ -21,7 +21,7 @@
     type CurrencyEntry,
     type CustomCurrency,
   } from './directory.js';
-  import { isWithdrawnCurrency } from './iso4217.js';
+  import { isSpecializedCurrencyCode, isWithdrawnCurrency } from './iso4217.js';
   import { customCurrencies, recentCurrencies, rememberCurrency } from './preferences.js';
 
   export let currency = '';
@@ -98,7 +98,8 @@
   $: codeToAdd = draftCode.trim().toUpperCase();
   $: duplicate = directory.some((entry) => entry.code.toUpperCase() === codeToAdd);
   $: withdrawn = isWithdrawnCurrency(codeToAdd);
-  $: canAdd = isCurrencyCode(codeToAdd) && !duplicate && !withdrawn && !!draftName.trim();
+  $: specialized = isSpecializedCurrencyCode(codeToAdd);
+  $: canAdd = isCurrencyCode(codeToAdd) && !duplicate && !withdrawn && !specialized && !!draftName.trim();
 
   async function select(code: string, custom?: CustomCurrency) {
     if (busy) return;
@@ -228,7 +229,8 @@
           <input name="currency-symbol" bind:value={draftSymbol} maxlength={12} />
         </label>
         {#if duplicate}<p role="status">{$translate('currencies.duplicate')}</p>
-        {:else if withdrawn}<p role="status">{$translate('currencies.withdrawn')}</p>{/if}
+        {:else if withdrawn}<p role="status">{$translate('currencies.withdrawn')}</p>
+        {:else if specialized}<p role="status">{$translate('currencies.specialized')}</p>{/if}
       </div>
     {:else}
       <div class="tabs" role="tablist" aria-label={$translate('currencies.kind')}>

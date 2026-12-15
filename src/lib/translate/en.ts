@@ -74,6 +74,7 @@ export const enDict: Dictionary = {
   'currencies.symbol': 'Symbol (optional)',
   'currencies.duplicate': 'This code already exists',
   'currencies.withdrawn': 'This currency has been withdrawn',
+  'currencies.specialized': 'This ISO code does not represent a regular currency',
   'common.create': 'Create',
   'common.edit': 'Edit',
   'common.save': 'Save',
