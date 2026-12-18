@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.43.2 - 2026-12-18
+
+### Changed
+
+- The exchange rate list now shows currency icons in group headings and next to both currency codes on each card.
+
 ## 2.43.1 - 2026-12-15
 
 ### Changed
