@@ -65,6 +65,10 @@ test('automatic groupings preserve converted totals and remember the choice', as
   const total = page.locator('tfoot');
   await expect(total).toContainText(/1\s?000/);
   const original = (await total.textContent()) ?? '';
+  const row = await chooser.boundingBox();
+  const footer = await total.boundingBox();
+  if (!row || !footer) throw new Error('Missing grouping control or total');
+  expect(row.y).toBeGreaterThanOrEqual(footer.y + footer.height);
   await choose('По валюте');
   const usd = page.locator('tbody[data-group-id="auto:currency:USD"]');
   await expect(usd.locator('.account-name')).toHaveText(['Резерв', 'Наличные', 'Архив']);
@@ -81,7 +85,10 @@ test('automatic groupings preserve converted totals and remember the choice', as
   await page.mouse.move(0, 0);
   await page.screenshot({ path: info.outputPath('grouping-type-390.png'), animations: 'disabled' });
   await chooser.click();
-  await expect(picker.getByRole('button', { name: 'По типу счёта' })).toHaveAttribute('aria-pressed', 'true');
+  await expect(picker.getByRole('button', { name: 'По типу счёта', exact: true })).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  );
   await page.mouse.move(0, 0);
   await page.screenshot({ path: info.outputPath('grouping-picker-390.png'), animations: 'disabled' });
   await picker.getByRole('button', { name: 'Без группировки' }).click();
@@ -171,4 +178,83 @@ test('create a grouping from analytics and apply it immediately', async ({ page 
   await expect(chooser).toHaveText('По назначению');
   await expect(page.locator('tbody .account-name')).toHaveCount(5);
   await expect(page.locator('tbody th').getByText('Запас')).toBeVisible();
+});
+
+test('automatic group colors persist separately for each participant and can be reset', async ({ page }, info) => {
+  const picker = page.getByTestId('GroupingPicker');
+  const editor = page.getByTestId('GroupingColorEditor');
+  const openColors = async (name: string) => {
+    await page.getByTestId('SelectGrouping').click();
+    await picker.getByRole('button', { name: 'Цвета групп · ' + name, exact: true }).click();
+    await expect(editor).toBeVisible();
+  };
+  const save = async (name = 'Готово') => {
+    await editor.getByRole('button', { name, exact: true }).click();
+    await expect(picker).toBeHidden();
+    await expect.poll(() => page.evaluate(() => JSON.stringify(history.state))).not.toContain('subScreens');
+  };
+  const usd = editor.getByLabel('Цвет USD', { exact: true });
+  const badge = page.locator('tbody[data-group-id="auto:currency:USD"] th .color-badge');
+  const selectParticipant = async (id: string) => {
+    await openPathAsync(page, '/settings/participants');
+    const select = page.getByTestId('ParticipantPicker');
+    await select.selectOption(id);
+    await expect(select).toBeEnabled();
+    await openPathAsync(page, '/analytics/accounts');
+  };
+  await openColors('По валюте');
+  const original = await usd.inputValue();
+  await usd.fill('#254678');
+  await page.mouse.move(0, 0);
+  await page.screenshot({ path: info.outputPath('grouping-colors-390.png'), animations: 'disabled' });
+  await save();
+  await expect(badge).toHaveCSS('background-color', 'rgb(37, 70, 120)');
+  await expect(page.locator('.chart > div').filter({ hasText: 'USD' })).toHaveCSS(
+    'background-color',
+    'rgb(37, 70, 120)',
+  );
+  await page.reload();
+  await expect(badge).toHaveCSS('background-color', 'rgb(37, 70, 120)');
+  await page.screenshot({ path: info.outputPath('grouping-result-390.png'), animations: 'disabled' });
+  await openColors('По типу счёта');
+  await editor.getByLabel('Цвет Наличные', { exact: true }).fill('#008855');
+  await save('Сохранить');
+  await expect(page.locator('tbody[data-group-id="auto:type:cash"] th .color-badge')).toHaveCSS(
+    'background-color',
+    'rgb(0, 136, 85)',
+  );
+  await openColors('По валюте');
+  await expect(usd).toHaveValue('#254678');
+  await usd.fill('#ff0000');
+  await editor.getByRole('button', { name: 'Назад' }).click();
+  await expect(editor).toBeHidden();
+  await picker.getByRole('button', { name: 'По валюте', exact: true }).click();
+  await expect(badge).toHaveCSS('background-color', 'rgb(37, 70, 120)');
+  await expect.poll(() => page.evaluate(() => JSON.stringify(history.state))).not.toContain('subScreens');
+
+  await importMockDataAsync(
+    page,
+    JSON.stringify({
+      participants: [
+        { id: 'one', name: 'Аня' },
+        { id: 'two', name: 'Иван' },
+      ],
+    }),
+  );
+  await selectParticipant('one');
+  await openColors('По валюте');
+  await expect(usd).toHaveValue(original);
+  await usd.fill('#996611');
+  await save();
+  await selectParticipant('two');
+  await expect(badge).not.toHaveCSS('background-color', 'rgb(153, 102, 17)');
+  await selectParticipant('one');
+  await expect(badge).toHaveCSS('background-color', 'rgb(153, 102, 17)');
+  await openColors('По валюте');
+  await editor.getByRole('button', { name: 'Сбросить · USD' }).click();
+  await expect(usd).toHaveValue(original);
+  await save();
+  await page.reload();
+  await openColors('По валюте');
+  await expect(usd).toHaveValue(original);
 });

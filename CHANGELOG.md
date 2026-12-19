@@ -4,7 +4,7 @@
 
 ### Added
 
-- Group accounts in analytics automatically by currency or account type. Accounts without a type remain visible in their own group.
+- Group accounts in analytics automatically by currency or account type. Accounts without a type remain visible in their own group. Choose a personal color for each currency and account type.
 - In the manual editor, search accounts and assign each one to a single group. Filter unassigned accounts to see which ones still need a group. Each account shows its balance in its own currency.
 
 ## 2.44.0 - 2026-12-19

@@ -241,6 +241,7 @@ export const ruDict: Dictionary = {
   'analytics.income_expenses.total_diff': 'Результат период',
   'analytics.groupings.by_currency': 'По валюте',
   'analytics.groupings.by_type': 'По типу счёта',
+  'analytics.groupings.colors': 'Цвета групп',
   'analytics.groupings.no_type': 'Без типа',
   'analytics.groupings.manual': 'Мои группировки',
   'analytics.groupings.empty': 'Нажмите «+», чтобы создать свою группировку.',

@@ -55,7 +55,7 @@
 
   $: totalBalance = Object.values(accountSummaries).reduce((sum, item) => sum + item.ratedBalance, 0);
 
-  $: grouping = resolveGrouping(settings?.groupingId, groupings, accounts, $translate);
+  $: grouping = resolveGrouping(settings?.groupingId, groupings, accounts, $translate, settings?.automaticGroupColors);
   $: assigned = accountGroups(grouping?.groups);
   let editing: Grouping | null = null;
   let canSave = false;
@@ -101,14 +101,6 @@
   $: sortedGroupSummaries = Object.values(groupSummaries).sort((a, b) => b.percentages - a.percentages);
 </script>
 
-<div class="grouping-control">
-  <span>{$translate('analytics.accounts.grouping')}</span>
-  <Button appearance="link" underlined={false} testId="SelectGrouping" onClick={() => (groupingSelecting = true)}>
-    <span class="text-ellipsis">{grouping?.name ?? $translate('analytics.accounts.grouping.not_selected')}</span>
-    <Icon name="mdi:chevron-down" size={1.2} />
-  </Button>
-</div>
-
 {#if grouping}
   <div class="flex chart">
     {#each sortedGroupSummaries as { group, groupId, percentages } (groupId)}
@@ -141,7 +133,15 @@
 
 <AccountsTableTable grouped={!!grouping} groups={sortedGroupSummaries} {totalBalance} />
 
-<div class="p-1 flex-col gap-1">
+<div class="options flex-col">
+  <div class="grouping-control">
+    <span>{$translate('analytics.accounts.grouping')}</span>
+    <Button appearance="link" underlined={false} testId="SelectGrouping" onClick={() => (groupingSelecting = true)}>
+      <span class="text-ellipsis">{grouping?.name ?? $translate('analytics.accounts.grouping.not_selected')}</span>
+      <Icon name="mdi:chevron-down" size={1.2} />
+    </Button>
+  </div>
+
   <Checkbox
     checked={$hideZeroBalanceAccounts}
     onChange={(value) => hideZeroBalanceAccounts.set(value)}
@@ -183,13 +183,16 @@
 </SubScreen>
 
 <style>
+  .options {
+    padding: 0 1rem 1rem;
+    gap: 0.5rem;
+  }
   .grouping-control {
     display: flex;
     align-items: center;
     justify-content: space-between;
     gap: 0.75rem;
-    padding: 0 1rem;
-    min-height: 3rem;
+    min-height: 44px;
   }
   .grouping-control :global(button) {
     min-height: 44px;

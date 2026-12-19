@@ -48,3 +48,18 @@ describe('account grouping', () => {
     expect(groups[1].accountIds).toEqual(['1', '3']);
   });
 });
+
+it('matches personalized colors by mode and key across account order and language changes', () => {
+  const palette = {
+    'auto:currency:MyCode': '#123abc',
+    'auto:type:cash': '#00ff55',
+    'auto:type:': '#dd8844',
+    'auto:currency:USD': 'invalid',
+  };
+  const byCurrency = resolveGrouping('auto:currency', [], [...accounts].reverse(), t, palette);
+  expect(byCurrency?.groups?.find((g) => g.name === 'MyCode')?.color).toBe('#123abc');
+  expect(byCurrency?.groups?.find((g) => g.name === 'USD')?.color).toMatch(/^#[a-f0-9]{6}$/);
+  const byType = resolveGrouping('auto:type', [], accounts, () => 'Перевод', palette);
+  expect(byType?.groups?.find((g) => g.id === 'auto:type:cash')?.color).toBe('#00ff55');
+  expect(byType?.groups?.find((g) => g.id === 'auto:type:')?.color).toBe('#dd8844');
+});

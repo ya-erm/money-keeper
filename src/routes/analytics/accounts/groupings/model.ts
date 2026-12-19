@@ -8,8 +8,14 @@ export const automaticModes = [
   { id: 'auto:type', label: 'analytics.groupings.by_type', icon: 'mdi:shape-outline' },
 ] as const;
 
+export type AutomaticModeId = (typeof automaticModes)[number]['id'];
+
 const colors = ['#89bdf0', '#f4bd87', '#85ceaf', '#c5a2e8', '#f09da8', '#84cfd6', '#e6ce70', '#b5ce8b', '#e2aed0'];
 export const groupColor = (index: number) => colors[index % colors.length];
+
+export function validGroupColor(color?: string) {
+  return color && /^#[0-9a-f]{6}$/i.test(color) ? color : undefined;
+}
 
 export function newGrouping(): Grouping {
   return { id: uuid(), name: '', groups: [{ id: uuid(), name: '', color: groupColor(0), accountIds: [] }] };
@@ -51,6 +57,7 @@ export function resolveGrouping(
   manual: Grouping[],
   accounts: Account[],
   t: MessageFormatter,
+  overrides: Record<string, string> = {},
 ): Grouping | null {
   const mode = automaticModes.find((option) => option.id === id);
   if (!mode) return manual.find((grouping) => grouping.id === id) ?? null;
@@ -67,10 +74,11 @@ export function resolveGrouping(
         : key && type
           ? t(`accounts.type.${type}`)
           : t('analytics.groupings.no_type');
+      const groupId = `${mode.id}:${key}`;
       group = {
-        id: `${mode.id}:${key}`,
+        id: groupId,
         name,
-        color: key ? groupColor(groups.size) : '#c4c6cc',
+        color: validGroupColor(overrides[groupId]) ?? (key ? groupColor(groups.size) : '#c4c6cc'),
         accountIds: [],
       };
       groups.set(key, group);

@@ -240,6 +240,7 @@ export const enDict: Dictionary = {
   'analytics.income_expenses.total_diff': 'Result for period',
   'analytics.groupings.by_currency': 'By currency',
   'analytics.groupings.by_type': 'By account type',
+  'analytics.groupings.colors': 'Group colors',
   'analytics.groupings.no_type': 'No type',
   'analytics.groupings.manual': 'My groupings',
   'analytics.groupings.empty': 'Tap + to create a custom grouping.',

@@ -205,6 +205,7 @@ export type Messages =
   | 'analytics.income_expenses.total_diff'
   | 'analytics.groupings.by_currency'
   | 'analytics.groupings.by_type'
+  | 'analytics.groupings.colors'
   | 'analytics.groupings.no_type'
   | 'analytics.groupings.manual'
   | 'analytics.groupings.empty'
