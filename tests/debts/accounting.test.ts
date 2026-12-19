@@ -274,8 +274,103 @@ test('editing an expense and linking an existing repayment updates debt and pers
   await page.goto('/analytics/categories');
   await expect(page.locator('li[data-id=food] .amount')).toContainText('30');
   await expect(page.locator('li[data-id=income] .amount')).toContainText('1\u00a0000');
+  await page.locator('li[data-id=income] button').click();
+  await expect(page.getByTestId('TransactionListItem')).toHaveCount(2);
+  const repayment = page.getByTestId('TransactionListItem').filter({ hasText: 'Перевод от Анны' });
+  await expect(repayment.locator('.amount')).toHaveText('0 EUR');
+  await expect(repayment.locator('.other-money-value')).toHaveText('Весь платёж: 20 EUR');
   await page.goto('/accounts');
   await expect(page.getByTestId('AccountBalanceToggle')).toContainText('930');
+});
+
+test('category details keep a full repayment added in the operation editor at zero and show the personal share', async ({
+  page,
+}, testInfo) => {
+  await page.goto('/analytics/categories');
+  const income = page.locator('li[data-id=income]');
+  const rows = page.getByTestId('TransactionListItem');
+  const repayment = rows.filter({ hasText: 'Перевод от Анны' });
+  await income.getByRole('button').click();
+  await repayment.click();
+  await page
+    .getByTestId('AdditionalParameters')
+    .getByRole('button', { name: /Дополнительные параметры/ })
+    .click();
+  await page.getByTestId('AddDebtParticipant').click();
+  await page.locator('[name=contact-search]').fill('Анна');
+  await page.getByTestId('PickContact').click();
+  await page.locator('[name=debt-share-anna]').fill('20');
+  await page.getByTestId('SaveTransactionButton').click();
+  await expect(page.getByTestId('TransactionForm')).not.toBeVisible();
+  await expect(income.locator('.amount')).toHaveText('1 000 USD');
+  await expect(rows).toHaveCount(2);
+  await expect(repayment.locator('.amount')).toHaveText('0 EUR');
+  await expect(repayment.locator('.other-money-value')).toHaveText('Весь платёж: 20 EUR');
+  await expect(page.locator('#category-comments li').filter({ hasText: 'Перевод от Анны' })).toContainText('0 USD 0%');
+  await page.screenshot({ path: testInfo.outputPath('category-repayment-390.png'), animations: 'disabled' });
+
+  await page.locator('li[data-id=food] button').click();
+  const dinner = rows.filter({ hasText: 'Ужин с друзьями' });
+  await expect(dinner.locator('.amount')).toHaveText('-35 EUR');
+  await expect(dinner.locator('.other-money-value')).toHaveText(['35 USD', 'Весь платёж: 90 EUR']);
+  await page.screenshot({ path: testInfo.outputPath('category-personal-amount-390.png'), animations: 'disabled' });
+  await dinner.click();
+  await expect(page.locator('[name=amount]')).toHaveValue('90');
+  await page.goto('/transactions');
+  await expect(dinner.locator('.amount')).toHaveText('-90 EUR');
+  await expect(repayment.locator('.amount')).toHaveText('+20 EUR');
+});
+
+test('category details keep zero expenses in matching wallets and apply wallet proportions to partial income', async ({
+  page,
+}, testInfo) => {
+  const data = JSON.parse(backup);
+  data.walletsEnabled = true;
+  data.virtualWallets = [{ id: 'travel', name: 'Поездки' }];
+  data.currencyRates[0].rate = 0.8;
+  data.operations = [
+    {
+      ...data.operations[1],
+      debt: { kind: 'payment', shares: [{ contactId: 'anna', amount: 90 }] },
+      walletAllocation: { shares: [{ walletId: 'travel', amount: 90 }] },
+    },
+    {
+      ...data.operations[2],
+      debt: { kind: 'repayment', shares: [{ contactId: 'anna', amount: 8 }] },
+      walletAllocation: { shares: [{ walletId: 'travel', amount: 10 }] },
+    },
+  ];
+  await importMockDataAsync(page, JSON.stringify(data));
+  await page.goto('/analytics');
+  await expect(page.locator('.category-legend')).toContainText('Рестораны 0 USD 0%');
+  await page.goto('/analytics/categories');
+  const income = page.locator('li[data-id=income]');
+  const food = page.locator('li[data-id=food]');
+  await expect(food.locator('.amount')).toHaveText('0 USD');
+  await expect(food.locator('.percentage')).toHaveText('0%');
+  await food.getByRole('button').click();
+  const expense = page.getByTestId('TransactionListItem').filter({ hasText: 'Ужин с друзьями' });
+  await expect(expense.locator('.amount')).toHaveText('0 EUR');
+  await expect(expense.locator('.other-money-value')).toHaveText('Весь платёж: 90 EUR');
+  await page.screenshot({ path: testInfo.outputPath('category-zero-390.png'), animations: 'disabled' });
+  await income.getByRole('button').click();
+  const row = page.getByTestId('TransactionListItem').filter({ hasText: 'Перевод от Анны' });
+  await expect(row.locator('.amount')).toHaveText('+12 EUR');
+  await expect(row.locator('.other-money-value')).toHaveText(['15 USD', 'Весь платёж: 20 EUR']);
+  await page.getByRole('button', { name: 'Фильтр по кошелькам' }).click();
+  await page.getByRole('button', { name: 'Снять выбор' }).click();
+  await page.getByRole('checkbox', { name: 'Поездки' }).check();
+  await page.getByRole('button', { name: 'Применить' }).click();
+  await expect(food.locator('.amount')).toHaveText('0 USD');
+  await expect(income.locator('.amount')).toHaveText('7.50 USD');
+  await expect(row.locator('.amount')).toHaveText('+6 EUR');
+  await expect(row.locator('.other-money-value')).toHaveText(['7.50 USD', 'Весь платёж: 20 EUR']);
+  await page.screenshot({ path: testInfo.outputPath('category-filtered-income-390.png'), animations: 'disabled' });
+  await page.getByRole('button', { name: 'Фильтр по кошелькам' }).click();
+  await page.getByRole('checkbox', { name: 'Поездки' }).uncheck();
+  await page.getByRole('button', { name: 'Применить' }).click();
+  await expect(food).toHaveCount(0);
+  await expect(income).toHaveCount(0);
 });
 
 test('expense picker is bounded and can find or create a person in place', async ({ page }, testInfo) => {
@@ -1144,6 +1239,12 @@ test('payments created from Debts can choose a regular category and change it in
   ).toBe('system-debt-out');
   await page.goto('/analytics/categories');
   await expect(page.locator('li[data-id=food] .amount')).toContainText('35');
+  const settlements = page.getByRole('button', { name: /Расчёты по долгам/ });
+  await expect(settlements).toContainText('0 USD');
+  await settlements.click();
+  const loan = page.getByTestId('TransactionListItem').filter({ hasText: 'Одолжил Анне' });
+  await expect(loan.locator('.amount')).toHaveText('0 EUR');
+  await expect(loan.locator('.other-money-value')).toHaveText('Весь платёж: 25 EUR');
 });
 
 test('the main add entry form supports repayments in both directions and preserves their signs', async ({
