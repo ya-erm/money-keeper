@@ -2,6 +2,7 @@ import { derived } from 'svelte/store';
 
 import { filterNotEmpty } from '#lib/utils/filterNotEmpty.js';
 
+import { normalizeAccountProduct } from './accountProduct';
 import { accountTagsStore } from './accountTags';
 import type { Account, AccountViewModel, Tag } from './interfaces';
 import { memberSettingsStore } from './members';
@@ -40,6 +41,7 @@ export class AccountsService extends BaseService<Account> {
 
     return items.map((item) => ({
       ...item,
+      product: normalizeAccountProduct(item.product),
       tags: filterNotEmpty(item.tagIds?.map((tagId) => tags.find(({ id }) => id === tagId))),
     }));
   }

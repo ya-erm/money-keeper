@@ -7,6 +7,7 @@
   export let name: string;
   export let label: string;
   export let value = '';
+  export let compact = false;
   export let clearable = false;
   export let disabled = false;
   export let placeholderIcon: string | undefined = undefined;
@@ -19,6 +20,7 @@
   <input type="hidden" {name} {value} />
   <button
     type="button"
+    class:compact
     {disabled}
     aria-label={value ? `${label}: ${value}` : label}
     aria-haspopup="dialog"
@@ -29,7 +31,7 @@
   >
     <span class="currency-value">
       <CurrencyIcon code={value} {placeholderIcon} size={iconSize} />
-      <span>{value || $translate('currencies.select')}</span>
+      <span>{value || $translate(compact ? 'common.select' : 'currencies.select')}</span>
     </span>
     <Icon name="mdi:chevron-right" size={1.2} />
   </button>
@@ -67,6 +69,14 @@
     text-align: start;
     background: var(--header-background-color);
     cursor: pointer;
+  }
+  button.compact {
+    flex-grow: 1;
+    gap: 0.25rem;
+    padding-inline: 0.5rem;
+  }
+  .compact .currency-value {
+    gap: 0.3rem;
   }
   .currency-value {
     display: flex;

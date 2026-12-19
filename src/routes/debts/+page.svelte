@@ -129,7 +129,7 @@
             >{$translate('debts.archived')}</button
           >
         </div>
-        <div class="people-list">
+        <div class="flex-col gap-0.5">
           {#each visiblePeople.slice(0, limit) as person (person.contact.id)}<button
               type="button"
               class="person"
@@ -284,11 +284,6 @@
   .filters button[aria-pressed='true'] {
     color: var(--active-color);
     border-color: var(--active-color);
-  }
-  .people-list {
-    display: flex;
-    flex-direction: column;
-    gap: 0.75rem;
   }
   .person {
     display: flex;
