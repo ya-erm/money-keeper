@@ -258,3 +258,35 @@ test('automatic group colors persist separately for each participant and can be 
   await openColors('По валюте');
   await expect(usd).toHaveValue(original);
 });
+
+test('narrow chart segments show the beginning of the currency code without ellipsis', async ({ page }, info) => {
+  await importMockDataAsync(
+    page,
+    JSON.stringify({
+      accounts: [{ id: 'travel', name: 'Поездки', currency: 'GBP' }],
+      currencyRates: [{ id: 'gbp-rate', cur1: 'GBP', cur2: 'USD', rate: 1.25 }],
+      operations: [
+        { id: 'travel-income', accountId: 'travel', categoryId: 'income', amount: 48, date: '2024-01-15T12:00:00Z' },
+      ],
+    }),
+  );
+  await openPathAsync(page, '/analytics/accounts');
+  await page.getByTestId('SelectGrouping').click();
+  await page.getByTestId('GroupingPicker').getByRole('button', { name: 'По валюте', exact: true }).click();
+  const label = page.locator('.chart-label').filter({ hasText: 'GBP' });
+  await expect(label).toHaveCSS('text-overflow', 'clip');
+  expect(
+    await label.evaluate((node) => {
+      const segment = node.parentElement?.getBoundingClientRect();
+      const text = node.getBoundingClientRect();
+      return (
+        segment &&
+        node.scrollWidth > node.clientWidth &&
+        Math.abs(text.left - segment.left) < 1 &&
+        Math.abs(text.width - segment.width) < 1
+      );
+    }),
+  ).toBe(true);
+  await page.mouse.move(0, 0);
+  await page.screenshot({ path: info.outputPath('grouping-narrow-390.png'), animations: 'disabled' });
+});

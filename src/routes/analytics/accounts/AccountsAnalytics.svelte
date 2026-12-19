@@ -199,8 +199,8 @@
   }
   .chart-label {
     overflow: hidden;
-    text-overflow: ellipsis;
-    max-width: calc(100% - 0.4rem);
+    text-overflow: clip;
+    max-width: 100%;
   }
   .chart > div {
     min-width: 0;
