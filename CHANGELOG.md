@@ -5,6 +5,7 @@
 ### Fixed
 
 - Category analytics show the amount counted toward the category alongside the full payment. Debts and repayments with no personal share stay visible with a zero amount, including in categories that total zero.
+- When filtering categories by wallet, each operation shows the selected wallets’ share and lists the full payment separately if the amounts differ.
 
 ## 2.43.2 - 2026-12-18
 

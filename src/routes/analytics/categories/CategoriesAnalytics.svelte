@@ -96,6 +96,7 @@
       }
 
       const shares = splitWalletAmount(transaction.amount, transaction.walletAllocation, accountAmount, knownWalletIds);
+      const originalWalletCount = shares.size;
       let selectedAmount = 0;
       for (const [id, value] of shares) {
         if (selectedWalletIds && !selectedWalletIds.has(id)) {
@@ -105,7 +106,8 @@
         selectedAmount += value;
         shares.set(id, value * signedRate);
       }
-      if (!selectedWalletIds) return [transaction.id, { sum: fullAmount, accountAmount, shares }];
+      // Keep the exact payment amount when the filter includes every share of this operation.
+      if (shares.size === originalWalletCount) return [transaction.id, { sum: fullAmount, accountAmount, shares }];
       const sum = selectedAmount * signedRate;
       return [transaction.id, { sum, accountAmount: selectedAmount, shares, excluded: shares.size === 0 }];
     }),

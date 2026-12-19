@@ -50,7 +50,9 @@
     {#each Object.entries(transactionsByDate) as [date, transactions] (date)}
       <div>{dayjs(date).format('DD MMMM YYYY')}</div>
       {#each transactions as transaction (transaction.id)}
-        {@const share = transaction.debt && categoryAmounts?.byId.get(transaction.id)}
+        {@const counted = categoryAmounts?.byId.get(transaction.id)}
+        {@const share =
+          counted && (transaction.debt || counted.accountAmount !== transaction.amount) ? counted : undefined}
         <TransactionListItem
           {transaction}
           amountOverride={share?.accountAmount ?? null}
