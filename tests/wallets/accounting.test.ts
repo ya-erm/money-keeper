@@ -376,6 +376,7 @@ test('card options open a separate editor, archive, restore and delete without c
   await page.screenshot({ path: 'output/virtual-wallets/18-archived-wallet-editor.png', animations: 'disabled' });
   await page.getByRole('button', { name: 'Удалить', exact: true }).click();
   const confirmation = page.getByTestId('DeleteWalletConfirmation');
+  await expect(confirmation.locator('button')).toHaveText(['Отмена', 'Удалить']);
   await confirmation.getByRole('button', { name: 'Отмена', exact: true, includeHidden: true }).click();
   await expect(page.getByTestId('WalletForm')).toBeVisible();
   await page.getByRole('button', { name: 'Удалить', exact: true }).click();
@@ -464,6 +465,7 @@ test('deleting the selected participant preserves wallets, bank operations and c
   await page.getByRole('link', { name: 'Редактировать Алексей', exact: true }).click();
   await page.getByRole('button', { name: 'Удалить', exact: true }).click();
   const confirmation = page.getByTestId('DeleteParticipantConfirmation');
+  await expect(confirmation.locator('button')).toHaveText(['Отмена', 'Удалить']);
   await confirmation.getByRole('button', { name: 'Отмена', exact: true, includeHidden: true }).click();
   await expect(page.getByTestId('ParticipantForm')).toBeVisible();
   await page.getByRole('button', { name: 'Удалить', exact: true }).click();

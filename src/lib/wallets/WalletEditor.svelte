@@ -1,4 +1,5 @@
 <script lang="ts">
+  import ConfirmationActions from '#lib/ui/ConfirmationActions.svelte';
   import CurrencyIcon from '#lib/currencies/CurrencyIcon.svelte';
   import { goto } from '$app/navigation';
   import { v4 as uuid } from 'uuid';
@@ -307,15 +308,10 @@
   </SubScreen>{/if}
 <Modal bind:opened={deleteOpened} width={22} header={$translate('wallets.delete_confirm')}>
   <p>{$translate('wallets.delete_description')}</p>
-  <div class="mt-1 grid-col-2 gap-1" data-testId="DeleteWalletConfirmation">
-    <Button color="danger" disabled={busy} text={$translate('common.delete')} onClick={remove} />
-    <Button
-      bordered
-      color="white"
-      disabled={busy}
-      text={$translate('common.cancel')}
-      onClick={() => (deleteOpened = false)}
-    />
+  <div class="mt-1" data-testId="DeleteWalletConfirmation">
+    <ConfirmationActions onCancel={() => (deleteOpened = false)} disabled={busy}>
+      <Button color="danger" disabled={busy} text={$translate('common.delete')} onClick={remove} />
+    </ConfirmationActions>
   </div>
 </Modal>
 

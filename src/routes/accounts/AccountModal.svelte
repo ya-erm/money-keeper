@@ -1,4 +1,5 @@
 <script lang="ts">
+  import ConfirmationActions from '#lib/ui/ConfirmationActions.svelte';
   import { DEFAULT_ACCOUNT_COLOR, getAccountIconForeground } from '#lib/accountIconColor.js';
   import { page } from '#lib/page.js';
   import { v4 as uuid } from 'uuid';
@@ -9,6 +10,9 @@
   import Button from '@ya-erm/svelte-ui/Button';
   import Checkbox from '@ya-erm/svelte-ui/Checkbox';
   import Input from '@ya-erm/svelte-ui/Input';
+  import Modal from '@ya-erm/svelte-ui/Modal';
+  import { subScreenHistory } from '#lib/ui/layout/subScreenHistory.js';
+  import { fitDialogToViewport } from '#lib/ui/fitDialogToViewport.js';
   import InputLabel from '@ya-erm/svelte-ui/InputLabel';
   import GridCircleItem from '#lib/ui/GridCircleItem.svelte';
   import SubScreen from '#lib/ui/layout/SubScreen.svelte';
@@ -36,7 +40,13 @@
   let form: HTMLFormElement;
   let saving = false;
   $: saveDisabled = saving || !currency || !name.trim();
-  const close = () => (opened = false);
+  let archiveModalOpened = false;
+  const cancelArchive = () => (archiveModalOpened = false);
+  function close() {
+    if (archiveModalOpened) cancelArchive();
+    else if (deleteModalOpened) deleteModalOpened = false;
+    else opened = false;
+  }
   let showReceiptScanButton = account?.showReceiptScanButton ?? false;
 
   const fallbackIcon = 'mdi:wallet-outline';
@@ -115,7 +125,6 @@
     data-testId="AccountForm"
     on:submit|self|preventDefault={() => handleSave()}
   >
-    {#if account?.archived}<div class="subtitle">{$translate('accounts.archived')}</div>{/if}
     <div class="account-name-row">
       <GridCircleItem
         icon={icon || fallbackIcon}
@@ -125,7 +134,7 @@
         onClick={openIconSelecting}
         testId="AccountIconButton"
       />
-      <Input label={$translate('accounts.name')} name="name" bind:value={name} required v2 />
+      <Input label={$translate('accounts.name')} name="name" bind:value={name} required />
     </div>
     <AccountProductFields bind:product bind:currency />
     <div class="account-color-field">
@@ -149,36 +158,60 @@
       />
     </div>
     <Checkbox bind:checked={showReceiptScanButton} label={$translate('accounts.show_receipt_scan_button')} />
-    <div class="actions" class:archived={account?.archived}>
+    <div class="actions">
       {#if account?.archived}
-        <Button
-          bordered
-          color="danger"
-          appearance="transparent"
-          text={$translate('common.delete')}
-          disabled={saving}
-          onClick={() => (deleteModalOpened = true)}
-        />
-        <Button
-          bordered
-          text={$translate('accounts.restore')}
-          disabled={saveDisabled}
-          onClick={() => handleSave(false)}
-        />
-      {:else}
-        {#if account}
+        <div class="subtitle">{$translate('accounts.archived')}</div>
+        <div class="archive-actions">
           <Button
+            bordered
             color="danger"
             appearance="transparent"
-            text={$translate('accounts.archive')}
-            disabled={saveDisabled}
-            onClick={() => handleSave(true)}
+            text={$translate('common.delete')}
+            disabled={saving}
+            onClick={() => (deleteModalOpened = true)}
           />
-        {/if}
-        <Button bordered text={$translate('common.save')} type="submit" disabled={saveDisabled} />
+          <Button
+            appearance="transparent"
+            bordered
+            text={$translate('accounts.restore')}
+            disabled={saveDisabled}
+            onClick={() => handleSave(false)}
+          />
+        </div>
+      {:else if account}
+        <Button
+          color="danger"
+          appearance="transparent"
+          text={$translate('accounts.archive')}
+          disabled={saveDisabled}
+          onClick={() => (archiveModalOpened = form.reportValidity())}
+        />
       {/if}
+      <Button bordered text={$translate('common.save')} type="submit" disabled={saveDisabled} />
     </div>
   </form>
+  {#if archiveModalOpened}
+    <Modal
+      id="archive-account"
+      width={22}
+      header={$translate('accounts.archive_confirm', { values: { name } })}
+      bind:opened={archiveModalOpened}
+    >
+      <div class="flex-col gap-1" use:subScreenHistory={cancelArchive} use:fitDialogToViewport>
+        <span>{$translate('accounts.archive_description')}</span>
+        <ConfirmationActions onCancel={cancelArchive} disabled={saving}>
+          <Button
+            text={$translate('accounts.archive')}
+            color="danger"
+            appearance="transparent"
+            bordered
+            disabled={saving}
+            onClick={() => handleSave(true)}
+          />
+        </ConfirmationActions>
+      </div>
+    </Modal>
+  {/if}
   <DeleteAccountModal bind:opened={deleteModalOpened} onDelete={handleDelete} />
 </SubScreen>
 {#if iconSelecting}
@@ -230,12 +263,19 @@
     opacity: 0.5;
     cursor: default;
   }
-  .actions.archived {
-    gap: 1rem;
+  .archive-actions {
+    display: grid;
+    gap: 0.75rem;
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
+  :global([id='archive-account.header']) {
+    overflow-wrap: anywhere;
+  }
   @media (max-width: 374px) {
+    .archive-actions :global(button) {
+      padding-inline: 0.25rem;
+    }
     :global(.sub-screen):has(.account-form) :global(.navigation-title) {
       font-size: 1.05rem;
     }

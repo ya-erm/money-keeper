@@ -159,6 +159,8 @@ export type Messages =
   | 'accounts.sort'
   | 'accounts.archived_accounts'
   | 'accounts.archive'
+  | 'accounts.archive_confirm'
+  | 'accounts.archive_description'
   | 'accounts.archived'
   | 'accounts.restore'
   | 'accounts.correct_balance'

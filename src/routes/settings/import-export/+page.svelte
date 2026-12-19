@@ -1,4 +1,5 @@
 <script lang="ts">
+  import ConfirmationActions from '#lib/ui/ConfirmationActions.svelte';
   import { participantHistoryStore } from '#lib/data/participants.js';
   import dayjs from 'dayjs';
   import { onMount } from 'svelte';
@@ -479,10 +480,11 @@
 <Modal bind:opened={compactModalOpened} header={$translate('import_export.compact')} width={25}>
   <div class="flex-col gap-1">
     <p class="m-0">{$translate('import_export.compact_confirm')}</p>
-    <Button onClick={compactJournal} disabled={$compacting} testId="CompactJournalConfirmButton">
-      {$translate($compacting ? 'common.loading' : 'import_export.compact')}
-    </Button>
-    <Button color="white" bordered onClick={() => (compactModalOpened = false)}>{$translate('common.cancel')}</Button>
+    <ConfirmationActions onCancel={() => (compactModalOpened = false)} disabled={$compacting}>
+      <Button onClick={compactJournal} disabled={$compacting} testId="CompactJournalConfirmButton">
+        {$translate($compacting ? 'common.loading' : 'import_export.compact')}
+      </Button>
+    </ConfirmationActions>
   </div>
 </Modal>
 
