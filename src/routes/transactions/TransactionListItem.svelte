@@ -25,8 +25,9 @@
   export let onClick: ((transaction: TransactionViewModel) => void) | null = null;
   export let onLongPress: ((transaction: TransactionViewModel) => void) | null = null;
   export let selected: boolean = false;
-  /** Wallet history projects its share without changing the stored bank operation. */
+  /** Wallet history and category analytics can show a share of the original payment. */
   export let amountOverride: number | null = null;
+  export let categoryShare: { sum: number; currency: string } | undefined = undefined;
   export let linkedAmountOverride: number | null = null;
   const metadataSeparator = ' · ';
 
@@ -206,12 +207,11 @@
                 >{transaction.debt.shares
                   .map((share) => $debtContactsStore.find((contact) => contact.id === share.contactId)?.name ?? '…')
                   .join(', ')}
-                {#if outgoing && personalAmount(transaction) > 0}{metadataSeparator}{$translate('debts.me')}: {formatDebtMoney(
-                    personalAmount(transaction),
-                    {
-                      currency: transaction.account.currency,
-                    },
-                  )}{/if}</span
+                {#if outgoing && !categoryShare && personalAmount(transaction) > 0}{metadataSeparator}{$translate(
+                    'debts.me',
+                  )}: {formatDebtMoney(personalAmount(transaction), {
+                    currency: transaction.account.currency,
+                  })}{/if}</span
               >
             </span>{/if}{#if transaction.debt && sharedWalletOperation}
             <span class="metadata-separator">·</span>
@@ -235,7 +235,7 @@
         </div>
       {/if}
     </div>
-    <div class="flex-col items-end">
+    <div class="flex-col items-end" class:category-share={categoryShare}>
       {#if !!transaction.anotherCurrencyAmount && amountOverride === null}
         <span class="other-money-value">
           {formatMoney(transaction.anotherCurrencyAmount, { currency: transaction.anotherCurrency ?? undefined })}
@@ -258,17 +258,21 @@
           <span class="small-text">{transaction.linkedTransaction.account.currency}</span>
         </span>
       {/if}
+      {#if categoryShare && categoryShare.currency !== transaction.account.currency && categoryShare.sum !== 0}
+        <span class="other-money-value">
+          {formatMoney(Math.abs(categoryShare.sum), { currency: categoryShare.currency })}
+        </span>
+      {:else if currencyRate}
+        <span class="other-money-value">
+          {formatMoney((amountOverride ?? transaction.amount) * rate, { currency: otherCurrency })}
+        </span>
+      {/if}
       {#if amountOverride !== null && amountOverride !== transaction.amount && !transaction.linkedTransaction}<span
           class="other-money-value"
           >{$translate('wallets.total_payment')}: {formatMoney(transaction.amount, {
             currency: transaction.account.currency,
           })}</span
         >{/if}
-      {#if currencyRate}
-        <span class="other-money-value">
-          {formatMoney(transaction.amount * rate, { currency: otherCurrency })}
-        </span>
-      {/if}
     </div>
   </button>
 </li>
@@ -441,6 +445,10 @@
   }
   .amount {
     white-space: nowrap;
+  }
+  .category-share {
+    flex-shrink: 0;
+    max-width: 50%;
   }
   .other-money-value {
     text-align: right;

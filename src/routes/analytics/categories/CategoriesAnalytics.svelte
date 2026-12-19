@@ -28,7 +28,12 @@
   export let walletsEnabled: boolean;
   export let options: WalletOption[];
   export let filter: CategoryWalletFilter;
-  type AnalyticsAmount = { sum: number; shares?: ReadonlyMap<string, number>; excluded?: boolean };
+  type AnalyticsAmount = {
+    sum: number;
+    accountAmount: number;
+    shares?: ReadonlyMap<string, number>;
+    excluded?: boolean;
+  };
 
   $: categories = $categoriesStore;
   $: currencyRates = $currencyRatesStore;
@@ -76,29 +81,30 @@
   $: showDistribution = walletsEnabled && filter.showDistribution && (selectedWalletIds?.size ?? options.length) > 1;
   $: analyticsAmounts = new Map<string, AnalyticsAmount>(
     periodTransactions.map((transaction) => {
-      const fullAmount =
-        (transaction.category.type === 'IN' ? 1 : -1) *
-        personalAmount(transaction) *
-        findRateFn(transaction.account.currency);
+      const accountAmount = personalAmount(transaction);
+      if (transaction.debt && accountAmount === 0) {
+        return [transaction.id, { sum: 0, accountAmount, excluded: true }];
+      }
+      const signedRate = (transaction.category.type === 'IN' ? 1 : -1) * findRateFn(transaction.account.currency);
+      const fullAmount = accountAmount * signedRate;
       const needsWalletDetails = walletsEnabled && transaction.categoryId === selectedCategoryId;
       if (!selectedWalletIds && !showDistribution && !needsWalletDetails) {
-        return [transaction.id, { sum: fullAmount }];
+        return [transaction.id, { sum: fullAmount, accountAmount }];
       }
 
-      const shares = splitWalletAmount(transaction.amount, transaction.walletAllocation, fullAmount, knownWalletIds);
-      if (!selectedWalletIds) return [transaction.id, { sum: fullAmount, shares }];
-
-      let sum = 0;
-      let included = false;
+      const shares = splitWalletAmount(transaction.amount, transaction.walletAllocation, accountAmount, knownWalletIds);
+      let selectedAmount = 0;
       for (const [id, value] of shares) {
-        if (selectedWalletIds.has(id) && value !== 0) {
-          sum += value;
-          included = true;
-        } else {
+        if (selectedWalletIds && !selectedWalletIds.has(id)) {
           shares.delete(id);
+          continue;
         }
+        selectedAmount += value;
+        shares.set(id, value * signedRate);
       }
-      return [transaction.id, { sum, shares, excluded: !included }];
+      if (!selectedWalletIds) return [transaction.id, { sum: fullAmount, accountAmount, shares }];
+      const sum = selectedAmount * signedRate;
+      return [transaction.id, { sum, accountAmount: selectedAmount, shares, excluded: sum === 0 }];
     }),
   );
   $: filteredTransactions = periodTransactions.filter((transaction) => !analyticsAmounts.get(transaction.id)?.excluded);
@@ -276,7 +282,10 @@
     {/if}
   </div>
   <div class="transactions-preview">
-    <TransactionList transactions={selectedGroup.transactions} />
+    <TransactionList
+      transactions={selectedGroup.transactions}
+      categoryAmounts={{ currency: mainCurrency, byId: analyticsAmounts }}
+    />
   </div>
 {/if}
 

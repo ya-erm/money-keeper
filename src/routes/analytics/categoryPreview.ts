@@ -43,8 +43,10 @@ export function getExpenseCategoriesPreview(
       continue;
     }
 
+    const ownAmount = personalAmount(transaction);
+    if (transaction.debt && ownAmount === 0) continue;
     const current = amounts.get(transaction.categoryId);
-    const amount = personalAmount(transaction) * getRate(transaction.account.currency);
+    const amount = ownAmount * getRate(transaction.account.currency);
     hasHiddenBalanceAccount ||= isBalanceHidden(null, transaction.account, localVisibility);
     amounts.set(transaction.categoryId, {
       name: transaction.category.name,

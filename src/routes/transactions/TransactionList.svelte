@@ -16,6 +16,8 @@
   import EditTransaction from './edit/EditTransaction.svelte';
 
   export let transactions: TransactionViewModel[];
+  export let categoryAmounts:
+    { currency: string; byId: ReadonlyMap<string, { accountAmount: number; sum: number }> } | undefined = undefined;
   export let hideAccount: boolean = false;
   /** Details are shown next to the list by the parent, do not open them as a nested screen */
   export let inlineDetails: boolean = false;
@@ -48,8 +50,11 @@
     {#each Object.entries(transactionsByDate) as [date, transactions] (date)}
       <div>{dayjs(date).format('DD MMMM YYYY')}</div>
       {#each transactions as transaction (transaction.id)}
+        {@const share = transaction.debt && categoryAmounts?.byId.get(transaction.id)}
         <TransactionListItem
           {transaction}
+          amountOverride={share?.accountAmount ?? null}
+          categoryShare={share && categoryAmounts ? { sum: share.sum, currency: categoryAmounts.currency } : undefined}
           {hideAccount}
           currencyRate={findCurrencyRate(currencyRates, settings?.currency, transaction.account.currency)}
           onClick={(transaction) => (onSelect ? onSelect(transaction) : openOperationForm(transaction.id))}
