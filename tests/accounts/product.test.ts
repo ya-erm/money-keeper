@@ -38,7 +38,7 @@ test('deposit dates, renewal and rate survive editing and hiding the balance', a
   await field('openedOn').fill('2026-01-31');
   await field('termMonths').fill('12');
   await expect(field('maturesOn')).toHaveValue('2027-01-31');
-  await form.getByLabel('Автопролонгация').check();
+  await form.getByLabel('Автопродление').check();
   await form.getByTestId('AccountIconButton').click();
   await page.getByTestId('AccountIconPicker').getByRole('button', { name: 'mdi:bank-outline', exact: true }).click();
   await expect(page.getByTestId('AccountIconPicker')).toHaveCount(0);
@@ -53,7 +53,7 @@ test('deposit dates, renewal and rate survive editing and hiding the balance', a
   await expect(summary).toContainText('Вклад');
   await expect(summary).toContainText('12,5% годовых');
   await expect(summary).toContainText('31.01.2026 – 31.01.2027');
-  await expect(summary).toContainText('Автопролонгация');
+  await expect(summary).toContainText('Автопродление');
   await page.screenshot({ path: testInfo.outputPath('deposit-card-390.png'), animations: 'disabled' });
   await options.click();
   await page.locator('.modal').getByText('Скрыть сумму', { exact: true }).click();
@@ -62,7 +62,7 @@ test('deposit dates, renewal and rate survive editing and hiding the balance', a
   await edit();
   await expect(field('annualRate')).toHaveValue('12,5');
   await expect(field('termMonths')).toHaveValue('12');
-  await expect(form.getByLabel('Автопролонгация')).toBeChecked();
+  await expect(form.getByLabel('Автопродление')).toBeChecked();
   await page.setViewportSize({ width: 1280, height: 910 });
   await expect(editor.locator('main')).toHaveCSS('max-width', '480px');
   await page.screenshot({ path: testInfo.outputPath('deposit-edit-1280.png'), animations: 'disabled' });
@@ -88,7 +88,7 @@ test('deposit dates, renewal and rate survive editing and hiding the balance', a
   await edit();
   await field('accountType').selectOption('deposit');
   await expect(field('openedOn')).toHaveValue('');
-  await expect(form.getByLabel('Автопролонгация')).not.toBeChecked();
+  await expect(form.getByLabel('Автопродление')).not.toBeChecked();
   await field('accountType').selectOption('');
   await save.click();
   await expect(form).toHaveCount(0);

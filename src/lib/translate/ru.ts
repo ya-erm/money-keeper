@@ -182,7 +182,7 @@ export const ruDict: Dictionary = {
   'accounts.term_summary': '{months} мес.',
   'accounts.opened_on': 'Дата открытия',
   'accounts.matures_on': 'Дата окончания',
-  'accounts.auto_renew': 'Автопролонгация',
+  'accounts.auto_renew': 'Автопродление',
   'accounts.date_order': 'Дата окончания должна быть позже даты открытия.',
   'accounts.date_help': 'Укажите срок в месяцах или точную дату окончания.',
   'accounts.from_date': 'с {date}',
