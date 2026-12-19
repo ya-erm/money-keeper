@@ -1,5 +1,5 @@
 import { expect, test } from '@tests/fixtures';
-import { openPathAsync, selectCurrency } from '@tests/helpers';
+import { importMockDataAsync, openPathAsync, selectCurrency } from '@tests/helpers';
 
 test('finds currencies by name and symbol, preserves the form, and remembers five choices', async ({
   page,
@@ -172,6 +172,34 @@ test('adds a custom cryptocurrency and keeps it in the crypto tab', async ({ con
   await fiat.click();
   await expect(picker.locator('[data-code=TOK42]')).toHaveCount(0);
   await expect(picker.locator('[data-code=EUR]')).toBeAttached();
+});
+
+test('shows currency icons in group headings and on both sides of exchange rate cards', async ({
+  context,
+  page,
+}, testInfo) => {
+  await context.addCookies([{ name: 'locale', value: 'ru-RU', url: testInfo.project.use.baseURL }]);
+  await importMockDataAsync(
+    page,
+    JSON.stringify({
+      currencyRates: [
+        { id: 'usd-eur', cur1: 'USD', cur2: 'EUR', rate: 0.9299 },
+        { id: 'usd-rsd', cur1: 'USD', cur2: 'RSD', rate: 108.5 },
+        { id: 'btc-usd', cur1: 'BTC', cur2: 'USD', rate: 90000 },
+      ],
+    }),
+  );
+  await openPathAsync(page, '/settings/currency-rates');
+  const usd = page.getByRole('heading', { name: 'USD' });
+  await expect(usd.getByTestId('CurrencyFlag').locator('svg')).toBeVisible();
+  const fiat = page.getByRole('button', { name: /USD \/ EUR/ });
+  await expect(fiat.getByTestId('CurrencyFlag').locator('svg')).toHaveCount(2);
+  const crypto = page.getByRole('button', { name: /BTC \/ USD/ });
+  await expect(crypto.getByTestId('CryptoCurrencyIcon').locator('svg')).toBeVisible();
+  await expect(crypto.getByTestId('CurrencyFlag').locator('svg')).toBeVisible();
+  await page.screenshot({ path: testInfo.outputPath('rate-cards-390.png'), animations: 'disabled' });
+  await fiat.getByTestId('CurrencyFlag').first().click();
+  await expect(page.getByTestId('CurrencyField')).toHaveText(['USD', 'EUR']);
 });
 
 test('shows exchange icons for empty exchange rate fields', async ({ context, page }, testInfo) => {
