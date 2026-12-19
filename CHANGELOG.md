@@ -4,7 +4,7 @@
 
 ### Changed
 
-- Settings now show the selected participant and counts for categories, exchange rates, known places, recurring operations, wallets and active API tokens.
+- The main settings page now shows the name of the selected participant.
 - Wallet settings show two columns on desktop and one on mobile, including archived wallets.
 
 ## 2.43.3 - 2026-12-19
