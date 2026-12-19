@@ -19,6 +19,17 @@ test('deposit dates, renewal and rate survive editing and hiding the balance', a
   };
   await expect(field('accountType')).toHaveValue('');
   await expect(field('annualRate')).toHaveCount(0);
+  const checkRow = async () => {
+    const type = await form.locator('.type-picker').boundingBox();
+    const currency = await form.getByTestId('CurrencyField').boundingBox();
+    if (!type || !currency) throw new Error('Missing account fields');
+    expect(type.x + type.width).toBeLessThan(currency.x);
+    expect(type.y).toBeCloseTo(currency.y, 0);
+    expect(type.height).toBeCloseTo(currency.height, 0);
+    expect(await form.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
+  };
+  await checkRow();
+  await page.screenshot({ path: testInfo.outputPath('account-empty-390.png'), animations: 'disabled' });
   await field('name').fill('Сбережения');
   await selectCurrency(page, 'RUB', form.getByTestId('CurrencyField'));
   await field('accountType').selectOption('deposit');
@@ -75,6 +86,10 @@ test('deposit dates, renewal and rate survive editing and hiding the balance', a
   await expect(field('maturesOn')).toHaveValue('2027-01-25');
   await field('accountType').selectOption('savings');
   await expect(field('termMonths')).toHaveCount(0);
+  await checkRow();
+  await page.setViewportSize({ width: 320, height: 680 });
+  await checkRow();
+  await page.setViewportSize({ width: 390, height: 844 });
   await field('annualRate').fill('0');
   await page.emulateMedia({ colorScheme: 'dark' });
   await expect(page.locator('body')).toHaveClass(/dark-mode/);

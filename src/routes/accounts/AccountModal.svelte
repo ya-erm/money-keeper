@@ -11,7 +11,6 @@
   import Input from '@ya-erm/svelte-ui/Input';
   import InputLabel from '@ya-erm/svelte-ui/InputLabel';
   import GridCircleItem from '#lib/ui/GridCircleItem.svelte';
-  import CurrencyField from '#lib/currencies/CurrencyField.svelte';
   import SubScreen from '#lib/ui/layout/SubScreen.svelte';
   import { deleteSearchParam, getSearchParam, setSearchParam } from '#lib/utils/index.js';
   import { showErrorToast, showSuccessToast } from '@ya-erm/svelte-ui/toasts';
@@ -114,8 +113,7 @@
       />
       <Input label={$translate('accounts.name')} name="name" bind:value={name} required v2 />
     </div>
-    <CurrencyField label={$translate('accounts.currency')} name="currency" bind:value={currency} />
-    <AccountProductFields bind:product />
+    <AccountProductFields bind:product bind:currency />
     <div class="account-color-field">
       <Input
         label={$translate('accounts.color')}
@@ -196,6 +194,9 @@
 {/if}
 
 <style>
+  :global(.sub-screen:focus):has(.account-form) {
+    outline: none;
+  }
   .account-form {
     min-height: 100%;
     padding: 1rem;

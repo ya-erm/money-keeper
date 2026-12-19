@@ -1,4 +1,5 @@
 <script lang="ts">
+  import CurrencyField from '#lib/currencies/CurrencyField.svelte';
   import Icon from '@ya-erm/svelte-ui/Icon';
   import Checkbox from '@ya-erm/svelte-ui/Checkbox';
   import {
@@ -11,6 +12,7 @@
   } from '#lib/data/accountProduct.js';
   import { activeLocale, translate } from '#lib/translate/index.js';
 
+  export let currency: string;
   export let product: AccountProduct | undefined;
 
   let type: AccountType | '' = product?.type ?? '';
@@ -56,18 +58,22 @@
           : undefined;
 </script>
 
-<label>
-  {$translate('accounts.type')}
-  <span class="type-picker">
-    <select name="accountType" bind:value={type}>
-      <option value="">{$translate('accounts.unspecified')}</option>
-      {#each accountTypes as option (option)}
-        <option value={option}>{$translate(`accounts.type.${option}`)}</option>
-      {/each}
-    </select>
-    <span aria-hidden="true"><Icon name="mdi:chevron-down" size={1.2} /></span>
-  </span>
-</label>
+<div class="type-currency">
+  <label>
+    {$translate('accounts.type')}
+    <span class="type-picker">
+      <select name="accountType" bind:value={type}>
+        <option value="">{$translate('accounts.unspecified')}</option>
+        {#each accountTypes as option (option)}
+          <option value={option}>{$translate(`accounts.type.${option}`)}</option>
+        {/each}
+      </select>
+      <span aria-hidden="true">{type ? $translate(`accounts.type.${type}`) : $translate('accounts.unspecified')}</span>
+      <span class="arrow" aria-hidden="true"><Icon name="mdi:chevron-down" size={1.2} /></span>
+    </span>
+  </label>
+  <CurrencyField label={$translate('accounts.currency')} name="currency" bind:value={currency} compact />
+</div>
 {#if type === 'savings' || type === 'deposit'}
   <div class="fields" class:paired={type === 'deposit'}>
     <label>
@@ -128,6 +134,11 @@
 {/if}
 
 <style>
+  .type-currency {
+    display: grid;
+    grid-template-columns: minmax(0, 3fr) minmax(8.25rem, 2fr);
+    gap: 0.75rem;
+  }
   .fields {
     display: grid;
     gap: 0.875rem 0.75rem;
@@ -142,11 +153,11 @@
     gap: 0.45rem;
     min-width: 0;
   }
-  select,
+  .type-picker,
   input {
     width: 100%;
     min-width: 0;
-    height: 2.75rem;
+    min-height: 2.75rem;
     padding: 0 0.75rem;
     border: 1px solid var(--border-color);
     border-radius: 0.75rem;
@@ -156,23 +167,31 @@
   }
   .type-picker {
     position: relative;
-  }
-  .type-picker > span {
     display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.25rem;
+    flex-grow: 1;
+    padding: 0.45rem 0.625rem;
+    overflow-wrap: anywhere;
+  }
+  .arrow {
+    display: flex;
+    flex-shrink: 0;
+  }
+  /* Let long names wrap while retaining the platform's native selection menu. */
+  select {
     position: absolute;
-    top: 50%;
-    transform: translateY(-50%);
-    right: 0.75rem;
-    pointer-events: none;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    font: inherit;
+    opacity: 0;
+    cursor: pointer;
   }
   input:focus-visible,
-  select:focus-visible {
+  .type-picker:has(select:focus-visible) {
     outline: 2px solid var(--active-color);
-  }
-  select {
-    appearance: none;
-    padding-right: 2.5rem;
-    cursor: pointer;
   }
   input[type='date'] {
     -webkit-appearance: none;
