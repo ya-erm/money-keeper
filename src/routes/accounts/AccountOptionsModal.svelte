@@ -27,18 +27,8 @@
       delete next[account.id];
       return next;
     });
-    accountsService.save({
-      id: account.id,
-      name: account.name,
-      currency: account.currency,
-      icon: account.icon,
-      color: account.color,
-      tagIds: account.tagIds,
-      deleted: account.deleted,
-      archived: account.archived,
-      hideBalance: !account.hideBalance,
-      showReceiptScanButton: account.showReceiptScanButton,
-    });
+    const stored = accountsService.getById(account.id);
+    if (stored) void accountsService.save({ ...stored, hideBalance: !stored.hideBalance });
     onClose();
   };
 

@@ -9,6 +9,7 @@
   import { formatMoney, isBalanceHidden } from '#lib/utils/index.js';
   import HiddenMoney from '#lib/ui/HiddenMoney.svelte';
 
+  import AccountProductSummary from './AccountProductSummary.svelte';
   import AccountOptionsModal from './AccountOptionsModal.svelte';
 
   export let account: AccountViewModel;
@@ -86,7 +87,9 @@
       </span>
     {/if}
   </button>
-  <div class="flex footer"></div>
+  <div class="flex footer items-center w-full">
+    {#if account.product}<AccountProductSummary product={account.product} />{/if}
+  </div>
 </div>
 
 {#if showAdditionalOptions}

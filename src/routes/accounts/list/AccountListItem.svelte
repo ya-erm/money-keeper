@@ -7,6 +7,8 @@
   import { formatMoney, isBalanceHidden } from '#lib/utils/index.js';
   import HiddenMoney from '#lib/ui/HiddenMoney.svelte';
 
+  import AccountProductSummary from '../AccountProductSummary.svelte';
+
   export let account: AccountViewModel;
   export let balance: number | null = null;
   export let currencyRate: CurrencyRate | null = null;
@@ -49,6 +51,7 @@
     </div>
     <div class="flex-col items-start gap-0.25">
       <div class="account-name text-ellipsis-all">{account.name}</div>
+      {#if account.product}<AccountProductSummary product={account.product} compact />{/if}
       {#if account.tags.length > 0}
         <div class="account-tags text-ellipsis-all">{account.tags.map((t) => `#${t.name}`).join(' ')}</div>
       {/if}

@@ -13,12 +13,12 @@
   import GridCircleItem from '#lib/ui/GridCircleItem.svelte';
   import CurrencyField from '#lib/currencies/CurrencyField.svelte';
   import SubScreen from '#lib/ui/layout/SubScreen.svelte';
-  import Modal from '#lib/ui/Modal.svelte';
   import { deleteSearchParam, getSearchParam, setSearchParam } from '#lib/utils/index.js';
   import { showErrorToast, showSuccessToast } from '@ya-erm/svelte-ui/toasts';
   import TagsList from '#lib/widgets/TagsList.svelte';
 
   import CategoryIcons from '../categories/CategoryIcons.svelte';
+  import AccountProductFields from './AccountProductFields.svelte';
   import DeleteAccountModal from './DeleteAccountModal.svelte';
   import accountIcons from './icons.json';
 
@@ -33,7 +33,9 @@
   let color = account?.color || DEFAULT_ACCOUNT_COLOR;
   let currency = account?.currency ?? '';
   let selectedTags = account?.tagIds;
-  let archived = account?.archived;
+  let product = account?.product;
+  let form: HTMLFormElement;
+  const close = () => (opened = false);
   let showReceiptScanButton = account?.showReceiptScanButton ?? false;
 
   const fallbackIcon = 'mdi:wallet-outline';
@@ -51,12 +53,13 @@
     else void deleteSearchParam($page, 'account-icon');
   };
 
-  const handleSave = async () => {
-    if (!currency) return;
+  const handleSave = async (archived = account?.archived) => {
+    if (!currency || !name.trim() || !form.reportValidity()) return;
     const existingAccount = account;
     const id = existingAccount?.id ?? uuid();
     await accountsService.save({
-      ...existingAccount,
+      ...(existingAccount && accountsService.getById(id)),
+      product,
       id,
       name,
       icon,
@@ -82,24 +85,24 @@
       showErrorToast($translate('accounts.delete_account_failure'));
     }
   };
-
-  const handleArchive = async () => {
-    archived = true;
-    await handleSave();
-  };
-
-  const handleRestore = async () => {
-    archived = false;
-    await handleSave();
-  };
 </script>
 
-<Modal width={20} bind:opened>
-  <div slot="header" class="text-center mb-1">
-    <div class="font-bold">{account?.name ?? $translate('accounts.new_account')}</div>
-    <div class="subtitle" class:visibility-hidden={!archived}>{$translate('accounts.archived')}</div>
-  </div>
-  <form class="flex-col gap-1" data-testId="AccountForm" on:submit|preventDefault={handleSave}>
+<SubScreen
+  visible={opened}
+  title={$translate(account ? 'accounts.edit_account' : 'accounts.new_account')}
+  onBack={close}
+  testId="AccountEditorPortal"
+  width="30rem"
+  manageHistory={!!account}
+  focusOnOpen
+>
+  <form
+    class="account-form flex-col gap-1"
+    bind:this={form}
+    data-testId="AccountForm"
+    on:submit|self|preventDefault={() => handleSave()}
+  >
+    {#if account?.archived}<div class="subtitle">{$translate('accounts.archived')}</div>{/if}
     <div class="account-name-row">
       <GridCircleItem
         icon={icon || fallbackIcon}
@@ -112,6 +115,7 @@
       <Input label={$translate('accounts.name')} name="name" bind:value={name} required v2 />
     </div>
     <CurrencyField label={$translate('accounts.currency')} name="currency" bind:value={currency} />
+    <AccountProductFields bind:product />
     <div class="account-color-field">
       <Input
         label={$translate('accounts.color')}
@@ -133,9 +137,9 @@
       />
     </div>
     <Checkbox bind:checked={showReceiptScanButton} label={$translate('accounts.show_receipt_scan_button')} />
-    <div class="grid-col-2 gap-1">
+    <div class="actions" class:editing={!!account}>
       {#if !!account}
-        {#if archived}
+        {#if account?.archived}
           <Button
             bordered
             color="danger"
@@ -149,58 +153,64 @@
             color="secondary"
             appearance="transparent"
             text={$translate('accounts.archive')}
-            onClick={handleArchive}
+            onClick={() => handleSave(true)}
           />
         {/if}
-      {:else}
-        <Button
-          bordered
-          color="secondary"
-          appearance="transparent"
-          text={$translate('common.cancel')}
-          onClick={() => (opened = false)}
-        />
       {/if}
-      {#if archived}
-        <Button bordered text={$translate('accounts.restore')} onClick={handleRestore} />
+      {#if account?.archived}
+        <Button bordered text={$translate('accounts.restore')} onClick={() => handleSave(false)} />
       {:else}
-        <Button bordered text={$translate('common.save')} type="submit" disabled={!currency} />
+        <Button bordered text={$translate('common.save')} type="submit" disabled={!currency || !name.trim()} />
       {/if}
     </div>
   </form>
-  {#if iconSelecting}
-    <SubScreen
-      visible
-      manageHistory={false}
-      focusOnOpen
-      title={$translate('icons.select_icon')}
-      onBack={closeIconSelecting}
-      testId="AccountIconPicker"
+  <DeleteAccountModal bind:opened={deleteModalOpened} onDelete={handleDelete} />
+</SubScreen>
+{#if iconSelecting}
+  <SubScreen
+    visible
+    manageHistory={false}
+    focusOnOpen
+    title={$translate('icons.select_icon')}
+    onBack={closeIconSelecting}
+    testId="AccountIconPicker"
+  >
+    <CategoryIcons
+      icon={icon ?? null}
+      icons={accountIcons}
+      {fallbackIcon}
+      manualLabel={$translate('icons.name')}
+      onSelect={(value) => {
+        icon = value?.trim() || undefined;
+        closeIconSelecting();
+      }}
     >
-      <CategoryIcons
-        icon={icon ?? null}
-        icons={accountIcons}
-        {fallbackIcon}
-        manualLabel={$translate('icons.name')}
-        onSelect={(value) => {
-          icon = value?.trim() || undefined;
-          closeIconSelecting();
-        }}
-      >
-        <p slot="custom-help" class="icon-help">
-          {$translate('icons.custom_format', { values: { example: fallbackIcon } })}
-          <a href="https://icon-sets.iconify.design/" target="_blank" rel="noopener noreferrer">
-            {$translate('icons.browse_iconify')}
-          </a>
-        </p>
-      </CategoryIcons>
-    </SubScreen>
-  {/if}
-</Modal>
-
-<DeleteAccountModal bind:opened={deleteModalOpened} onDelete={handleDelete} />
+      <p slot="custom-help" class="icon-help">
+        {$translate('icons.custom_format', { values: { example: fallbackIcon } })}
+        <a href="https://icon-sets.iconify.design/" target="_blank" rel="noopener noreferrer">
+          {$translate('icons.browse_iconify')}
+        </a>
+      </p>
+    </CategoryIcons>
+  </SubScreen>
+{/if}
 
 <style>
+  .account-form {
+    min-height: 100%;
+    padding: 1rem;
+    padding-bottom: max(1rem, env(safe-area-inset-bottom));
+  }
+  .actions {
+    margin-top: auto;
+    display: grid;
+    gap: 1rem;
+    padding-top: 0.5rem;
+  }
+  .editing {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
   .account-name-row {
     display: grid;
     grid-template-columns: auto minmax(0, 1fr);
@@ -239,13 +249,7 @@
     margin-top: 0.25rem;
   }
   .subtitle {
-    font-size: 0.9rem;
-    opacity: 0.5;
-    height: 1rem;
-    transition: height 0.5s;
-    overflow: hidden;
-  }
-  .visibility-hidden {
-    height: 0;
+    text-align: center;
+    color: var(--secondary-text-color);
   }
 </style>
