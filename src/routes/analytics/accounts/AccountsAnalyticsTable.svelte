@@ -14,12 +14,11 @@
   import type { GroupSummary } from './interfaces';
   import { countPreviousItems } from './utils';
 
+  export let grouped: boolean;
   export let totalBalance: number;
   export let groups: GroupSummary[];
 
-  const settings = $memberSettingsStore;
-
-  const mainCurrency = settings?.currency ?? 'USD';
+  $: mainCurrency = $memberSettingsStore?.currency ?? 'USD';
   $: balancesHidden = $settingsStore.hideBalances ?? false;
   $: totalBalanceHidden =
     $analyticsBalancesVisibilityMode === 'hide' ||
@@ -52,13 +51,13 @@
   <table>
     {#each groups as { groupId, group, accountSummaries, percentages, ratedBalance }, i (groupId)}
       <tbody data-group-id={groupId}>
-        {#if groups.length > 1}
+        {#if grouped}
           <tr>
             <th class="text-left" colspan="2">
               <div class="flex gap-0.25 items-center">
                 <span class="color-badge" style:background={group?.color ?? '#bbb'}></span>
                 <span class="text-ellipsis">
-                  {group?.name ?? $translate('analytics.groupings.groups.other')}
+                  {group?.name ?? $translate('analytics.groupings.unassigned')}
                 </span>
               </div>
             </th>

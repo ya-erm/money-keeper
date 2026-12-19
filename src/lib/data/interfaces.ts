@@ -40,6 +40,7 @@ export type MemberSettings = {
   lastDebtCurrency?: string | null;
   favoriteTimeZones?: string[];
   groupingId?: string | null;
+  automaticGroupColors?: Record<string, string>;
   knownPlaces?: KnownPlace[];
   autoDetectLocation?: boolean;
 };
@@ -129,6 +130,7 @@ export type Participant = {
   accountsOrder?: string[];
   walletsOrder?: string[];
   categoryWalletFilter?: CategoryWalletFilter;
+  automaticGroupColors?: Record<string, string>;
   /** @deprecated Retained for older backups; participant visibility is no longer applied. */
   hiddenAccountIds?: string[];
   /** @deprecated Retained for older backups; participant visibility is no longer applied. */

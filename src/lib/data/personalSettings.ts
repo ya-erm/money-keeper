@@ -9,6 +9,7 @@ export const personalSettingsStore = derived(
     return {
       ...settings,
       syncNumber: settings?.syncNumber ?? -1,
+      automaticGroupColors: participant ? participant.automaticGroupColors : settings?.automaticGroupColors,
       accountsOrder: participant?.accountsOrder ?? settings?.accountsOrder,
       currency: participant?.currency ?? settings?.currency,
     };
