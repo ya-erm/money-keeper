@@ -1,19 +1,26 @@
 <script lang="ts">
   import { version } from '$app/env';
   import { goto } from '$app/navigation';
+  import { onMount } from 'svelte';
 
   import Button from '@ya-erm/svelte-ui/Button';
   import Icon from '@ya-erm/svelte-ui/Icon';
   import Portal from '@ya-erm/svelte-ui/Portal';
 
   import {
+    categoriesStore,
+    currencyRatesStore,
     membersService,
+    repeatingsStore,
     selectedMemberStore,
+    selectedParticipantStore,
     settingsService,
     settingsStore,
     memberSettingsStore,
+    walletsStore,
   } from '#lib/data/index.js';
   import { route, routes } from '#lib/routes.js';
+  import type { ListTokensResponseData } from '#lib/server/api/v2/auth/index.js';
   import { activeLocaleName, translate } from '#lib/translate/index.js';
   import LanguageModal from '#lib/translate/LanguageModal.svelte';
   import Loader from '#lib/ui/Loader.svelte';
@@ -23,6 +30,7 @@
   import ListSwitchItem from '#lib/ui/list/ListSwitchItem.svelte';
   import ThemePicker from '#lib/ui/theme/ThemePicker.svelte';
   import createBooleanStore from '#lib/utils/createBooleanStore.js';
+  import { useFetch } from '#lib/utils/index.js';
 
   import MainCurrencyModal from './currency-rates/MainCurrencyModal.svelte';
 
@@ -32,6 +40,16 @@
   $: userIsLoggedIn = selectedMember && !isGuest;
 
   $: memberSettings = $memberSettingsStore;
+
+  let tokenCount: number | '' = '';
+  onMount(() => {
+    if (!userIsLoggedIn) return;
+    const list = useFetch<undefined, ListTokensResponseData>('GET', '/api/v2/auth/tokens');
+    void list.fetch().then(
+      ({ tokens }) => (tokenCount = tokens.length),
+      () => (tokenCount = ''),
+    );
+  });
 
   const [languageModalOpened, openLanguageModal] = createBooleanStore();
   const [currencyModalOpened, openCurrencyModal] = createBooleanStore();
@@ -76,18 +94,30 @@
 </ListGroup>
 
 <ListGroup title={$translate('settings.common')}>
-  <ListLinkItem icon="mdi:shape-outline" title={$translate('categories.title')} href={route('categories')} />
+  <ListLinkItem
+    icon="mdi:shape-outline"
+    title={$translate('categories.title')}
+    href={route('categories')}
+    value={$categoriesStore.length}
+  />
   <ListLinkItem
     icon="mdi:currency-usd"
     title={$translate('currency_rates.title')}
     href={route('settings.currency_rates')}
+    value={$currencyRatesStore.length}
   />
   <ListLinkItem
     icon="mdi:map-marker-outline"
     title={$translate('settings.known_places')}
     href={route('settings.known_places')}
+    value={memberSettings?.knownPlaces?.length ?? 0}
   />
-  <ListLinkItem icon="mdi:repeat" title={$translate('settings.repeatings')} href={route('repeatings')} />
+  <ListLinkItem
+    icon="mdi:repeat"
+    title={$translate('settings.repeatings')}
+    href={route('repeatings')}
+    value={$repeatingsStore.length}
+  />
 </ListGroup>
 
 <ListGroup title={$translate('settings.account')}>
@@ -101,8 +131,18 @@
       onClick={openChangeLoginModal}
     />
   {/if}
-  <ListLinkItem icon="ion:people" title={$translate('wallets.participants')} href={route('settings.participants')} />
-  <ListLinkItem icon="mdi:wallet-outline" title={$translate('wallets.title')} href={route('settings.wallets')} />
+  <ListLinkItem
+    icon="ion:people"
+    title={$translate('wallets.participants')}
+    href={route('settings.participants')}
+    value={$selectedParticipantStore?.name ?? ''}
+  />
+  <ListLinkItem
+    icon="mdi:wallet-outline"
+    title={$translate('wallets.title')}
+    href={route('settings.wallets')}
+    value={$walletsStore.length}
+  />
   <ListSelectItem
     icon="mdi:cash-multiple"
     title={$translate('currency_rates.default_currency')}
@@ -122,6 +162,7 @@
       icon="mdi:key-outline"
       title={$translate('settings.api_tokens')}
       href={route('settings.api_tokens')}
+      value={tokenCount}
     />
   </ListGroup>
 {/if}

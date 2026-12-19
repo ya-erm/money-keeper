@@ -234,7 +234,7 @@ test('create named profiles and wallets, personalize order, and disable the feat
   await page.goto('/');
   await expect(page).toHaveURL(/\/accounts/);
   await page.goto('/settings');
-  await expect(page.locator('.list-group').getByRole('link', { name: 'Категории', exact: true })).toBeVisible();
+  await expect(page.locator('.list-group').getByRole('link', { name: 'Категории 2 шт.', exact: true })).toBeVisible();
 });
 
 test('swiping wallet cards changes history and archived wallets remain readable', async ({ page }) => {
