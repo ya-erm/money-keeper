@@ -1,9 +1,8 @@
 <script lang="ts">
   import CurrencyField from '#lib/currencies/CurrencyField.svelte';
-  import Icon from '@ya-erm/svelte-ui/Icon';
+  import AccountTypeField from './AccountTypeField.svelte';
   import Checkbox from '@ya-erm/svelte-ui/Checkbox';
   import {
-    accountTypes,
     maturityDate,
     maxTermMonths,
     wholeMonths,
@@ -59,19 +58,7 @@
 </script>
 
 <div class="type-currency">
-  <label>
-    {$translate('accounts.type')}
-    <span class="type-picker">
-      <select name="accountType" bind:value={type}>
-        <option value="">{$translate('accounts.unspecified')}</option>
-        {#each accountTypes as option (option)}
-          <option value={option}>{$translate(`accounts.type.${option}`)}</option>
-        {/each}
-      </select>
-      <span aria-hidden="true">{type ? $translate(`accounts.type.${type}`) : $translate('accounts.unspecified')}</span>
-      <span class="arrow" aria-hidden="true"><Icon name="mdi:chevron-down" size={1.2} /></span>
-    </span>
-  </label>
+  <AccountTypeField bind:value={type} />
   <CurrencyField label={$translate('accounts.currency')} name="currency" bind:value={currency} compact />
 </div>
 {#if type === 'savings' || type === 'deposit'}
@@ -136,7 +123,7 @@
 <style>
   .type-currency {
     display: grid;
-    grid-template-columns: minmax(0, 3fr) minmax(8.25rem, 2fr);
+    grid-template-columns: minmax(0, 1fr) clamp(8.25rem, 37%, 10rem);
     gap: 0.75rem;
   }
   .fields {
@@ -153,7 +140,6 @@
     gap: 0.45rem;
     min-width: 0;
   }
-  .type-picker,
   input {
     width: 100%;
     min-width: 0;
@@ -165,32 +151,7 @@
     color: var(--primary-text-color);
     font: inherit;
   }
-  .type-picker {
-    position: relative;
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 0.25rem;
-    flex-grow: 1;
-    padding: 0.45rem 0.625rem;
-    overflow-wrap: anywhere;
-  }
-  .arrow {
-    display: flex;
-    flex-shrink: 0;
-  }
-  /* Let long names wrap while retaining the platform's native selection menu. */
-  select {
-    position: absolute;
-    inset: 0;
-    width: 100%;
-    height: 100%;
-    font: inherit;
-    opacity: 0;
-    cursor: pointer;
-  }
-  input:focus-visible,
-  .type-picker:has(select:focus-visible) {
+  input:focus-visible {
     outline: 2px solid var(--active-color);
   }
   input[type='date'] {
@@ -201,8 +162,7 @@
   input::-webkit-date-and-time-value {
     text-align: left;
   }
-  :global(body.dark-mode) input,
-  :global(body.dark-mode) select {
+  :global(body.dark-mode) input {
     color-scheme: dark;
   }
   .hint {

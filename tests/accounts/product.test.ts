@@ -17,10 +17,18 @@ test('deposit dates, renewal and rate survive editing and hiding the balance', a
     await page.locator('.modal').getByText('Редактировать', { exact: true }).click();
     await expect(form).toBeVisible();
   };
-  await expect(field('accountType')).toHaveValue('');
+  const typeField = form.getByTestId('AccountTypeField');
+  const picker = page.getByTestId('AccountTypePortal');
+  const pick = async (label: string) => {
+    await typeField.click();
+    await picker.getByRole('button', { name: label, exact: true }).click();
+    await expect(picker).toHaveCount(0);
+    await expect(typeField).toHaveText(label);
+  };
+  await expect(typeField).toHaveText('Не указан');
   await expect(field('annualRate')).toHaveCount(0);
   const checkRow = async () => {
-    const type = await form.locator('.type-picker').boundingBox();
+    const type = await typeField.boundingBox();
     const currency = await form.getByTestId('CurrencyField').boundingBox();
     if (!type || !currency) throw new Error('Missing account fields');
     expect(type.x + type.width).toBeLessThan(currency.x);
@@ -32,7 +40,31 @@ test('deposit dates, renewal and rate survive editing and hiding the balance', a
   await page.screenshot({ path: testInfo.outputPath('account-empty-390.png'), animations: 'disabled' });
   await field('name').fill('Сбережения');
   await selectCurrency(page, 'RUB', form.getByTestId('CurrencyField'));
-  await field('accountType').selectOption('deposit');
+  await pick('Вклад');
+  await typeField.click();
+  const optionsList = picker.getByTestId('AccountTypeOption');
+  await expect(optionsList).toHaveText([
+    'Наличные',
+    'Банковский счёт',
+    'Кредитная карта',
+    'Накопительный счёт',
+    'Вклад',
+    'Брокерский счёт',
+    'Криптовалюта',
+    'Другое',
+    'Не указан',
+  ]);
+  const icons = optionsList.locator('.symbol svg');
+  await expect(icons).toHaveCount(9);
+  expect(await icons.evaluateAll((nodes) => new Set(nodes.map((node) => node.innerHTML)).size)).toBe(9);
+  await expect(picker.getByRole('button', { name: 'Вклад', exact: true })).toHaveAttribute('aria-pressed', 'true');
+  await page.mouse.move(0, 0);
+  await page.screenshot({ path: testInfo.outputPath('account-types-390.png'), animations: 'disabled' });
+  await page.goBack();
+  await expect(picker).toHaveCount(0);
+  await expect(typeField).toHaveText('Вклад');
+  await expect(field('name')).toHaveValue('Сбережения');
+  await expect(typeField.locator('svg')).toHaveCount(2);
   await field('annualRate').fill('-1');
   expect(await field('annualRate').evaluate((node: HTMLInputElement) => node.checkValidity())).toBe(false);
   await field('annualRate').fill('12,5');
@@ -61,6 +93,7 @@ test('deposit dates, renewal and rate survive editing and hiding the balance', a
   await save.click();
   await expect(form).toHaveCount(0);
   const summary = card.getByTestId('AccountProduct');
+  await expect(summary.locator('svg')).toHaveCount(1);
   await expect(summary).toContainText('Вклад');
   await expect(summary).toContainText('12,5% годовых');
   await expect(summary).toContainText('31.01.2026 – 31.01.2027');
@@ -84,7 +117,7 @@ test('deposit dates, renewal and rate survive editing and hiding the balance', a
   await edit();
   await expect(field('termMonths')).toHaveValue('');
   await expect(field('maturesOn')).toHaveValue('2027-01-25');
-  await field('accountType').selectOption('savings');
+  await pick('Накопительный счёт');
   await expect(field('termMonths')).toHaveCount(0);
   await checkRow();
   await page.setViewportSize({ width: 320, height: 680 });
@@ -98,13 +131,14 @@ test('deposit dates, renewal and rate survive editing and hiding the balance', a
   await save.click();
   await expect(summary).toHaveText('Накопительный счёт · 0% годовых');
   await openPathAsync(page, '/accounts/list');
+  await expect(page.getByTestId('AccountProduct').locator('svg')).toHaveCount(1);
   await expect(page.getByTestId('AccountProduct')).toHaveText('Накопительный счёт · 0% годовых');
   await openPathAsync(page, '/accounts');
   await edit();
-  await field('accountType').selectOption('deposit');
+  await pick('Вклад');
   await expect(field('openedOn')).toHaveValue('');
   await expect(form.getByLabel('Автопродление')).not.toBeChecked();
-  await field('accountType').selectOption('');
+  await pick('Не указан');
   await save.click();
   await expect(form).toHaveCount(0);
   await expect(summary).toHaveCount(0);

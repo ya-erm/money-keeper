@@ -2,14 +2,12 @@ import dayjs from 'dayjs';
 
 export const accountTypes = [
   'cash',
-  'card',
+  'bank',
   'credit_card',
-  'current',
-  'deposit',
   'savings',
-  'crypto',
-  'electronic_wallet',
+  'deposit',
   'brokerage',
+  'crypto',
   'other',
 ] as const;
 
@@ -27,6 +25,21 @@ export type AccountProduct =
       maturesOn?: string;
       autoRenew: boolean;
     };
+
+// Accounts saved on the preview before the type list was simplified.
+export function normalizeAccountProduct(
+  product: AccountProduct | { type: 'card' | 'current' | 'electronic_wallet' } | undefined,
+): AccountProduct | undefined {
+  switch (product?.type) {
+    case 'card':
+    case 'current':
+      return { type: 'bank' };
+    case 'electronic_wallet':
+      return { type: 'other' };
+    default:
+      return product;
+  }
+}
 
 // The end date must fit the four-digit years supported by the form and backups.
 export function maxTermMonths(openedOn: string): number {

@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { maturityDate, wholeMonths } from './accountProduct';
+import { maturityDate, normalizeAccountProduct, wholeMonths } from './accountProduct';
+
+it('maps preview types without assigning a type to older accounts', () => {
+  expect(normalizeAccountProduct({ type: 'current' })).toEqual({ type: 'bank' });
+  expect(normalizeAccountProduct({ type: 'card' })).toEqual({ type: 'bank' });
+  expect(normalizeAccountProduct({ type: 'electronic_wallet' })).toEqual({ type: 'other' });
+  expect(normalizeAccountProduct(undefined)).toBeUndefined();
+});
 
 describe('deposit terms', () => {
   it.each([

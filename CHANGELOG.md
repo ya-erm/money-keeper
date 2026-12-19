@@ -4,7 +4,7 @@
 
 ### Added
 
-- Choose an optional account type and record the annual interest rate on a savings account or term deposit. Deposits also support opening and maturity dates, a term in months and automatic renewal. These details appear on the account card and do not change balances or create transactions.
+- Choose from eight account types with distinct icons and record the annual interest rate on a savings account or term deposit. Deposits also support opening and maturity dates, a term in months and automatic renewal. These details appear on the account card and do not change balances or create transactions.
 - The account editor now opens full screen on phones.
 
 ## 2.43.4 - 2026-12-19

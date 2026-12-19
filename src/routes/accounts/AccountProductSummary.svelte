@@ -1,4 +1,6 @@
 <script lang="ts">
+  import Icon from '@ya-erm/svelte-ui/Icon';
+  import { accountTypeIcons } from './accountTypeIcons';
   import dayjs from 'dayjs';
   import { accountTypes, type AccountProduct } from '#lib/data/accountProduct.js';
   import { activeLocale, translate } from '#lib/translate/index.js';
@@ -26,13 +28,16 @@
 
 {#if accountTypes.includes(product.type)}
   <div class="summary" class:compact data-testId="AccountProduct">
-    <div>
-      {$translate(`accounts.type.${product.type}`)}
-      {#if rate != null}
-        · {$translate('accounts.rate_summary', {
-          values: { rate: rate.toLocaleString(locale, { maximumFractionDigits: 20 }) },
-        })}
-      {/if}
+    <div class="product-line">
+      <Icon name={accountTypeIcons[product.type]} size={1.125} />
+      <span
+        >{$translate(`accounts.type.${product.type}`)}
+        {#if rate != null}
+          · {$translate('accounts.rate_summary', {
+            values: { rate: rate.toLocaleString(locale, { maximumFractionDigits: 20 }) },
+          })}
+        {/if}</span
+      >
     </div>
     {#if !compact && (period || terms?.autoRenew)}
       <div class="period">
@@ -48,6 +53,15 @@
     font-size: 0.875rem;
     line-height: 1.35;
     text-align: center;
+  }
+  .product-line {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.25rem;
+  }
+  .compact .product-line {
+    justify-content: flex-start;
   }
   .period,
   .compact {
