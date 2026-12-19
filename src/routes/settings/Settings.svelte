@@ -44,6 +44,7 @@
   const [changePasswordModalOpened, openChangePasswordModal] = createBooleanStore();
 
   let showLogoutPortal = false;
+  $: balancesHidden = $settingsStore.hideBalances ?? false;
 
   const handleHideBalancesChange = async (value: boolean) => {
     await settingsService.updateSettings({ hideBalances: value });
@@ -70,14 +71,8 @@
   <ListSwitchItem
     icon="mdi:eye-off-outline"
     title={$translate('settings.hideBalances')}
-    checked={$settingsStore.hideBalances ?? false}
+    bind:checked={balancesHidden}
     onChange={handleHideBalancesChange}
-  />
-  <ListSwitchItem
-    icon="mdi:format-list-bulleted"
-    title={$translate('settings.flatAccountList')}
-    checked={$settingsStore.flatAccountList ?? false}
-    onChange={(value) => settingsService.updateSettings({ flatAccountList: value })}
   />
 </ListGroup>
 
@@ -108,7 +103,7 @@
     />
   {/if}
   <ListSelectItem
-    icon="ion:people"
+    icon="ion:people-outline"
     title={$translate('wallets.participants')}
     href={route('settings.participants')}
     value={$selectedParticipantStore?.name ?? ''}

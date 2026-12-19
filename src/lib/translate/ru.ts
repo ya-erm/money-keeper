@@ -555,7 +555,6 @@ export const ruDict: Dictionary = {
   'settings.integrations': 'Интеграции',
   'settings.common': 'Общее',
   'settings.darkMode': 'Тёмная тема',
-  'settings.flatAccountList': 'Плоский список счетов',
   'settings.hideBalances': 'Скрывать суммы',
   'settings.theme': 'Тема',
   'settings.theme.light': 'Светлая',

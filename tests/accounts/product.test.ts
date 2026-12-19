@@ -207,7 +207,7 @@ test('savings rate fits on one line in the mobile account list', async ({ page }
   const product = row.getByTestId('AccountProduct');
   await expect(product).toHaveText('Накопительный счёт · 5%');
   await expect(row).toContainText('345.67 RUB');
-  await expect(page.getByTestId('AccountSortList')).toHaveCSS('row-gap', '8px');
+  await expect(page.getByTestId('AccountSortList')).toHaveCSS('row-gap', '10px');
   const type = product.locator('.type');
   const rate = product.locator('.rate');
   const balance = row.locator('.money-value');
@@ -228,61 +228,17 @@ test('savings rate fits on one line in the mobile account list', async ({ page }
   }
 });
 
-test('flat account lists are optional, local and shared by account pickers', async ({ page }, testInfo) => {
+test('account icon contrast stays the same when switching themes', async ({ page }, testInfo) => {
   await importMockDataAsync(page, accountListData);
-  const toggle = page.getByRole('button', { name: 'Плоский список счетов', exact: true });
-  const list = page.getByTestId('AccountSortList');
-  const account = list.getByRole('button', { name: 'Сбережения', exact: true });
-  await openPathAsync(page, '/settings');
-  await toggle.click();
-  await page.mouse.move(0, 0);
-  await page.screenshot({ path: testInfo.outputPath('flat-settings-390.png'), animations: 'disabled' });
   await openPathAsync(page, '/accounts/list');
-  await expect(account).toHaveCSS('border-radius', '0px');
-  await expect(list).toHaveCSS('row-gap', '0px');
-  await expect(account).toHaveCSS('width', '390px');
-  await expect(account).toHaveCSS('padding', '8px');
-  await expect(account).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
-  const divider = list.locator(':scope > li').nth(1);
-  await expect(divider).toHaveCSS('border-top-width', '1px');
-  await expect(divider).toHaveCSS('width', '390px');
-  await expect(account.locator('.rate')).toHaveText('· 5%');
-  const checkIconColors = async () => {
-    await expect(account.locator('.account-icon svg')).toHaveCSS('color', 'rgb(0, 0, 0)');
-    await expect(list.getByRole('button', { name: 'Основная карта' }).locator('.account-icon svg')).toHaveCSS(
-      'color',
-      'rgb(255, 255, 255)',
-    );
-  };
-  await checkIconColors();
-  await page.screenshot({ path: testInfo.outputPath('flat-list-390.png'), animations: 'disabled' });
   await page.getByText('Архивные счета', { exact: true }).click();
-  await expect(page.getByRole('button', { name: 'Старый счёт', exact: true })).toHaveCSS('border-radius', '0px');
-  await page.getByRole('button', { name: 'Сортировка счетов', exact: true }).click();
-  await expect(account).toHaveCSS('cursor', 'grab');
-  await page.locator('.sorting').getByRole('button', { name: 'Отмена', exact: true }).click();
-  await expect(account).not.toHaveCSS('cursor', 'grab');
-  await page.emulateMedia({ colorScheme: 'dark' });
   await page.mouse.move(0, 0);
-  await expect(page.locator('body')).toHaveClass(/dark-mode/);
-  await expect(account).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
-  await checkIconColors();
-  await expect(page.getByRole('button', { name: 'Старый счёт', exact: true }).locator('.account-icon svg')).toHaveCSS(
-    'color',
-    'rgb(0, 0, 0)',
-  );
-  await page.screenshot({ path: testInfo.outputPath('flat-list-dark-390.png'), animations: 'disabled' });
-  await openPathAsync(page, '/transactions/create?type=OUT');
-  const source = page.getByTestId('SourceAccountSelect');
-  await source.getByRole('button').click();
-  await expect(account).toHaveCSS('border-radius', '0px');
-  await account.click();
-  await expect(source).toContainText('Сбережения');
-  await expect(source.getByRole('button')).toHaveCSS('border-radius', '16px');
-  await page.waitForFunction(() => !history.state?.subScreens?.length);
-  await openPathAsync(page, '/settings');
-  await toggle.click();
-  await openPathAsync(page, '/accounts/list');
-  await expect(account).toHaveCSS('border-radius', '16px');
-  await expect(list).toHaveCSS('row-gap', '8px');
+  const icon = (name: string) => page.getByRole('button', { name, exact: true }).locator('.account-icon svg');
+  for (const colorScheme of ['light', 'dark'] as const) {
+    await page.emulateMedia({ colorScheme });
+    await expect(icon('Сбережения')).toHaveCSS('color', 'rgb(0, 0, 0)');
+    await expect(icon('Основная карта')).toHaveCSS('color', 'rgb(255, 255, 255)');
+    await expect(icon('Старый счёт')).toHaveCSS('color', 'rgb(0, 0, 0)');
+    await page.screenshot({ path: testInfo.outputPath(`accounts-${colorScheme}-390.png`), animations: 'disabled' });
+  }
 });

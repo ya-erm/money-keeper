@@ -13,7 +13,6 @@
   export let balance: number | null = null;
   export let currencyRate: CurrencyRate | null = null;
   export let draggable = false;
-  export let flat = false;
 
   export let onClick: (account: Account) => void = () => {};
 
@@ -36,7 +35,6 @@
   aria-label={account.name}
   id={`account-list-item ${account.id}`}
   class="flex items-center justify-between"
-  class:flat
   class:draggable
   on:click={handleClick}
 >
@@ -95,16 +93,8 @@
     transition: box-shadow 0.2s ease-in-out;
     overflow: hidden;
   }
-  button.flat {
-    background: transparent;
-    border: 0;
-    border-radius: 0;
-  }
   @media (hover: hover) {
-    button.flat:hover {
-      background: var(--hover-background-color);
-    }
-    button:not(.flat):hover {
+    button:hover {
       box-shadow: 0.25rem 0.25rem 0.5rem 0 rgba(0, 0, 0, 0.1);
     }
   }

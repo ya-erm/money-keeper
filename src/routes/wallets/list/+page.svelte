@@ -113,7 +113,7 @@
       <Input bind:value={search} placeholder={$translate('common.search')} clearable />
     </SortingToolbar>
     <ul
-      class="items"
+      class="items card-gap"
       data-testId="WalletSortList"
       use:dndzone={{ items, dragDisabled: !sortable || busy, dropTargetStyle: {}, flipDurationMs: 200 }}
       on:consider={reordered}
@@ -137,7 +137,7 @@
     {#if !items.length}<p>{$translate('wallets.no_wallets')}</p>{/if}
     {#if archived.length && !sortable}<details>
         <summary>{$translate('wallets.archived')}</summary>
-        <ul class="items">
+        <ul class="items card-gap">
           {#each archived as wallet (wallet.id)}<li>
               <WalletListItem
                 {wallet}
@@ -162,7 +162,6 @@
   .items {
     display: flex;
     flex-direction: column;
-    gap: 1rem;
     list-style: none;
     margin: 0;
     padding: 0;

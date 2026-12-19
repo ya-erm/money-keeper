@@ -535,7 +535,6 @@ export type Messages =
   | 'settings.language'
   | 'settings.select_language'
   | 'settings.darkMode'
-  | 'settings.flatAccountList'
   | 'settings.hideBalances'
   | 'settings.theme'
   | 'settings.theme.light'

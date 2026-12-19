@@ -113,7 +113,7 @@
       <a class="create-wallet" href="/wallets/create?from=settings">{$translate('wallets.new')}</a>
     </div>
     {#if !$walletsStore.length}<p>{$translate('wallets.empty')}</p>{/if}
-    <div class="wallet-grid" data-testId="ActiveWallets">
+    <div class="wallet-grid card-gap" data-testId="ActiveWallets">
       {#each ordered.filter((wallet) => !wallet.archived) as wallet (wallet.id)}
         <WalletOverviewCard
           {wallet}
@@ -128,7 +128,7 @@
     </div>
     {#if ordered.some((wallet) => wallet.archived)}<details data-testId="ArchivedWallets">
         <summary>{$translate('wallets.archived')}</summary>
-        <div class="wallet-grid">
+        <div class="wallet-grid card-gap">
           {#each ordered.filter((wallet) => wallet.archived) as wallet (wallet.id)}
             <WalletOverviewCard
               {wallet}
@@ -188,7 +188,6 @@
   .wallet-grid {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 0.75rem;
   }
   @media (max-width: 767px) {
     .wallet-grid {

@@ -11,7 +11,7 @@
   $: groupings = $groupingsStore ?? [];
 </script>
 
-<ul class="flex-col gap-1">
+<ul class="flex-col card-gap">
   {#each groupings as grouping (grouping.id)}
     <li>
       <GroupingListItem {grouping} {onClick} />
