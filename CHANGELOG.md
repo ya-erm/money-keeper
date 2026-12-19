@@ -1,5 +1,17 @@
 # Changelog
 
+## 2.44.0 - 2026-12-19
+
+### Added
+
+- Choose from eight account types with distinct icons and record the annual interest rate on a savings account or term deposit. Deposits also support opening and maturity dates, a term in months and automatic renewal. These details appear on the account card and do not change balances or create transactions.
+- The account editor opens full screen on phones. Save from the header or the full-width button at the bottom. The account list shows a shorter rate label.
+
+### Changed
+
+- Set a consistent 10 px gap between account, debt, wallet, participant, exchange rate, saved place and analytics cards. The Participants setting now uses an outline icon.
+- Account icons keep a contrasting color against their background when switching themes.
+
 ## 2.43.4 - 2026-12-19
 
 ### Changed

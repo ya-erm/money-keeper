@@ -61,7 +61,7 @@
   </div>
   {#each currenciesGroups as currency (currency)}
     <h4 class="currency m-0"><CurrencyIcon code={currency} />{currency}</h4>
-    <div class="container">
+    <div class="container card-gap">
       {#each currencyRateByCurrency.get(currency) ?? [] as item (item.id)}
         <button class="card" on:click={() => changeCurrencyRate(item)} on:keypress={() => {}}>
           <b class="pair">
@@ -94,7 +94,6 @@
     margin-bottom: 0.25rem;
   }
   .container {
-    gap: 1rem;
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(130px, 1fr));
   }

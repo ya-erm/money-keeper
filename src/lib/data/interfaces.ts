@@ -1,5 +1,6 @@
 import type { DBSchema } from 'idb';
 
+import type { AccountProduct } from './accountProduct';
 import type { Snapshot } from './snapshot';
 
 export type WithOwner<T> = T & { owner: string };
@@ -108,6 +109,7 @@ export type Account = {
   archived?: boolean;
   hideBalance?: boolean;
   showReceiptScanButton?: boolean;
+  product?: AccountProduct;
 };
 
 export type AccountViewModel = Account & {

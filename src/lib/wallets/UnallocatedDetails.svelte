@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { getAccountIconBackground, getAccountIconForeground } from '#lib/accountIconColor.js';
   import Icon from '@ya-erm/svelte-ui/Icon';
   import { walletsStore } from '#lib/data/wallets.js';
   export let hidden = false;
@@ -30,8 +31,13 @@
       <div class="accounts">
         {#each orderedItems( group.accounts.map( (row) => ({ ...row, id: row.account.id }) ), $selectedParticipantStore?.accountsOrder ).filter((row) => row.amount !== 0) as row (row.id)}
           <div class="account" data-testId="UnallocatedAccount" data-account-id={row.id}>
-            <span class="account-icon"
-              ><Icon name={row.account.icon || 'mdi:credit-card-outline'} size={1.25} padding={0.5} /></span
+            <span class="account-icon" style:background={getAccountIconBackground(row.account.color)}
+              ><Icon
+                color={getAccountIconForeground(row.account.color)}
+                name={row.account.icon || 'mdi:credit-card-outline'}
+                size={1.25}
+                padding={0.5}
+              /></span
             >
             <span class="name">{row.account.name}</span>
             <span class="money" class:negative={!hidden && !$settingsStore.hideBalances && row.amount < 0}

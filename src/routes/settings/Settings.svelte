@@ -103,7 +103,7 @@
     />
   {/if}
   <ListSelectItem
-    icon="ion:people"
+    icon="ion:people-outline"
     title={$translate('wallets.participants')}
     href={route('settings.participants')}
     value={$selectedParticipantStore?.name ?? ''}

@@ -94,10 +94,17 @@
 >
   <div class="choices">
     <Input bind:value={search} placeholder={$translate('common.search')} clearable />
-    {#each choices as wallet (wallet.id)}
-      <WalletListItem {wallet} balances={$walletOverviewStore.get(wallet.id) ?? []} onClick={() => choose(wallet.id)} />
-    {/each}
-    {#if !choices.length}<p>{$translate('wallets.no_wallets')}</p>{/if}
+    {#if choices.length}
+      <div class="flex-col card-gap">
+        {#each choices as wallet (wallet.id)}
+          <WalletListItem
+            {wallet}
+            balances={$walletOverviewStore.get(wallet.id) ?? []}
+            onClick={() => choose(wallet.id)}
+          />
+        {/each}
+      </div>
+    {:else}<p>{$translate('wallets.no_wallets')}</p>{/if}
   </div>
 </SubScreen>
 
@@ -135,9 +142,9 @@
     flex-shrink: 0;
   }
   .choices {
+    gap: 1rem;
     display: flex;
     flex-direction: column;
-    gap: 1rem;
     padding: 1rem;
   }
   p {

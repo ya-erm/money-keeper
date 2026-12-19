@@ -42,9 +42,11 @@ test('settings show the selected participant, with one or two columns of wallets
   const participants = link('/settings/participants');
   await expect(participants).toHaveAccessibleName('Участники');
   await expect(link('/settings/wallets')).toHaveAccessibleName('Кошельки');
+  await expect(participants.locator('.setting-icon svg path').first()).toHaveAttribute('fill', 'none');
   const select = async (id: string) => {
     await participants.click();
     const picker = page.getByTestId('ParticipantPicker');
+    await expect(page.getByTestId('ParticipantsPage').locator('ul')).toHaveCSS('row-gap', '10px');
     await picker.selectOption(id);
     await expect(picker).toBeEnabled();
     await page.getByRole('button', { name: 'Назад', exact: true }).click();
@@ -69,6 +71,7 @@ test('settings show the selected participant, with one or two columns of wallets
     for (const grid of [active, archived]) {
       const cards = grid.getByTestId('WalletCard');
       await expect(cards).toHaveCount(3);
+      await expect(cards.first().locator('..')).toHaveCSS('gap', '10px');
       await expect
         .poll(() => cards.evaluateAll((items) => new Set(items.map((item) => item.getBoundingClientRect().left)).size))
         .toBe(columns);

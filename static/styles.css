@@ -189,6 +189,9 @@ a {
 .gap-1 {
   gap: 1rem;
 }
+.card-gap {
+  gap: 10px;
+}
 
 /* Padding */
 .p-0\.5 {

@@ -77,7 +77,7 @@
     rightSlotProps={{ onCreate: () => (creating = true) }}
   >
     <div class="debts-page">
-      <div class="summary" aria-label={$translate('debts.title')}>
+      <div class="summary card-gap" aria-label={$translate('debts.title')}>
         {#each ['in', 'out'] as side (side)}
           <div class="summary-card">
             <span class="caption">{$translate(side === 'in' ? 'debts.receivable' : 'debts.payable')}</span>
@@ -129,7 +129,7 @@
             >{$translate('debts.archived')}</button
           >
         </div>
-        <div class="people-list">
+        <div class="flex-col card-gap">
           {#each visiblePeople.slice(0, limit) as person (person.contact.id)}<button
               type="button"
               class="person"
@@ -194,7 +194,6 @@
   .summary {
     display: grid;
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-    gap: 0.75rem;
   }
   .summary-card {
     min-width: 0;
@@ -284,11 +283,6 @@
   .filters button[aria-pressed='true'] {
     color: var(--active-color);
     border-color: var(--active-color);
-  }
-  .people-list {
-    display: flex;
-    flex-direction: column;
-    gap: 0.75rem;
   }
   .person {
     display: flex;

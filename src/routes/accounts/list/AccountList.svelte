@@ -164,7 +164,7 @@
   {/if}
 
   <ul
-    class="flex-col gap-1 px-1"
+    class="flex-col card-gap px-1"
     data-testId="AccountSortList"
     use:dndzone={{
       items: sortedAccounts,
@@ -206,7 +206,7 @@
           </div>
         </SpoilerToggle>
       </div>
-      <ul class="flex-col gap-1 pt-1 px-1">
+      <ul class="flex-col card-gap pt-1 px-1">
         {#each archivedAccounts as account (account.id)}
           <li animate:flip={{ duration: flipDurationMs }}>
             <AccountListItem
