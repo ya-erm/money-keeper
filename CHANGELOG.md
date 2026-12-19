@@ -1,5 +1,12 @@
 # Changelog
 
+## 2.43.4 - 2026-12-19
+
+### Changed
+
+- The main settings page now shows the name of the selected participant.
+- Wallet settings show two columns on desktop and one on mobile, including archived wallets.
+
 ## 2.43.3 - 2026-12-19
 
 ### Fixed
