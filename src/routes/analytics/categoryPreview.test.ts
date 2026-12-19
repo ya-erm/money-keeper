@@ -22,7 +22,7 @@ const transaction = (
 });
 
 describe('getExpenseCategoriesPreview', () => {
-  it('ignores a fully allocated debt on a hidden account and counts only the personal share of a split expense', () => {
+  it('keeps zero debt categories and counts only the personal share of a split expense', () => {
     const result = getExpenseCategoriesPreview(
       [
         transaction('1', 'Loan', 50, {
@@ -37,8 +37,11 @@ describe('getExpenseCategoriesPreview', () => {
       new Date('2026-09-15'),
     );
 
-    expect(result.hasHiddenBalanceAccount).toBe(false);
-    expect(result.categories).toEqual([{ id: 'Food', name: 'Food', amount: 10, percentage: 100 }]);
+    expect(result.hasHiddenBalanceAccount).toBe(true);
+    expect(result.categories).toEqual([
+      { id: 'Food', name: 'Food', amount: 10, percentage: 100 },
+      { id: 'Loan', name: 'Loan', amount: 0, percentage: 0 },
+    ]);
   });
 
   it('hides totals when an included expense is locally hidden and keeps category percentages', () => {

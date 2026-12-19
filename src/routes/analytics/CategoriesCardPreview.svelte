@@ -6,6 +6,7 @@
   import { findRate, formatMoney } from '#lib/utils/index.js';
 
   import { getExpenseCategoriesPreview } from './categoryPreview';
+  import { debtGroupId } from './categories/categoryGroup';
 
   const colors = ['#2997d6', '#23a455', '#f3aa18'];
   const otherColor = '#a8adb4';
@@ -35,20 +36,23 @@
   ];
   $: donutGradient = (() => {
     let start = 0;
-    const segments = legendItems.map((item) => {
-      const end = start + item.percentage;
-      const segment = `${item.color} ${start}% ${end}%`;
-      start = end;
-      return segment;
-    });
+    if (!preview.total) return 'var(--border-color)';
+    const segments = legendItems
+      .filter((item) => item.percentage > 0)
+      .map((item) => {
+        const end = start + item.percentage;
+        const segment = `${item.color} ${start}% ${end}%`;
+        start = end;
+        return segment;
+      });
     return `conic-gradient(${segments.join(', ')})`;
   })();
 
   const formatPercent = (value: number) => `${formatMoney(value, { maxPrecision: value >= 10 ? 0 : 1 })}%`;
 </script>
 
-<div class="categories-preview" class:empty={!preview.total}>
-  {#if preview.total}
+<div class="categories-preview" class:empty={!legendItems.length}>
+  {#if legendItems.length}
     <span class="donut" style:background={donutGradient} aria-hidden="true"></span>
     <ol
       class="category-legend"
@@ -59,7 +63,7 @@
         <li>
           <span class="category-name">
             <span class="color" style:background-color={item.color}></span>
-            <span class="name">{item.name}</span>
+            <span class="name">{item.id === debtGroupId ? $translate('system.category.debt_out') : item.name}</span>
           </span>
           {#if !balancesHidden}
             <span class="amount">{formatMoney(-item.amount, { currency: mainCurrency, maxPrecision: 0 })}</span>

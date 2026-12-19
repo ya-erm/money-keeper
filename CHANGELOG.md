@@ -4,7 +4,7 @@
 
 ### Fixed
 
-- Category analytics now omit payments entirely allocated to debts or repayments. For split payments, the operation list shows the amount counted in the category, its currency conversion when available, and the original payment total.
+- Category analytics show the amount counted toward the category alongside the full payment. Debts and repayments with no personal share stay visible with a zero amount, including in categories that total zero.
 
 ## 2.43.2 - 2026-12-18
 

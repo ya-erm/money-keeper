@@ -3,6 +3,7 @@ import { personalAmount } from '#lib/debts/calculations.js';
 
 import type { TransactionViewModel } from '#lib/data/interfaces.js';
 import { isBalanceHidden, type LocalBalanceVisibility } from '#lib/utils/isBalanceHidden.js';
+import { categoryGroupId } from './categories/categoryGroup';
 
 export type ExpenseCategoryPreview = {
   id: string;
@@ -33,10 +34,10 @@ export function getExpenseCategoriesPreview(
 
   for (const transaction of transactions) {
     const transactionDate = dayjs(transaction.date);
+    const categoryId = categoryGroupId(transaction);
     if (
       transaction.category.type !== 'OUT' ||
-      transaction.category.system ||
-      transaction.excludeFromAnalysis ||
+      categoryId === null ||
       transactionDate.isBefore(start) ||
       !transactionDate.isBefore(end)
     ) {
@@ -44,19 +45,16 @@ export function getExpenseCategoriesPreview(
     }
 
     const ownAmount = personalAmount(transaction);
-    if (transaction.debt && ownAmount === 0) continue;
-    const current = amounts.get(transaction.categoryId);
-    const amount = ownAmount * getRate(transaction.account.currency);
+    const current = amounts.get(categoryId);
+    const amount = ownAmount === 0 ? 0 : ownAmount * getRate(transaction.account.currency);
     hasHiddenBalanceAccount ||= isBalanceHidden(null, transaction.account, localVisibility);
-    amounts.set(transaction.categoryId, {
+    amounts.set(categoryId, {
       name: transaction.category.name,
       amount: (current?.amount ?? 0) + amount,
     });
   }
 
-  const allCategories = Array.from(amounts, ([id, value]) => ({ id, ...value }))
-    .filter((category) => category.amount > 0)
-    .sort((a, b) => b.amount - a.amount);
+  const allCategories = Array.from(amounts, ([id, value]) => ({ id, ...value })).sort((a, b) => b.amount - a.amount);
   const total = allCategories.reduce((sum, category) => sum + category.amount, 0);
   const topCategories = allCategories.slice(0, limit);
   const otherAmount = allCategories.slice(limit).reduce((sum, category) => sum + category.amount, 0);

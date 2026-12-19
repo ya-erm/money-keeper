@@ -33,6 +33,7 @@
 
   $: incoming = transaction.category.type === 'IN';
   $: outgoing = transaction.category.type === 'OUT';
+  $: zeroShare = !!categoryShare && amountOverride === 0;
   $: isTransfer = !!transaction.linkedTransaction;
   $: percentages = allocationPercentages(transaction.walletAllocation);
   $: sharedWalletOperation = percentages.length > 1;
@@ -241,8 +242,12 @@
           {formatMoney(transaction.anotherCurrencyAmount, { currency: transaction.anotherCurrency ?? undefined })}
         </span>
       {/if}
-      <span class="amount" class:incoming class:outgoing>
-        <span>{incoming ? '+' : outgoing ? '-' : ''}{formatMoney(amountOverride ?? transaction.amount)}</span>
+      <span class="amount" class:incoming={incoming && !zeroShare} class:outgoing={outgoing && !zeroShare}>
+        <span
+          >{zeroShare ? '' : incoming ? '+' : outgoing ? '-' : ''}{formatMoney(
+            amountOverride ?? transaction.amount,
+          )}</span
+        >
         <span class="small-text">{transaction.account.currency}</span>
       </span>
       {#if linkedAmountOverride !== null && transaction.linkedTransaction}
@@ -262,7 +267,7 @@
         <span class="other-money-value">
           {formatMoney(Math.abs(categoryShare.sum), { currency: categoryShare.currency })}
         </span>
-      {:else if currencyRate}
+      {:else if currencyRate && !zeroShare}
         <span class="other-money-value">
           {formatMoney((amountOverride ?? transaction.amount) * rate, { currency: otherCurrency })}
         </span>

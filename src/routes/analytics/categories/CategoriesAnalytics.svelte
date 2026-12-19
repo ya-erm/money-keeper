@@ -14,13 +14,20 @@
   import { translate } from '#lib/translate/index.js';
   import Icon from '@ya-erm/svelte-ui/Icon';
   import HiddenMoney from '#lib/ui/HiddenMoney.svelte';
-  import { findRate, formatMoney, groupByKey, hasHiddenBalanceAccount, isBalanceHidden } from '#lib/utils/index.js';
+  import {
+    findRate,
+    formatMoney,
+    groupBySelector,
+    hasHiddenBalanceAccount,
+    isBalanceHidden,
+  } from '#lib/utils/index.js';
 
   import TransactionList from '../../transactions/TransactionList.svelte';
 
   import { analyticsBalancesVisibilityMode } from '../store';
   import CategoryBreakdown, { type BreakdownRow } from './CategoryBreakdown.svelte';
   import MonthSelect from './MonthSelect.svelte';
+  import { categoryGroupId, debtGroupId } from './categoryGroup';
   import { groupTransactionsByComment } from './groupTransactionsByComment';
   import { intervalEndStore, intervalStartStore, intervalTypeStore } from './store';
   import { splitWalletAmount, walletDistribution, type WalletOption } from '#lib/wallets/distribution.js';
@@ -66,11 +73,7 @@
   $: findRateFn = (currency: string) => findRate(currencyRates, mainCurrency, currency);
 
   $: periodTransactions = transactions.filter(
-    (t) =>
-      dayjs(t.date).isAfter(startDate) &&
-      dayjs(t.date).isBefore(endDate) &&
-      !t.excludeFromAnalysis &&
-      !t.category.system,
+    (t) => dayjs(t.date).isAfter(startDate) && dayjs(t.date).isBefore(endDate) && categoryGroupId(t) !== null,
   );
 
   $: knownWalletIds = new Set(options.map(({ id }) => id));
@@ -82,12 +85,12 @@
   $: analyticsAmounts = new Map<string, AnalyticsAmount>(
     periodTransactions.map((transaction) => {
       const accountAmount = personalAmount(transaction);
-      if (transaction.debt && accountAmount === 0) {
-        return [transaction.id, { sum: 0, accountAmount, excluded: true }];
-      }
-      const signedRate = (transaction.category.type === 'IN' ? 1 : -1) * findRateFn(transaction.account.currency);
+      const signedRate =
+        accountAmount === 0
+          ? 0
+          : (transaction.category.type === 'IN' ? 1 : -1) * findRateFn(transaction.account.currency);
       const fullAmount = accountAmount * signedRate;
-      const needsWalletDetails = walletsEnabled && transaction.categoryId === selectedCategoryId;
+      const needsWalletDetails = walletsEnabled && categoryGroupId(transaction) === selectedCategoryId;
       if (!selectedWalletIds && !showDistribution && !needsWalletDetails) {
         return [transaction.id, { sum: fullAmount, accountAmount }];
       }
@@ -104,12 +107,12 @@
       }
       if (!selectedWalletIds) return [transaction.id, { sum: fullAmount, accountAmount, shares }];
       const sum = selectedAmount * signedRate;
-      return [transaction.id, { sum, accountAmount: selectedAmount, shares, excluded: sum === 0 }];
+      return [transaction.id, { sum, accountAmount: selectedAmount, shares, excluded: shares.size === 0 }];
     }),
   );
   $: filteredTransactions = periodTransactions.filter((transaction) => !analyticsAmounts.get(transaction.id)?.excluded);
 
-  $: transactionsByCategories = groupByKey(filteredTransactions, 'categoryId');
+  $: transactionsByCategories = groupBySelector(filteredTransactions, (transaction) => categoryGroupId(transaction)!);
   $: groups = Object.entries(transactionsByCategories)
     .map(([categoryId, transactions]) => {
       const category = categories.find((c) => c.id === categoryId) ?? transactions?.[0]?.category;
@@ -207,7 +210,11 @@
           >
             <div class="category">
               <Icon name={group.category?.icon ?? 'mdi:help'} />
-              <span>{group.category?.name ?? group.categoryId}</span>
+              <span
+                >{group.categoryId === debtGroupId
+                  ? $translate('system.category.debt_out')
+                  : (group.category?.name ?? group.categoryId)}</span
+              >
             </div>
             <div class="category-values">
               <span class="amount">
