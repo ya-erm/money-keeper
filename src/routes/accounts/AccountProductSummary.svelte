@@ -10,6 +10,7 @@
 
   $: locale = $activeLocale ?? 'en-US';
   $: rate = 'annualRate' in product ? product.annualRate : undefined;
+  $: formattedRate = rate?.toLocaleString(locale, { maximumFractionDigits: 20 });
   $: terms = product.type === 'deposit' ? product : undefined;
   $: dateFormat = locale === 'ru-RU' ? 'DD.MM.YYYY' : 'MMM D, YYYY';
   $: start = terms?.openedOn && dayjs(terms.openedOn).format(dateFormat);
@@ -30,14 +31,14 @@
   <div class="summary" class:compact data-testId="AccountProduct">
     <div class="product-line">
       <Icon name={accountTypeIcons[product.type]} size={1.125} />
-      <span
-        >{$translate(`accounts.type.${product.type}`)}
-        {#if rate != null}
-          · {$translate('accounts.rate_summary', {
-            values: { rate: rate.toLocaleString(locale, { maximumFractionDigits: 20 }) },
-          })}
-        {/if}</span
-      >
+      <span class="type">{$translate(`accounts.type.${product.type}`)}</span>
+      {#if formattedRate}
+        <span class="rate"
+          >· {compact
+            ? `${formattedRate}%`
+            : $translate('accounts.rate_summary', { values: { rate: formattedRate } })}</span
+        >
+      {/if}
     </div>
     {#if !compact && (period || terms?.autoRenew)}
       <div class="period">
@@ -50,6 +51,7 @@
 <style>
   .summary {
     width: 100%;
+    color: var(--secondary-text-color);
     font-size: 0.875rem;
     line-height: 1.35;
     text-align: center;
@@ -63,9 +65,14 @@
   .compact .product-line {
     justify-content: flex-start;
   }
-  .period,
-  .compact {
-    color: var(--secondary-text-color);
+  .compact .type {
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+  }
+  .rate {
+    flex-shrink: 0;
+    white-space: nowrap;
   }
   .compact {
     text-align: start;

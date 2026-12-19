@@ -548,6 +548,7 @@ export const enDict: Dictionary = {
   'settings.integrations': 'Integrations',
   'settings.common': 'Common',
   'settings.darkMode': 'Dark mode',
+  'settings.flatAccountList': 'Flat account list',
   'settings.hideBalances': 'Hide amounts',
   'settings.theme': 'Theme',
   'settings.theme.light': 'Light',

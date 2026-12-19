@@ -34,6 +34,8 @@
   let selectedTags = account?.tagIds;
   let product = account?.product;
   let form: HTMLFormElement;
+  let saving = false;
+  $: saveDisabled = saving || !currency || !name.trim();
   const close = () => (opened = false);
   let showReceiptScanButton = account?.showReceiptScanButton ?? false;
 
@@ -53,23 +55,28 @@
   };
 
   const handleSave = async (archived = account?.archived) => {
-    if (!currency || !name.trim() || !form.reportValidity()) return;
-    const existingAccount = account;
-    const id = existingAccount?.id ?? uuid();
-    await accountsService.save({
-      ...(existingAccount && accountsService.getById(id)),
-      product,
-      id,
-      name,
-      icon,
-      color: iconBackground,
-      currency,
-      tagIds: selectedTags,
-      archived,
-      showReceiptScanButton,
-    });
-    if (!existingAccount) await onCreate?.(id);
-    opened = false;
+    if (saveDisabled || !form.reportValidity()) return;
+    saving = true;
+    try {
+      const existingAccount = account;
+      const id = existingAccount?.id ?? uuid();
+      await accountsService.save({
+        ...(existingAccount && accountsService.getById(id)),
+        product,
+        id,
+        name,
+        icon,
+        color: iconBackground,
+        currency,
+        tagIds: selectedTags,
+        archived,
+        showReceiptScanButton,
+      });
+      if (!existingAccount) await onCreate?.(id);
+      opened = false;
+    } finally {
+      saving = false;
+    }
   };
 
   let deleteModalOpened = false;
@@ -90,6 +97,13 @@
   visible={opened}
   title={$translate(account ? 'accounts.edit_account' : 'accounts.new_account')}
   onBack={close}
+  rightSlot={Button}
+  rightSlotProps={{
+    text: $translate('common.done'),
+    appearance: 'transparent',
+    disabled: saveDisabled,
+    onClick: () => form.requestSubmit(),
+  }}
   testId="AccountEditorPortal"
   width="30rem"
   manageHistory={!!account}
@@ -135,30 +149,33 @@
       />
     </div>
     <Checkbox bind:checked={showReceiptScanButton} label={$translate('accounts.show_receipt_scan_button')} />
-    <div class="actions" class:editing={!!account}>
-      {#if !!account}
-        {#if account?.archived}
+    <div class="actions" class:archived={account?.archived}>
+      {#if account?.archived}
+        <Button
+          bordered
+          color="danger"
+          appearance="transparent"
+          text={$translate('common.delete')}
+          disabled={saving}
+          onClick={() => (deleteModalOpened = true)}
+        />
+        <Button
+          bordered
+          text={$translate('accounts.restore')}
+          disabled={saveDisabled}
+          onClick={() => handleSave(false)}
+        />
+      {:else}
+        {#if account}
           <Button
-            bordered
             color="danger"
             appearance="transparent"
-            text={$translate('common.delete')}
-            onClick={() => (deleteModalOpened = true)}
-          />
-        {:else}
-          <Button
-            bordered
-            color="secondary"
-            appearance="transparent"
             text={$translate('accounts.archive')}
+            disabled={saveDisabled}
             onClick={() => handleSave(true)}
           />
         {/if}
-      {/if}
-      {#if account?.archived}
-        <Button bordered text={$translate('accounts.restore')} onClick={() => handleSave(false)} />
-      {:else}
-        <Button bordered text={$translate('common.save')} type="submit" disabled={!currency || !name.trim()} />
+        <Button bordered text={$translate('common.save')} type="submit" disabled={saveDisabled} />
       {/if}
     </div>
   </form>
@@ -205,13 +222,24 @@
   .actions {
     margin-top: auto;
     display: grid;
-    gap: 1rem;
+    gap: 0.5rem;
     padding-top: 0.5rem;
   }
-  .editing {
+  .actions :global(button:disabled),
+  :global(.sub-screen):has(.account-form) :global(.navigation-right-button button:disabled) {
+    opacity: 0.5;
+    cursor: default;
+  }
+  .actions.archived {
+    gap: 1rem;
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
+  @media (max-width: 374px) {
+    :global(.sub-screen):has(.account-form) :global(.navigation-title) {
+      font-size: 1.05rem;
+    }
+  }
   .account-name-row {
     display: grid;
     grid-template-columns: auto minmax(0, 1fr);

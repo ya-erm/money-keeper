@@ -14,7 +14,13 @@
   import Spoiler from '@ya-erm/svelte-ui/Spoiler';
   import SpoilerToggle from '@ya-erm/svelte-ui/SpoilerToggle';
 
-  import { currencyRatesStore, memberSettingsStore, membersService, operationsStore } from '#lib/data/index.js';
+  import {
+    currencyRatesStore,
+    memberSettingsStore,
+    membersService,
+    operationsStore,
+    settingsStore,
+  } from '#lib/data/index.js';
   import type { Account, AccountViewModel, Participant } from '#lib/data/interfaces.js';
   import { translate } from '#lib/translate/index.js';
   import { calculateBalance, findCurrencyRate, groupBySelector, pastOperationsPredicate } from '#lib/utils/index.js';
@@ -30,6 +36,7 @@
 
   $: currencyRates = $currencyRatesStore;
   $: settings = $memberSettingsStore;
+  $: flat = $settingsStore.flatAccountList ?? false;
 
   $: operationsByAccount = groupBySelector($operationsStore, (t) => t.account.id);
 
@@ -164,7 +171,8 @@
   {/if}
 
   <ul
-    class="flex-col gap-1 px-1"
+    class="flex-col"
+    class:flat
     data-testId="AccountSortList"
     use:dndzone={{
       items: sortedAccounts,
@@ -185,6 +193,7 @@
       >
         <div class="row-content">
           <AccountListItem
+            {flat}
             {account}
             {onClick}
             currencyRate={findCurrencyRate(currencyRates, settings?.currency, account.currency)}
@@ -206,10 +215,11 @@
           </div>
         </SpoilerToggle>
       </div>
-      <ul class="flex-col gap-1 pt-1 px-1">
+      <ul class="flex-col pt-1" class:flat>
         {#each archivedAccounts as account (account.id)}
           <li animate:flip={{ duration: flipDurationMs }}>
             <AccountListItem
+              {flat}
               {account}
               {onClick}
               currencyRate={findCurrencyRate(currencyRates, settings?.currency, account.currency)}
@@ -251,6 +261,7 @@
   }
   .sticky {
     position: sticky;
+    z-index: 1;
     top: 0;
   }
   .header {
@@ -277,5 +288,14 @@
   ul {
     list-style: none;
     margin: 0;
+    padding-inline: 1rem;
+    gap: 0.5rem;
+  }
+  ul.flat {
+    padding-inline: 0;
+    gap: 0;
+  }
+  .flat > li + li {
+    border-top: 1px solid var(--border-color);
   }
 </style>

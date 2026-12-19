@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { getAccountIconForeground } from '#lib/accountIconColor.js';
+  import { getAccountIconBackground, getAccountIconForeground } from '#lib/accountIconColor.js';
   import type { AccountViewModel, CurrencyRate } from '#lib/data/interfaces.js';
   import { settingsStore } from '#lib/data/index.js';
   import { localAccountBalancesHidden } from '#lib/accountBalanceVisibility.js';
@@ -40,7 +40,10 @@
 
 <div class="w-full h-full p-1 flex-col items-center justify-between" data-testId="AccountCard">
   <div class="w-full flex items-center gap-0.5">
-    <div class="account-icon flex items-center justify-center" style:background={account.color}>
+    <div
+      class="account-icon flex items-center justify-center"
+      style:background={getAccountIconBackground(account.color)}
+    >
       <Icon
         name={account.icon || 'mdi:briefcase-outline'}
         color={getAccountIconForeground(account.color)}
@@ -116,7 +119,6 @@
   }
   .account-icon {
     border-radius: 100%;
-    background-color: var(--background-color);
   }
   .account-tags {
     font-size: 0.9rem;
