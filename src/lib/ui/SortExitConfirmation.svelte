@@ -1,4 +1,5 @@
 <script lang="ts">
+  import ConfirmationActions from '#lib/ui/ConfirmationActions.svelte';
   import Button from '@ya-erm/svelte-ui/Button';
   import Modal from '@ya-erm/svelte-ui/Modal';
   import { translate } from '#lib/translate/index.js';
@@ -16,8 +17,9 @@
   <Modal bind:opened={visible} {onClose} id="unsaved-sorting" header={$translate('wallets.unsaved_order')} width={22}>
     <div class="flex-col gap-1" data-testId="UnsavedSortDialog" use:fitDialogToViewport>
       <p>{$translate('wallets.unsaved_order_description')}</p>
-      <Button text={$translate('common.save')} disabled={busy} onClick={onSave} />
-      <Button text={$translate('wallets.discard_order')} color="secondary" disabled={busy} onClick={onDiscard} />
+      <ConfirmationActions onCancel={onDiscard} disabled={busy} cancelLabel={$translate('wallets.discard_order')}>
+        <Button text={$translate('common.save')} disabled={busy} onClick={onSave} />
+      </ConfirmationActions>
     </div>
   </Modal>
 {/if}

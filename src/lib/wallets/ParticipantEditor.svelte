@@ -1,4 +1,5 @@
 <script lang="ts">
+  import ConfirmationActions from '#lib/ui/ConfirmationActions.svelte';
   import { goto } from '$app/navigation';
   import { v4 as uuid } from 'uuid';
   import Button from '@ya-erm/svelte-ui/Button';
@@ -124,15 +125,10 @@
 </Layout>
 <Modal bind:opened={deleteOpened} width={22} header={$translate('wallets.delete_participant_confirm')}>
   <p>{$translate('wallets.delete_participant_description')}</p>
-  <div class="mt-1 grid-col-2 gap-1" data-testId="DeleteParticipantConfirmation">
-    <Button color="danger" disabled={busy} text={$translate('common.delete')} onClick={remove} />
-    <Button
-      color="white"
-      bordered
-      disabled={busy}
-      text={$translate('common.cancel')}
-      onClick={() => (deleteOpened = false)}
-    />
+  <div class="mt-1" data-testId="DeleteParticipantConfirmation">
+    <ConfirmationActions onCancel={() => (deleteOpened = false)} disabled={busy}>
+      <Button color="danger" disabled={busy} text={$translate('common.delete')} onClick={remove} />
+    </ConfirmationActions>
   </div>
 </Modal>
 

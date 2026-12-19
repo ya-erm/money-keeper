@@ -195,6 +195,8 @@ export const ruDict: Dictionary = {
   'accounts.sort': 'Сортировка счетов',
   'accounts.archived_accounts': 'Архивные счета',
   'accounts.archive': 'В архив',
+  'accounts.archive_confirm': 'Переместить счёт «{name}» в архив?',
+  'accounts.archive_description': 'Операции сохранятся. Счёт можно будет восстановить в любое время.',
   'accounts.archived': 'В архиве',
   'accounts.restore': 'Восстановить',
   'accounts.correct_balance': 'Коррекция суммы',

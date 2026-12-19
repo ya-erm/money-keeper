@@ -1,5 +1,14 @@
 # Changelog
 
+## 2.45.1 - 2026-12-19
+
+### Changed
+
+- Archiving an account now requires confirmation. You can save edits to an archived account without restoring it.
+- The account name label sits above the input. The archive status now appears above the Delete and Restore buttons.
+- Account cards show the account type below the name, before tags. Interest rates and deposit terms stay at the bottom.
+- Confirmation dialogs now place Cancel on the left and the action on the right.
+
 ## 2.45.0 - 2026-12-19
 
 ### Added

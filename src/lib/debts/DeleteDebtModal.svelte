@@ -1,4 +1,5 @@
 <script lang="ts">
+  import ConfirmationActions from '#lib/ui/ConfirmationActions.svelte';
   import Button from '@ya-erm/svelte-ui/Button';
   import Modal from '#lib/ui/Modal.svelte';
   import { translate } from '#lib/translate/index.js';
@@ -26,15 +27,7 @@
 <Modal bind:opened header={$translate('common.delete')} width={22} {manageHistory}>
   <div data-testId="DebtDeleteConfirm">
     <p class="message">{$translate(linkedOperation ? 'debts.delete_payment' : 'debts.delete_confirm')}</p>
-    <div class="grid-col-2 gap-1">
-      <Button
-        color="white"
-        bordered
-        disabled={deleting}
-        onClick={() => (opened = false)}
-        text={$translate('common.cancel')}
-        testId="CancelDebtDeletion"
-      />
+    <ConfirmationActions onCancel={() => (opened = false)} disabled={deleting} cancelTestId="CancelDebtDeletion">
       <Button
         color="danger"
         disabled={deleting}
@@ -42,7 +35,7 @@
         text={$translate('common.delete')}
         testId="ConfirmDebtDeletion"
       />
-    </div>
+    </ConfirmationActions>
   </div>
 </Modal>
 

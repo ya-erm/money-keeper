@@ -1,4 +1,5 @@
 <script lang="ts">
+  import ConfirmationActions from '#lib/ui/ConfirmationActions.svelte';
   import dayjs from 'dayjs';
   import { onMount } from 'svelte';
 
@@ -236,10 +237,11 @@
 >
   <div class="flex-col gap-1">
     <p class="m-0">{$translate('api_tokens.revoke_confirm', { values: { id: revokingToken?.id ?? '' } })}</p>
-    <Button color="danger" onClick={handleRevoke} disabled={$revoking}>
-      {$translate('api_tokens.revoke')}
-    </Button>
-    <Button color="white" bordered onClick={() => (revokingToken = null)}>{$translate('common.cancel')}</Button>
+    <ConfirmationActions onCancel={() => (revokingToken = null)} disabled={$revoking}>
+      <Button color="danger" onClick={handleRevoke} disabled={$revoking}>
+        {$translate('api_tokens.revoke')}
+      </Button>
+    </ConfirmationActions>
   </div>
 </Modal>
 

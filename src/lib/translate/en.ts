@@ -194,6 +194,8 @@ export const enDict: Dictionary = {
   'accounts.sort': 'Sort accounts',
   'accounts.archived_accounts': 'Archived accounts',
   'accounts.archive': 'Archive',
+  'accounts.archive_confirm': 'Archive “{name}”?',
+  'accounts.archive_description': 'Your transactions will be kept. You can restore the account at any time.',
   'accounts.archived': 'Archived',
   'accounts.restore': 'Restore',
   'accounts.correct_balance': 'Correct balance',

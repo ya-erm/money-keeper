@@ -1,4 +1,5 @@
 <script lang="ts">
+  import ConfirmationActions from '#lib/ui/ConfirmationActions.svelte';
   import { onMount } from 'svelte';
   import type { Map, Marker } from 'leaflet';
   import 'leaflet/dist/leaflet.css';
@@ -286,12 +287,11 @@
 <Modal bind:opened={deleteConfirmationOpened} header={$translate('known_places.delete')} width={25}>
   <div class="flex-col gap-1">
     <p class="m-0">{$translate('known_places.delete_confirm', { values: { name: initialName } })}</p>
-    <Button color="danger" onClick={remove} disabled={submitting} testId="ConfirmDeleteKnownPlaceButton"
-      >{$translate('common.delete')}</Button
-    >
-    <Button color="white" bordered onClick={() => (deleteConfirmationOpened = false)} disabled={submitting}
-      >{$translate('common.cancel')}</Button
-    >
+    <ConfirmationActions onCancel={() => (deleteConfirmationOpened = false)} disabled={submitting}>
+      <Button color="danger" onClick={remove} disabled={submitting} testId="ConfirmDeleteKnownPlaceButton"
+        >{$translate('common.delete')}</Button
+      >
+    </ConfirmationActions>
   </div>
 </Modal>
 

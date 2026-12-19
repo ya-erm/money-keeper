@@ -103,10 +103,11 @@ test('deposit dates, renewal and rate survive editing and hiding the balance', a
   await expect(summary.locator('svg')).toHaveCount(1);
   await expect(summary).toHaveCSS('color', 'rgb(127, 127, 127)');
   await expect(summary.locator('svg')).toHaveCSS('color', 'rgb(127, 127, 127)');
-  await expect(summary).toContainText('Вклад');
-  await expect(summary).toContainText('12,5% годовых');
-  await expect(summary).toContainText('31.01.2026 – 31.01.2027');
-  await expect(summary).toContainText('Автопродление');
+  await expect(summary).toHaveText('Вклад');
+  const details = card.getByTestId('AccountProductDetails');
+  await expect(details).toContainText('12,5% годовых');
+  await expect(details).toContainText('31.01.2026 – 31.01.2027');
+  await expect(details).toContainText('Автопродление');
   await page.screenshot({ path: testInfo.outputPath('deposit-card-390.png'), animations: 'disabled' });
   await options.click();
   await page.locator('.modal').getByText('Скрыть сумму', { exact: true }).click();
@@ -131,7 +132,7 @@ test('deposit dates, renewal and rate survive editing and hiding the balance', a
   await page.screenshot({ path: testInfo.outputPath('deposit-edit-1280.png'), animations: 'disabled' });
   await field('maturesOn').fill('2027-01-25');
   await done.click();
-  await expect(summary).toContainText('25.01.2027');
+  await expect(details).toContainText('25.01.2027');
   await page.setViewportSize({ width: 390, height: 844 });
   await edit();
   await expect(field('termMonths')).toHaveValue('');
@@ -150,7 +151,8 @@ test('deposit dates, renewal and rate survive editing and hiding the balance', a
   await field('annualRate').blur();
   await page.screenshot({ path: testInfo.outputPath('savings-edit-390.png'), animations: 'disabled' });
   await save.click();
-  await expect(summary).toHaveText('Накопительный счёт · 0% годовых');
+  await expect(summary).toHaveText('Накопительный счёт');
+  await expect(details).toHaveText('0% годовых');
   await page.getByRole('link', { name: 'Список счетов', exact: true }).click();
   await expect(page.getByTestId('AccountProduct').locator('svg')).toHaveCount(1);
   await expect(page.getByTestId('AccountProduct')).toHaveText('Накопительный счёт · 0%');
@@ -165,6 +167,8 @@ test('deposit dates, renewal and rate survive editing and hiding the balance', a
   await expect(summary).toHaveCount(0);
   await edit();
   await archive.click();
+  const confirm = page.getByRole('dialog', { name: 'Переместить счёт «Сбережения» в архив?' });
+  await confirm.getByRole('button', { name: 'В архив', exact: true }).click();
   await expect(form).toHaveCount(0);
   await expect(card.getByTitle('В архиве')).toBeVisible();
 });
@@ -240,5 +244,56 @@ test('account icon contrast stays the same when switching themes', async ({ page
     await expect(icon('Основная карта')).toHaveCSS('color', 'rgb(255, 255, 255)');
     await expect(icon('Старый счёт')).toHaveCSS('color', 'rgb(0, 0, 0)');
     await page.screenshot({ path: testInfo.outputPath(`accounts-${colorScheme}-390.png`), animations: 'disabled' });
+  }
+});
+
+test('account card puts the type before tags, with centered balance and separate rate', async ({ page }, info) => {
+  await importMockDataAsync(
+    page,
+    JSON.stringify({
+      accounts: [
+        {
+          id: 'fund',
+          name: 'Резерв',
+          currency: 'RUB',
+          icon: 'mdi:bank-outline',
+          color: '#f8e1ae',
+          product: { type: 'savings', annualRate: 5 },
+          tagIds: ['home', 'daily'],
+        },
+      ],
+      accountTags: [
+        { id: 'home', name: 'Дом' },
+        { id: 'daily', name: 'Сбережения' },
+      ],
+      categories: [{ id: 'income', name: 'Доход', type: 'IN' }],
+      operations: [
+        { id: 'fund-in', categoryId: 'income', accountId: 'fund', date: '2024-01-01T10:00:00Z', amount: 12345.67 },
+      ],
+    }),
+  );
+  await openPathAsync(page, '/accounts?account-card=fund');
+  const card = page.getByTestId('AccountCard');
+  const name = card.getByTestId('AccountName');
+  const type = card.getByTestId('AccountProduct');
+  const tags = card.locator('.account-tags');
+  const balance = card.getByTestId('AccountBalanceToggle');
+  const details = card.getByTestId('AccountProductDetails');
+  await expect(type).toHaveText('Накопительный счёт');
+  await expect(tags).toHaveText('#Дом #Сбережения');
+  await expect(details).toHaveText('5% годовых');
+  for (const width of [390, 320]) {
+    await page.setViewportSize({ width, height: 844 });
+    const [frame, title, product, labels, total, rate] = await Promise.all(
+      [card, name, type, tags, balance, details].map((el) => el.boundingBox()),
+    );
+    if (!frame || !title || !product || !labels || !total || !rate) throw new Error('Missing account card contents');
+    expect(product.y - (title.y + title.height)).toBeCloseTo(2, 0);
+    expect(labels.y - (product.y + product.height)).toBeCloseTo(2, 0);
+    expect(labels.y + labels.height).toBeLessThan(total.y);
+    expect(total.y + total.height / 2).toBeCloseTo(frame.y + frame.height / 2, 0);
+    expect(total.y + total.height).toBeLessThan(rate.y);
+    expect(await card.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
+    await page.screenshot({ path: info.outputPath(`account-type-tags-${width}.png`), animations: 'disabled' });
   }
 });
