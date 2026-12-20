@@ -28,6 +28,7 @@
   };
 
   let opened = false;
+  const open = () => (opened = true);
 
   function prevMonth() {
     startDate = startDate.subtract(1, 'month').startOf('month');
@@ -42,14 +43,14 @@
   }
 </script>
 
-<div class="month-selector flex gap-1 items-center justify-between">
+<div class="month-selector" class:compact={!!$$slots.default} class:custom={intervalType === 'custom'}>
   {#if intervalType !== 'custom'}
-    <Button color="white" bordered aria-label={$translate('analytics.previous_month')} onClick={prevMonth}>
+    <button type="button" class="arrow" aria-label={$translate('analytics.previous_month')} on:click={prevMonth}>
       <Icon name="mdi:chevron-left" />
-    </Button>
+    </button>
   {/if}
-  <div class="flex-1 flex-col">
-    <Button color="white" appearance="transparent" onClick={() => (opened = true)}>
+  <slot {open}>
+    <Button color="white" appearance="transparent" onClick={open}>
       <h2 class="m-0">
         {#if intervalType === 'custom'}
           {startDate.format('DD.MM.YYYY')} - {endDate.format('DD.MM.YYYY')}
@@ -58,12 +59,51 @@
         {/if}
       </h2>
     </Button>
-  </div>
+  </slot>
   {#if intervalType !== 'custom'}
-    <Button color="white" bordered aria-label={$translate('analytics.next_month')} onClick={nextMonth}>
+    <button type="button" class="arrow" aria-label={$translate('analytics.next_month')} on:click={nextMonth}>
       <Icon name="mdi:chevron-right" />
-    </Button>
+    </button>
   {/if}
 </div>
 
 {#if opened}<DateIntervalModal bind:opened {intervalType} {startDate} {endDate} onChange={handleChange} />{/if}
+
+<style>
+  .month-selector {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 1rem;
+  }
+  .compact {
+    max-width: 24rem;
+    margin: 0 auto;
+    gap: 0;
+  }
+  .custom {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .arrow {
+    display: grid;
+    place-items: center;
+    width: 3rem;
+    height: 3rem;
+    border-radius: 0.8rem;
+    border: 1px solid var(--border-color);
+    color: inherit;
+    background: var(--header-background-color);
+    cursor: pointer;
+    padding: 0;
+  }
+  .compact .arrow {
+    width: 44px;
+    height: 44px;
+    background: transparent;
+    border: none;
+    color: var(--active-color);
+  }
+  .arrow:active {
+    opacity: 0.6;
+  }
+</style>

@@ -205,6 +205,8 @@ export const ruDict: Dictionary = {
   'accounts.difference': 'Разница',
   'accounts.correct_balance_failure': 'Не удалось скорректировать сумму',
   // Analytics
+  'analytics.menu': 'Настройки аналитики',
+  'analytics.restore_privacy': 'Как в настройках счетов',
   'analytics.list': 'Список',
   'analytics.strip': 'Полоска',
   'analytics.ring': 'Круговая диаграмма',

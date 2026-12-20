@@ -257,35 +257,47 @@
   on:touchend={finishSwipe}
   on:touchcancel={() => (touch = undefined)}
 >
-  <MonthSelect {startDate} {endDate} onChange={handleDateChange} />
-
   {#if circular}
-    <div class="directions">
-      {#each ['OUT', 'IN'] as type (type)}
-        <button
-          type="button"
-          aria-pressed={direction === type}
-          on:click={() => {
-            direction = type === 'IN' ? 'IN' : 'OUT';
-            choose(null);
-          }}
-        >
-          {$translate(type === 'OUT' ? 'categories.outgoings' : 'categories.incomings')}
+    <MonthSelect {startDate} {endDate} onChange={handleDateChange} let:open>
+      <RingChart
+        items={slices}
+        label={$translate(direction === 'OUT' ? 'categories.outgoings' : 'categories.incomings')}
+        currency={mainCurrency}
+        selectedId={selectedGroup?.categoryId ?? null}
+        onSelect={choose}
+      >
+        <button slot="period" type="button" class="period" class:custom on:click={open}>
+          {#if custom}
+            {startDate.format('DD.MM.YYYY')} – {endDate.format('DD.MM.YYYY')}
+          {:else}
+            {startDate.format(startDate.isSame(dayjs(), 'year') ? 'MMMM' : 'MMMM YYYY')}
+          {/if}
         </button>
-      {/each}
-    </div>
-    <RingChart
-      items={slices}
-      label={$translate(direction === 'OUT' ? 'categories.outgoings' : 'categories.incomings')}
-      currency={mainCurrency}
-      selectedId={selectedGroup?.categoryId ?? null}
-      onSelect={choose}
-    />
+        <div slot="label" let:nameText class="direction">
+          <span aria-hidden="true">{nameText}</span>
+          <span class="chevron"><Icon name="mdi:chevron-right" size={1} /></span>
+          <select
+            aria-label={$translate('analytics.income_expenses.title')}
+            value={selectedGroup ? 'selected' : direction}
+            on:change={(event) => {
+              direction = event.currentTarget.value === 'IN' ? 'IN' : 'OUT';
+              choose(null);
+            }}
+          >
+            {#if selectedGroup}<option value="selected" disabled hidden>{nameText}</option>{/if}
+            <option value="OUT">{$translate('categories.outgoings')}</option>
+            <option value="IN">{$translate('categories.incomings')}</option>
+          </select>
+        </div>
+      </RingChart>
+    </MonthSelect>
     {#if !chartGroups.length}
       <p class="empty-selection">
         {$translate(selectedWalletIds?.size === 0 ? 'analytics.categories.no_wallets_selected' : 'analytics.empty')}
       </p>
     {/if}
+  {:else}
+    <MonthSelect {startDate} {endDate} onChange={handleDateChange} />
   {/if}
 
   <div class="summary-by-categories">
@@ -394,29 +406,57 @@
     touch-action: pan-y pinch-zoom;
     padding-top: 0.7rem;
   }
-  .directions {
-    display: flex;
-    gap: 0.2rem;
-    background: var(--border-color);
-    border-radius: 0.75rem;
-    padding: 0.2rem;
-    margin: 0.75rem auto 0.5rem;
-    max-width: 23rem;
-  }
-  .directions button {
-    flex: 1;
-    background: none;
+  .period {
+    border: none;
+    padding: 0;
+    background: transparent;
     color: inherit;
     font: inherit;
-    font-size: 0.95rem;
+    font-size: min(1rem, 6.25cqi);
+    font-weight: 500;
     cursor: pointer;
-    border: none;
-    padding: 0.48rem;
-    border-radius: 0.58rem;
+    width: 50cqi;
+    pointer-events: auto;
+    height: 100%;
+    line-height: 1.1;
   }
-  .directions button[aria-pressed='true'] {
-    background: var(--header-background-color);
-    box-shadow: 0 1px 3px #0001;
+  .period.custom {
+    font-size: min(0.875rem, 5.5cqi);
+    transform: translateY(-2cqi);
+  }
+  .direction {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 40cqi;
+    max-width: 50cqi;
+    height: 100%;
+    font-size: min(0.94rem, 6cqi);
+    color: var(--active-color);
+  }
+  .direction > span:first-child {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .chevron {
+    display: flex;
+    transform: rotate(90deg);
+  }
+  .direction select {
+    pointer-events: auto;
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    opacity: 0;
+    cursor: pointer;
+    font-size: 16px;
+  }
+  .direction:has(:focus-visible) {
+    outline: 2px solid var(--active-color);
+    border-radius: 0.3rem;
   }
   .circular .list:not(:empty) {
     background: var(--header-background-color);

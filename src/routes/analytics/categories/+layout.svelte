@@ -58,7 +58,7 @@
   title={$translate('categories.title')}
   leftSlot={AnalyticsBackButton}
   rightSlot={CategoryAnalyticsHeaderActions}
-  rightSlotProps={{ walletsEnabled, options, filter, onApply }}
+  rightSlotProps={{ circular, walletsEnabled, options, filter, onApply }}
 >
   <slot />
   {#key circular}<CategoriesAnalytics {circular} {walletsEnabled} {options} {filter} />{/key}

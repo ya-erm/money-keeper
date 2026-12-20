@@ -204,6 +204,8 @@ export const enDict: Dictionary = {
   'accounts.difference': 'Difference',
   'accounts.correct_balance_failure': 'Failed to correct balance',
   // Analytics
+  'analytics.menu': 'Analytics settings',
+  'analytics.restore_privacy': 'Restore account visibility',
   'analytics.list': 'List',
   'analytics.strip': 'Bar',
   'analytics.ring': 'Donut chart',

@@ -169,6 +169,8 @@ export type Messages =
   | 'accounts.difference'
   | 'accounts.correct_balance_failure'
   // Analytics
+  | 'analytics.menu'
+  | 'analytics.restore_privacy'
   | 'analytics.list'
   | 'analytics.strip'
   | 'analytics.ring'

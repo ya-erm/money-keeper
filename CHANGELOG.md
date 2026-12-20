@@ -5,6 +5,7 @@
 ### Added
 
 - Explore spending and income on a separate category chart. Swipe between months and tap a slice to see the underlying transactions.
+- The category menu brings together the view, wallet filters and amount visibility. Tap the month or the income and expense selector inside the chart to change them.
 - Switch between the bar and an interactive donut for accounts or account groups.
 - Select custom dates for balance and income/expense charts. Net income shows gains in green and losses in red.
 

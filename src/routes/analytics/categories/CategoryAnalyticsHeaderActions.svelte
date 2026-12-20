@@ -4,11 +4,13 @@
   import Modal from '@ya-erm/svelte-ui/Modal';
   import { showErrorToast } from '@ya-erm/svelte-ui/toasts';
   import type { CategoryWalletFilter } from '#lib/data/interfaces.js';
-  import HeaderButton from '#lib/ui/layout/HeaderButton.svelte';
+  import Icon from '@ya-erm/svelte-ui/Icon';
+  import { route } from '#lib/routes.js';
   import { translate } from '#lib/translate/index.js';
   import AnalyticsBalancesVisibilityButton from '../AnalyticsBalancesVisibilityButton.svelte';
   import { initialWalletFilter, type WalletOption } from '#lib/wallets/distribution.js';
 
+  export let circular = false;
   export let walletsEnabled = false;
   export let options: WalletOption[] = [];
   export let filter: CategoryWalletFilter = initialWalletFilter;
@@ -23,7 +25,19 @@
   $: noneSelected = options.every(({ id }) => !draftIds.includes(id));
   $: if (!walletsEnabled) opened = false;
 
+  let menuOpen = false;
+  let actions: HTMLDivElement;
+  let trigger: HTMLButtonElement;
+  function closeMenu() {
+    menuOpen = false;
+    trigger.focus({ preventScroll: true });
+  }
+  function dismiss(event: Event) {
+    if (menuOpen && event.target instanceof Node && !actions.contains(event.target)) menuOpen = false;
+  }
+
   const open = () => {
+    closeMenu();
     draftIds = filter.selectedIds ?? options.map(({ id }) => id);
     draftShowDistribution = filter.showDistribution;
     opened = true;
@@ -46,15 +60,83 @@
   };
 </script>
 
-<div class="actions">
-  {#if walletsEnabled}
-    <HeaderButton
-      icon={filter.selectedIds === null ? 'mdi:wallet-outline' : 'mdi:wallet'}
-      label={$translate('analytics.categories.wallet_filter')}
-      onClick={open}
-    />
-  {/if}
-  <AnalyticsBalancesVisibilityButton triState />
+<svelte:window
+  on:pointerdown={dismiss}
+  on:focusin={dismiss}
+  on:keydown={(event) => {
+    if (menuOpen && event.key === 'Escape') closeMenu();
+  }}
+/>
+
+<div class="actions" bind:this={actions}>
+  <button
+    type="button"
+    class="trigger"
+    aria-label={$translate('analytics.menu')}
+    aria-expanded={menuOpen}
+    aria-controls="category-actions"
+    bind:this={trigger}
+    on:click={() => (menuOpen = !menuOpen)}
+  >
+    <svg
+      width="24"
+      height="24"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      stroke-width="2"
+      stroke-linecap="round"
+      aria-hidden="true"
+    >
+      <path d="M3 5.5h18M3 12h18M3 18.5h18" />
+    </svg>
+    {#if walletsEnabled && filter.selectedIds !== null}<span class="filter-dot"></span>{/if}
+  </button>
+  <div id="category-actions" class="choices" hidden={!menuOpen}>
+    {#each [false, true] as ring (ring)}
+      <a
+        href={route(ring ? 'analytics.categories.chart' : 'analytics.categories')}
+        aria-current={circular === ring ? 'page' : undefined}
+        on:click={closeMenu}
+      >
+        {#if ring}
+          <svg
+            width="20"
+            height="20"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            aria-hidden="true"
+          >
+            <circle cx="12" cy="12" r="9" /><path d="M12 3v9l8 4" />
+          </svg>
+        {:else}
+          <Icon name="mdi:format-list-bulleted" size={1.25} />
+        {/if}
+        {$translate(ring ? 'analytics.ring' : 'analytics.list')}
+        {#if circular === ring}<span class="check"><Icon name="mdi:check" size={1.25} /></span>{/if}
+      </a>
+    {/each}
+    {#if walletsEnabled}
+      <button type="button" on:click={open}>
+        <Icon name="mdi:wallet-outline" size={1.25} />
+        {$translate('analytics.categories.wallet_filter')}
+        {#if filter.selectedIds !== null}<span class="check" aria-hidden="true">{filter.selectedIds.length}</span>{/if}
+      </button>
+    {/if}
+    <AnalyticsBalancesVisibilityButton triState let:icon let:label let:handleClick>
+      <button
+        type="button"
+        on:click={() => {
+          handleClick();
+          closeMenu();
+        }}
+      >
+        <Icon name={icon} size={1.25} />{label}
+      </button>
+    </AnalyticsBalancesVisibilityButton>
+  </div>
 </div>
 
 {#if walletsEnabled}
@@ -103,7 +185,74 @@
 
 <style>
   .actions {
+    position: relative;
+  }
+  .actions button,
+  .choices a {
     display: flex;
+    align-items: center;
+    background: transparent;
+    border: 0;
+    cursor: pointer;
+    font: inherit;
+    text-align: left;
+    text-decoration: none;
+    color: inherit;
+  }
+  .actions .trigger {
+    position: relative;
+    justify-content: center;
+    width: 3.5rem;
+    height: 3.5rem;
+    color: var(--active-color);
+  }
+  .filter-dot {
+    position: absolute;
+    top: 0.72rem;
+    right: 0.72rem;
+    width: 0.48rem;
+    height: 0.48rem;
+    background: currentColor;
+    border: 2px solid var(--header-background-color);
+    border-radius: 50%;
+  }
+  .choices {
+    position: absolute;
+    z-index: 20;
+    top: 100%;
+    right: 0.6rem;
+    width: min(17rem, 92vw);
+    background: var(--header-background-color);
+    border: 1px solid var(--border-color);
+    border-radius: 1rem;
+    box-shadow: 0 0.4rem 1.8rem #0002;
+    padding: 0.25rem 0;
+    overflow: hidden;
+  }
+  .choices a,
+  .choices button {
+    gap: 0.75rem;
+    padding: 0.6rem 1rem;
+    min-height: 3rem;
+    width: 100%;
+    box-sizing: border-box;
+  }
+  .choices a + button {
+    border-top: 1px solid var(--border-color);
+  }
+  .choices a[aria-current],
+  .check {
+    color: var(--active-color);
+  }
+  .check {
+    display: flex;
+    margin-left: auto;
+  }
+  @media (hover: hover) {
+    .choices a:hover,
+    .choices button:hover {
+      background: var(--background-color);
+    }
   }
   .filter-heading {
     font-weight: 600;

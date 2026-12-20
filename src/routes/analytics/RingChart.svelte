@@ -37,7 +37,6 @@
   import { getAccountIconForeground } from '#lib/accountIconColor.js';
   import { formatMoney } from '#lib/utils/index.js';
   import HiddenMoney from '#lib/ui/HiddenMoney.svelte';
-  import { translate } from '#lib/translate/index.js';
 
   export let items: Slice[];
   export let currency: string;
@@ -86,14 +85,13 @@
       </span>
     {/if}
   {/each}
-  <div class="center" aria-live="polite">
-    <span class="name">{selected?.name ?? label}</span>
+  <div class="center" class:withPeriod={!!$$slots.period} aria-live="polite">
+    <slot name="period" />
+    {#if !$$slots.label}<span class="name">{selected?.name ?? label}</span>{/if}
     <strong class:compact={amount.length > 12 && !hidden}
       >{#if hidden}<HiddenMoney {currency} size="sm" />{:else}{amount}{/if}</strong
     >
-    {#if selected}
-      <button type="button" on:click={() => onSelect(null)}>{$translate('common.reset')}</button>
-    {/if}
+    <slot name="label" nameText={selected?.name ?? label} />
   </div>
 </div>
 
@@ -101,6 +99,7 @@
   .ring {
     width: min(15.75rem, 100%);
     aspect-ratio: 1;
+    container-type: inline-size;
     position: relative;
     margin: 0 auto;
   }
@@ -138,6 +137,7 @@
     display: flex;
   }
   .center {
+    pointer-events: none;
     position: absolute;
     inset: 23% 19%;
     display: flex;
@@ -146,6 +146,14 @@
     justify-content: center;
     text-align: center;
     gap: 0.3rem;
+  }
+  .center.withPeriod {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: 12cqi 9cqi 12cqi;
+    align-content: center;
+    justify-items: center;
+    gap: 0;
   }
   .name {
     font-size: 0.875rem;
@@ -165,14 +173,12 @@
   strong.compact {
     font-size: 1rem;
   }
-  button {
-    color: var(--active-color);
-    background: none;
-    border: 0;
-    cursor: pointer;
-    font: inherit;
-    font-size: 0.875rem;
-    padding: 0.3rem 0.6rem;
+  .withPeriod strong {
+    font-size: min(1.25rem, 7.7cqi);
+    font-variant-numeric: tabular-nums;
+  }
+  .withPeriod strong.compact {
+    font-size: min(1rem, 6.1cqi);
   }
   @media (hover: hover) {
     path:hover {

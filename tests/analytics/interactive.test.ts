@@ -74,28 +74,55 @@ test.beforeEach(async ({ page }) => {
 const button = (page: Page, name: string) => page.getByRole('button', { name, exact: true });
 test('category slices, detail, wallet selection and month gestures match the list', async ({ page }, info) => {
   await openPathAsync(page, '/analytics/categories');
+  const menu = button(page, 'Настройки аналитики');
+  await expect(page.getByRole('link', { name: 'Круговая диаграмма' })).toBeHidden();
+  await menu.click();
   await page.getByRole('link', { name: 'Круговая диаграмма' }).click();
   await expect(page).toHaveURL(/categories\/chart/);
   const ring = page.getByTestId('RingChart');
   await expect(ring).toContainText('920 USD');
   await expect(ring.locator('path[role=button]')).toHaveCount(5);
   await page.screenshot({ path: info.outputPath('categories-390.png'), animations: 'disabled' });
+  await menu.click();
+  await expect(page.getByRole('link', { name: 'Круговая диаграмма' })).toHaveAttribute('aria-current', 'page');
+  await page.screenshot({ path: info.outputPath('category-menu-390.png'), animations: 'disabled' });
+  await page.keyboard.press('Escape');
+  await expect(menu).toBeFocused();
+  await expect(ring.locator('.period')).toHaveText('февраль');
+  await expect(ring.locator('.direction > span').first()).toHaveText('Расходы');
+  const positions = () =>
+    ring
+      .locator('.period, .direction, strong')
+      .evaluateAll((nodes) =>
+        nodes.map((node) => node.getBoundingClientRect().top + node.getBoundingClientRect().height / 2),
+      );
+  const initial = await positions();
+  expect(initial).toHaveLength(3);
+  expect(initial[0]).toBeLessThan(initial[1]);
+  expect(initial[1]).toBeLessThan(initial[2]);
+  expect(initial[2] - initial[0]).toBeLessThan(56);
+  await expect(ring.locator('.center > :nth-child(2)')).toHaveText('920 USD');
   const box = await ring.boundingBox();
   if (!box) throw new Error('Missing category chart');
   await page.touchscreen.tap(box.x + box.width * 0.9, box.y + box.height / 2);
-  await expect(ring).toContainText('Продукты');
+  await expect(ring.locator('.direction > span').first()).toHaveText('Продукты');
   await expect(ring).toContainText('400 USD');
   await expect(page.getByTestId('TransactionListItem')).toHaveCount(2);
   await expect(page.getByRole('region', { name: 'По кошелькам' })).toContainText('110 USD');
   await page.screenshot({ path: info.outputPath('details-390.png'), animations: 'disabled' });
-  await button(page, 'Сбросить').click();
+  await expect(button(page, 'Сбросить')).toHaveCount(0);
+  expect(await positions()).toEqual(initial);
+  await page.touchscreen.tap(box.x + box.width * 0.9, box.y + box.height / 2);
+  await expect(ring).toContainText('920 USD');
   await page.emulateMedia({ colorScheme: 'dark' });
   await expect(page.locator('body')).toHaveClass(/dark-mode/);
   await page.screenshot({ path: info.outputPath('categories-dark-390.png'), animations: 'disabled' });
   await page.emulateMedia({ colorScheme: 'light' });
-  await button(page, 'Доходы').click();
+  const direction = ring.getByRole('combobox');
+  await direction.selectOption('IN');
   await expect(ring).toContainText('850 USD');
-  await button(page, 'Расходы').click();
+  await page.screenshot({ path: info.outputPath('category-income-390.png'), animations: 'disabled' });
+  await direction.selectOption('OUT');
   const swipe = async (start: number, end: number) => {
     await ring.dispatchEvent('touchstart', { touches: [{ identifier: 1, clientX: start, clientY: 240 }] });
     await ring.dispatchEvent('touchend', { changedTouches: [{ identifier: 1, clientX: end, clientY: 242 }] });
@@ -104,10 +131,13 @@ test('category slices, detail, wallet selection and month gestures match the lis
   await expect(ring).toContainText('840 USD');
   await swipe(290, 80);
   await expect(ring).toContainText('920 USD');
+  await menu.click();
   await button(page, 'Скрыть суммы').click();
   await expect(ring).toContainText('******');
   await expect(ring).not.toContainText('920');
+  await menu.click();
   await button(page, 'Показать суммы').click();
+  await menu.click();
   await button(page, 'Фильтр по кошелькам').click();
   await button(page, 'Снять выбор').click();
   await page.getByRole('checkbox', { name: 'Личный' }).check();
@@ -115,14 +145,43 @@ test('category slices, detail, wallet selection and month gestures match the lis
   await expect(ring).toContainText('110 USD');
   await ring.getByRole('button', { name: /Продукты/ }).press('Enter');
   await expect(page.getByTestId('TransactionListItem')).toContainText('Весь платёж: 220 USD');
+  await direction.selectOption('OUT');
+  await expect(page.getByTestId('TransactionListItem')).toHaveCount(0);
+  await menu.click();
   await page.getByRole('link', { name: 'Список', exact: true }).click();
   await expect(page.locator('li[data-id=food] .amount')).toHaveText('-110 USD');
+  await menu.click();
   await page.getByRole('link', { name: 'Круговая диаграмма' }).click();
   await expect(ring).toContainText('110 USD');
   await button(page, 'Следующий месяц').click();
   await expect(page.getByText('Нет операций за этот период')).toBeVisible();
   await button(page, 'Предыдущий месяц').click();
   await expect(ring).toContainText('110 USD');
+});
+test('the period inside the chart opens the custom interval and restores month navigation', async ({ page }, info) => {
+  await openPathAsync(page, '/analytics/categories/chart');
+  const ring = page.getByTestId('RingChart');
+  await button(page, 'Предыдущий месяц').click();
+  await button(page, 'Предыдущий месяц').click();
+  await expect(ring.locator('.period')).toHaveText('декабрь 2023');
+  await page.screenshot({ path: info.outputPath('category-year-390.png'), animations: 'disabled' });
+  await button(page, 'Следующий месяц').click();
+  await button(page, 'Следующий месяц').click();
+  await ring.getByRole('button', { name: 'февраль', exact: true }).click();
+  const dialog = page.getByRole('dialog', { name: 'Период' });
+  await dialog.getByRole('button', { name: 'Произвольный' }).click();
+  await dialog.locator('input[type=date]').last().fill('2024-02-02');
+  await button(page, 'Сохранить').click();
+  await expect(ring).toContainText('920 USD');
+  await expect(button(page, 'Следующий месяц')).toHaveCount(0);
+  await expect(ring.locator('.period')).toContainText('02.02.2024');
+  await expect(dialog).toBeHidden();
+  await page.screenshot({ path: info.outputPath('category-period-390.png'), animations: 'disabled' });
+  await ring.locator('.period').click();
+  await page.getByText('По месяцам', { exact: true }).click();
+  await button(page, 'Сохранить').click();
+  await expect(button(page, 'Следующий месяц')).toBeVisible();
+  await expect(ring.locator('.period')).toHaveText('февраль');
 });
 test('account chart follows the grouping and returns to the original bar', async ({ page }, info) => {
   await openPathAsync(page, '/analytics/accounts');

@@ -1,5 +1,1 @@
-<script lang="ts">
-  import ChartSwitch from '../../ChartSwitch.svelte';
-</script>
-
-<ChartSwitch circular={true} />
+<!-- Both category views share their filters and content in the categories layout. -->

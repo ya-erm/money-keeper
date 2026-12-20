@@ -1,21 +1,14 @@
 <script lang="ts">
   import { translate } from '#lib/translate/index.js';
-  import { route } from '#lib/routes.js';
   export let circular: boolean;
-  export let onChange: ((value: boolean) => void) | undefined = undefined;
+  export let onChange: (value: boolean) => void;
 </script>
 
 <div class="views">
   {#each [false, true] as ring (ring)}
-    {@const text = $translate(ring ? 'analytics.ring' : onChange ? 'analytics.strip' : 'analytics.list')}
-    {#if onChange}
-      <button type="button" aria-pressed={circular === ring} on:click={() => onChange?.(ring)}>{text}</button>
-    {:else}
-      <a
-        href={route(ring ? 'analytics.categories.chart' : 'analytics.categories')}
-        aria-current={circular === ring ? 'page' : undefined}>{text}</a
-      >
-    {/if}
+    <button type="button" aria-pressed={circular === ring} on:click={() => onChange(ring)}>
+      {$translate(ring ? 'analytics.ring' : 'analytics.strip')}
+    </button>
   {/each}
 </div>
 
@@ -28,8 +21,7 @@
     background: var(--header-background-color);
     border-bottom: 1px solid var(--border-color);
   }
-  button,
-  a {
+  button {
     background: transparent;
     cursor: pointer;
     text-decoration: none;
@@ -40,7 +32,6 @@
     border: none;
     border-bottom: 2px solid transparent;
   }
-  [aria-current='page'],
   [aria-pressed='true'] {
     border-color: var(--active-color);
     color: var(--active-color);
