@@ -5,7 +5,7 @@
   import { page } from '#lib/page.js';
   import { accountsStore, categoriesStore, operationsStore } from '#lib/data/index.js';
   import { accountsService } from '#lib/data/accounts.js';
-  import { participantsService, participantsStore, selectedParticipantStore } from '#lib/data/participants.js';
+  import { selectedParticipantStore } from '#lib/data/participants.js';
   import { membersService, memberSettingsStore } from '#lib/data/members.js';
   import { settingsService, settingsStore } from '#lib/data/settings.js';
   import { walletsStore, walletTransfersStore } from '#lib/data/wallets.js';
@@ -21,7 +21,7 @@
   import { showErrorToast } from '@ya-erm/svelte-ui/toasts';
   import { walletOverviewStore } from './overview.js';
   import WalletOverviewCard from './WalletOverviewCard.svelte';
-  import { orderedItems, walletBalance, walletEntries } from '#lib/wallets/calculations.js';
+  import { orderedItems, walletCurrencies, walletBalance, walletEntries } from '#lib/wallets/calculations.js';
 
   let busy = false;
   $: participant = $selectedParticipantStore;
@@ -42,23 +42,11 @@
       walletEntries(wallet, $operationsStore, allCategories, allAccounts, $walletTransfersStore),
     ]),
   );
-  $: currencySet = Array.from(
-    new Set([
-      ...allAccounts.map((account) => account.currency),
-      ...$walletTransfersStore.map((transfer) => transfer.currency),
-    ]),
-  ).sort();
+  $: currencySet = walletCurrencies(allAccounts, $walletTransfersStore).sort();
   $: currencies = currencySet.length ? currencySet : ['RSD'];
 
   function balance(id: string, currency: string, source = entriesByWallet) {
     return walletBalance(source.get(id) ?? [], currency);
-  }
-  function personName(id: string) {
-    return (
-      $participantsStore.find((item) => item.id === id)?.name ??
-      participantsService.deletedItems.find((item) => item.id === id)?.name ??
-      '…'
-    );
   }
   async function run(work: () => Promise<void>) {
     if (busy) return;
@@ -110,7 +98,7 @@
         <label class="visibility">
           <input
             type="checkbox"
-            checked={$settingsStore.showOperationWalletColors ?? false}
+            checked={$settingsStore.showOperationWalletColors}
             disabled={busy}
             on:change={(event) => {
               const showOperationWalletColors = event.currentTarget.checked;
@@ -125,28 +113,25 @@
       <a class="create-wallet" href="/wallets/create?from=settings">{$translate('wallets.new')}</a>
     </div>
     {#if !$walletsStore.length}<p>{$translate('wallets.empty')}</p>{/if}
-    <div class="wallet-grid" data-testId="ActiveWallets">
+    <div class="wallet-grid card-gap" data-testId="ActiveWallets">
       {#each ordered.filter((wallet) => !wallet.archived) as wallet (wallet.id)}
         <WalletOverviewCard
           {wallet}
-          ownerName={wallet.participantId ? personName(wallet.participantId) : $translate('wallets.shared')}
           balances={currencies.map((currency) => ({ currency, amount: balance(wallet.id, currency) }))}
         />
       {/each}
       <WalletOverviewCard
         unallocated
         wallet={{ id: '', name: $translate('wallets.unallocated') }}
-        ownerName={$translate('wallets.unallocated_hint')}
         balances={$walletOverviewStore.get('') ?? []}
       />
     </div>
     {#if ordered.some((wallet) => wallet.archived)}<details data-testId="ArchivedWallets">
         <summary>{$translate('wallets.archived')}</summary>
-        <div class="wallet-grid">
+        <div class="wallet-grid card-gap">
           {#each ordered.filter((wallet) => wallet.archived) as wallet (wallet.id)}
             <WalletOverviewCard
               {wallet}
-              ownerName={wallet.participantId ? personName(wallet.participantId) : $translate('wallets.shared')}
               balances={currencies.map((currency) => ({ currency, amount: balance(wallet.id, currency) }))}
             />
           {/each}
@@ -202,8 +187,7 @@
   }
   .wallet-grid {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(145px, 1fr));
-    gap: 0.75rem;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
   @media (max-width: 767px) {
     .wallet-grid {

@@ -11,7 +11,7 @@
 <Layout title={$translate('wallets.participants')} onBack={() => goto('/settings')}>
   <div class="participants-page" data-testId="ParticipantsPage">
     <ParticipantPicker />
-    <ul>
+    <ul class="card-gap">
       {#each $participantsStore.filter((participant) => !participant.archived) as participant (participant.id)}
         {@const selected = $selectedParticipantStore?.id === participant.id}
         <li class:selected data-testId="ParticipantRow" data-id={participant.id}>
@@ -48,7 +48,6 @@
     padding: 0;
     display: flex;
     flex-direction: column;
-    gap: 0.75rem;
   }
   li {
     display: flex;

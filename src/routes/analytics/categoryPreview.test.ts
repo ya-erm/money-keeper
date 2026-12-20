@@ -22,6 +22,28 @@ const transaction = (
 });
 
 describe('getExpenseCategoriesPreview', () => {
+  it('keeps zero debt categories and counts only the personal share of a split expense', () => {
+    const result = getExpenseCategoriesPreview(
+      [
+        transaction('1', 'Loan', 50, {
+          account: { id: 'hidden', name: 'Hidden', currency: 'USD', hideBalance: true },
+          debt: { kind: 'payment', shares: [{ contactId: 'friend', amount: 50 }] },
+        }),
+        transaction('2', 'Food', 30, {
+          debt: { kind: 'expense', shares: [{ contactId: 'friend', amount: 20 }] },
+        }),
+      ],
+      () => 1,
+      new Date('2026-09-15'),
+    );
+
+    expect(result.hasHiddenBalanceAccount).toBe(true);
+    expect(result.categories).toEqual([
+      { id: 'Food', name: 'Food', amount: 10, percentage: 100 },
+      { id: 'Loan', name: 'Loan', amount: 0, percentage: 0 },
+    ]);
+  });
+
   it('hides totals when an included expense is locally hidden and keeps category percentages', () => {
     const result = getExpenseCategoriesPreview([transaction('1', 'Food', 10)], () => 1, new Date('2026-09-15'), 3, {
       account: true,

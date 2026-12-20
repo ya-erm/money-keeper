@@ -1,10 +1,97 @@
 # Changelog
 
-## 2.41.1 - 2026-12-13
+## 2.45.2 - 2026-12-20
 
 ### Fixed
 
-- Location names in shared operations use the available row width before truncating.
+- Shared payments now use the available space for the location name before shortening it. Tags stay close to the preceding text.
+
+## 2.45.1 - 2026-12-19
+
+### Changed
+
+- Archiving an account now requires confirmation. You can save edits to an archived account without restoring it.
+- The account name label sits above the input. The archive status now appears above the Delete and Restore buttons.
+- Account cards show the account type below the name, before tags. Interest rates and deposit terms stay at the bottom.
+- Confirmation dialogs now place Cancel on the left and the action on the right.
+
+## 2.45.0 - 2026-12-19
+
+### Added
+
+- Group accounts in analytics automatically by currency or account type. Accounts without a type remain visible in their own group. Choose a personal color for each currency and account type.
+- In the manual editor, search accounts and assign each one to a single group. Filter unassigned accounts to see which ones still need a group. Each account shows its balance in its own currency.
+
+## 2.44.0 - 2026-12-19
+
+### Added
+
+- Choose from eight account types with distinct icons and record the annual interest rate on a savings account or term deposit. Deposits also support opening and maturity dates, a term in months and automatic renewal. These details appear on the account card and do not change balances or create transactions.
+- The account editor opens full screen on phones. Save from the header or the full-width button at the bottom. The account list shows a shorter rate label.
+
+### Changed
+
+- Set a consistent 10 px gap between account, debt, wallet, participant, exchange rate, saved place and analytics cards. The Participants setting now uses an outline icon.
+- Account icons keep a contrasting color against their background when switching themes.
+
+## 2.43.4 - 2026-12-19
+
+### Changed
+
+- The main settings page now shows the name of the selected participant.
+- Wallet settings show two columns on desktop and one on mobile, including archived wallets.
+
+## 2.43.3 - 2026-12-19
+
+### Fixed
+
+- Category analytics show the amount counted toward the category alongside the full payment. Debts and repayments with no personal share stay visible with a zero amount, including in categories that total zero.
+- When filtering categories by wallet, each operation shows the selected wallets’ share and lists the full payment separately if the amounts differ.
+
+## 2.43.2 - 2026-12-18
+
+### Changed
+
+- The exchange rate list now shows currency icons in group headings and next to both currency codes on each card.
+
+## 2.43.1 - 2026-12-15
+
+### Changed
+
+- When there are no active participants, wallet cards and lists hide owner labels and icons, and the wallet form hides the owner field. Existing assignments are preserved.
+
+## 2.43.0 - 2026-12-15
+
+### Added
+
+- Convert currencies within a wallet in one entry. Use saved rates to cover a negative balance or enter both amounts manually. Account balances, income and expenses stay unchanged.
+- Use Reallocate on the wallet card to open the form. Switch between reallocation and conversion when creating or editing an entry.
+- Swap the source and destination on wallet reallocations and bank transfers. Amounts and wallet shares stay with their accounts.
+
+### Changed
+
+- Wallets now outline operation icons in wallet colors by default. Turning off outlines in wallet settings keeps them off even when you re-enable wallets.
+- Wallet history shows Virtual transfer or Virtual conversion below the wallet or currency pair. Comments appear on a separate line.
+- Reallocations to or from unallocated funds require a matching account. Conversions require one account per currency, so both changes appear in the account breakdown. No account is needed between two wallets.
+
+## 2.42.0 - 2026-12-15
+
+### Added
+
+- One searchable currency picker for accounts, exchange rates, operations, debts, wallets, and participant settings. It includes a currency directory, custom codes, and the five most recent selections.
+- The currency picker fills the screen on phones and shows circular flags in the directory.
+
+### Changed
+
+- The currency picker lists current currencies and displays their names in regular weight with an initial capital. Precious metals and accounting units are excluded from the list.
+- Cryptocurrencies have a separate tab. Currency fields show the selected currency icon, and search has a magnifying glass.
+- The picker uses the same title and search styles as other screens. Built-in cryptocurrencies have distinct logos. The back and add buttons are in the header. Exchange-rate fields display their icons in larger circles, with the Material Icons exchange symbol in empty fields.
+
+### Fixed
+
+- Account forms use readable text colors in dark mode.
+- The account form stays hidden behind the currency picker while the mobile keyboard is open.
+- Opening the main currency picker and returning to the form no longer draws a focus ring around the heading or modal.
 
 ## 2.41.0 - 2026-12-13
 

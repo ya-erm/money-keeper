@@ -25,6 +25,7 @@
   import { formatDebtMoney } from '#lib/debts/formatMoney.js';
   import {
     orderedItems,
+    walletCurrencies,
     walletBalance,
     walletContributions,
     walletEntries,
@@ -61,12 +62,7 @@
     SYSTEM_CATEGORY_DEBT_IN,
     SYSTEM_CATEGORY_DEBT_OUT,
   ];
-  $: currencies = Array.from(
-    new Set([
-      ...allAccounts.map((account) => account.currency),
-      ...$walletTransfersStore.map((transfer) => transfer.currency),
-    ]),
-  );
+  $: currencies = walletCurrencies(allAccounts, $walletTransfersStore);
   $: entriesByWallet = new Map(
     $walletsStore.map((wallet) => [
       wallet.id,
@@ -74,6 +70,8 @@
     ]),
   );
   $: history = currentWallet ? (entriesByWallet.get(currentWallet.id) ?? []) : [];
+  $: transferLabel = $translate('wallets.virtual_transfer');
+  $: conversionLabel = $translate('wallets.virtual_conversion');
   $: filtered = history.filter((entry) => {
     if (
       entry.operation?.linkedTransactionId &&
@@ -84,9 +82,12 @@
       )
     )
       return false;
-    const text = entry.operation
-      ? `${entry.operation.comment ?? ''} ${categories.find((category) => category.id === entry.operation?.categoryId)?.name ?? ''}`
-      : `${walletName(entry.transfer?.fromWalletId)} ${walletName(entry.transfer?.toWalletId)} ${entry.transfer?.comment ?? ''}`;
+    const conversion = entry.transfer?.conversion;
+    const text = conversion
+      ? `${conversionLabel} ${conversion.currency} ${conversion.amount} ${entry.transfer?.comment ?? ''}`
+      : entry.operation
+        ? `${entry.operation.comment ?? ''} ${categories.find((category) => category.id === entry.operation?.categoryId)?.name ?? ''}`
+        : `${transferLabel} ${$translate('wallets.redistribution')} ${walletName(entry.transfer?.fromWalletId)} ${walletName(entry.transfer?.toWalletId)} ${entry.transfer?.comment ?? ''}`;
     return (
       !search ||
       `${text} ${entry.date} ${entry.amount} ${entry.currency}`.toLocaleLowerCase().includes(search.toLocaleLowerCase())
@@ -125,7 +126,6 @@
     {#if $memberSettingsStore?.walletsEnabled}
       <WalletCards
         wallets={cardWallets}
-        participants={$participantHistoryStore}
         selectedId={currentWallet?.id ?? ''}
         bind:unallocatedHidden
         unallocatedBalances={$walletOverviewStore.get('') ?? []}
@@ -202,6 +202,7 @@
                           </ul>
                         </li>
                       {:else if entry.transfer}
+                        {@const conversion = entry.transfer.conversion}
                         <li data-testId="WalletHistoryEntry">
                           <button
                             class="transfer"
@@ -211,22 +212,33 @@
                                 `/wallets/transfer?transfer=${encodeURIComponent(entry.transfer!.id)}&wallet=${encodeURIComponent(currentWallet.id)}`,
                               )}
                             ><span class="transfer-icon"
-                              ><Icon name="mdi:swap-horizontal" size={1.75} padding={0.75} /></span
-                            ><span class="transfer-text"
-                              ><span
-                                >{walletName(entry.transfer.fromWalletId)} → {walletName(
-                                  entry.transfer.toWalletId,
-                                )}</span
-                              ><span class="hint">{entry.transfer.comment || $translate('wallets.internal')}</span
-                              ></span
-                            ><span class="amount"
-                              >{#if $settingsStore.hideBalances}<HiddenMoney
-                                  currency={entry.currency}
-                                />{:else}{formatDebtMoney(entry.amount, {
-                                  currency: entry.currency,
-                                  withSign: true,
-                                })}{/if}</span
-                            ></button
+                              ><Icon
+                                name={conversion ? 'ic:outline-currency-exchange' : 'mdi:swap-horizontal'}
+                                size={1.75}
+                                padding={0.75}
+                              /></span
+                            ><span class="transfer-text">
+                              <span
+                                >{conversion
+                                  ? `${entry.currency} → ${conversion.currency}`
+                                  : `${walletName(entry.transfer.fromWalletId)} → ${walletName(entry.transfer.toWalletId)}`}</span
+                              >
+                              <span class="hint">{conversion ? conversionLabel : transferLabel}</span>
+                              {#if entry.transfer.comment}<span class="hint">{entry.transfer.comment}</span>{/if}
+                            </span>
+                            <span class="amount">
+                              {#if $settingsStore.hideBalances}<HiddenMoney currency={entry.currency} />
+                              {:else}{formatDebtMoney(entry.amount, { currency: entry.currency, withSign: true })}{/if}
+                              {#if conversion}
+                                <span
+                                  >{#if $settingsStore.hideBalances}<HiddenMoney currency={conversion.currency} />
+                                  {:else}{formatDebtMoney(conversion.amount, {
+                                      currency: conversion.currency,
+                                      withSign: true,
+                                    })}{/if}</span
+                                >
+                              {/if}
+                            </span></button
                           >
                         </li>
                       {/if}
@@ -310,6 +322,9 @@
     overflow-wrap: anywhere;
   }
   .amount {
+    display: grid;
+    justify-items: end;
+    gap: 0.125rem;
     font-variant-numeric: tabular-nums;
     white-space: nowrap;
   }

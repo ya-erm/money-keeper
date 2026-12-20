@@ -180,6 +180,9 @@ test('filters category totals and shows wallet shares only when requested', asyn
   await expect(comments.getByRole('listitem')).toContainText('Market -60 USD');
   await expect(wallets.getByRole('listitem')).toHaveCount(1);
   await expect(wallets.getByRole('listitem')).toContainText(`${travelName} -60 USD 100%`);
+  const market = page.getByTestId('TransactionListItem').filter({ hasText: 'Market' });
+  await expect(market.locator('.amount')).toHaveText('-60 USD');
+  await expect(market.locator('.other-money-value')).toHaveText('Full payment: 100 USD');
 
   await filter.click();
   await all.click();
@@ -199,6 +202,8 @@ test('filters category totals and shows wallet shares only when requested', asyn
   await distribution.uncheck();
   await apply.click();
   await expect(groceries).toContainText('-200 USD');
+  await expect(market.locator('.amount')).toHaveText('-100 USD');
+  await expect(market.locator('.other-money-value')).toHaveCount(0);
   await expect(page.locator('li[data-id=income]')).toContainText('300 USD');
   await expect(bar).toHaveCount(0);
   await expect(wallets.getByRole('list')).toBeVisible();
@@ -252,6 +257,66 @@ test('filters category totals and shows wallet shares only when requested', asyn
   await wallets.getByRole('button').click();
   await expect(wallets.getByRole('list')).toBeVisible();
   await expect(comments.getByRole('list')).toHaveCount(0);
+});
+
+test('a 50/50 purchase shows the selected wallet share, its conversion and the original payment', async ({
+  context,
+  page,
+}, testInfo) => {
+  await context.addCookies([{ name: 'locale', value: 'ru-RU', url: testInfo.project.use.baseURL }]);
+  await importMockDataAsync(
+    page,
+    JSON.stringify({
+      walletsEnabled: true,
+      virtualWallets: [
+        { id: 'travel', name: 'Поездки', color: '#298fd6' },
+        { id: 'home', name: 'Дом', color: '#208060' },
+      ],
+      categories: [{ id: 'food', name: 'Продукты', type: 'OUT', icon: 'mdi:cart-outline' }],
+      accounts: [{ id: 'card', name: 'Карта', currency: 'EUR' }],
+      currencyRates: [{ id: 'usd-eur', cur1: 'USD', cur2: 'EUR', rate: 0.8 }],
+      operations: [
+        {
+          id: 'market',
+          accountId: 'card',
+          categoryId: 'food',
+          date: '2024-02-02T09:00:00Z',
+          amount: 80,
+          comment: 'Супермаркет',
+          walletAllocation: {
+            shares: [
+              { walletId: 'travel', amount: 40 },
+              { walletId: 'home', amount: 40 },
+            ],
+          },
+        },
+      ],
+    }),
+  );
+  await page.goto('/analytics/categories', { waitUntil: 'networkidle' });
+  const food = page.locator('li[data-id=food]');
+  const row = page.getByTestId('TransactionListItem').filter({ hasText: 'Супермаркет' });
+  const filter = page.getByRole('button', { name: 'Фильтр по кошелькам' });
+  const apply = page.getByRole('button', { name: 'Применить' });
+  await food.getByRole('button').click();
+  await expect(row.locator('.amount')).toHaveText('-80 EUR');
+  await filter.click();
+  await page.getByRole('button', { name: 'Снять выбор' }).click();
+  await page.getByRole('checkbox', { name: 'Поездки' }).check();
+  await apply.click();
+  await expect(food.locator('.amount')).toHaveText('-50 USD');
+  await expect(row.locator('.amount')).toHaveText('-40 EUR');
+  await expect(row.locator('.other-money-value')).toHaveText(['50 USD', 'Весь платёж: 80 EUR']);
+  await page.screenshot({ path: testInfo.outputPath('category-wallet-half-390.png'), animations: 'disabled' });
+  await row.click();
+  await expect(page.locator('[name=amount]')).toHaveValue('80');
+  await page.goBack();
+  await filter.click();
+  await page.getByRole('checkbox', { name: 'Дом' }).check();
+  await apply.click();
+  await expect(food.locator('.amount')).toHaveText('-100 USD');
+  await expect(row.locator('.amount')).toHaveText('-80 EUR');
+  await expect(row).not.toContainText('Весь платёж');
 });
 
 test('previews the icon and its color while creating a wallet', async ({ page }, testInfo) => {

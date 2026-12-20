@@ -6,6 +6,7 @@
   import Input from '@ya-erm/svelte-ui/Input';
 
   import { currencyRatesService } from '#lib/data/index.js';
+  import CurrencyField from '#lib/currencies/CurrencyField.svelte';
   import type { CurrencyRate } from '#lib/data/interfaces.js';
   import { translate } from '#lib/translate/index.js';
   import Modal from '#lib/ui/Modal.svelte';
@@ -32,6 +33,7 @@
   };
 
   const onSave = async () => {
+    if (!cur1 || !cur2) return;
     if (!item) {
       item = { id: uuid(), cur1, cur2, rate: Number(rate) };
     }
@@ -53,8 +55,20 @@
 >
   <form class="flex-col gap-1 container" on:submit|preventDefault={onSave}>
     <input name="id" value={item?.id} readonly class="hidden" />
-    <Input name="cur1" label={$translate('currency_rates.currency1')} bind:value={cur1} required />
-    <Input name="cur2" label={$translate('currency_rates.currency2')} bind:value={cur2} required />
+    <CurrencyField
+      name="cur1"
+      label={$translate('currency_rates.currency1')}
+      bind:value={cur1}
+      placeholderIcon="ic:outline-currency-exchange"
+      iconSize={1.5}
+    />
+    <CurrencyField
+      name="cur2"
+      label={$translate('currency_rates.currency2')}
+      bind:value={cur2}
+      placeholderIcon="ic:outline-currency-exchange"
+      iconSize={1.5}
+    />
     <Input
       name="rate"
       type="number"
@@ -87,7 +101,7 @@
       {:else}
         <Button text={$translate('common.cancel')} color="secondary" onClick={() => (opened = false)} />
       {/if}
-      <Button text={$translate('common.save')} color="primary" type="submit" />
+      <Button text={$translate('common.save')} color="primary" type="submit" disabled={!cur1 || !cur2} />
     </div>
   </form>
 </Modal>

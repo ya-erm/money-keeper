@@ -14,13 +14,20 @@
   import { translate } from '#lib/translate/index.js';
   import Icon from '@ya-erm/svelte-ui/Icon';
   import HiddenMoney from '#lib/ui/HiddenMoney.svelte';
-  import { findRate, formatMoney, groupByKey, hasHiddenBalanceAccount, isBalanceHidden } from '#lib/utils/index.js';
+  import {
+    findRate,
+    formatMoney,
+    groupBySelector,
+    hasHiddenBalanceAccount,
+    isBalanceHidden,
+  } from '#lib/utils/index.js';
 
   import TransactionList from '../../transactions/TransactionList.svelte';
 
   import { analyticsBalancesVisibilityMode } from '../store';
   import CategoryBreakdown, { type BreakdownRow } from './CategoryBreakdown.svelte';
   import MonthSelect from './MonthSelect.svelte';
+  import { categoryGroupId, debtGroupId } from './categoryGroup';
   import { groupTransactionsByComment } from './groupTransactionsByComment';
   import { intervalEndStore, intervalStartStore, intervalTypeStore } from './store';
   import { splitWalletAmount, walletDistribution, type WalletOption } from '#lib/wallets/distribution.js';
@@ -28,7 +35,12 @@
   export let walletsEnabled: boolean;
   export let options: WalletOption[];
   export let filter: CategoryWalletFilter;
-  type AnalyticsAmount = { sum: number; shares?: ReadonlyMap<string, number>; excluded?: boolean };
+  type AnalyticsAmount = {
+    sum: number;
+    accountAmount: number;
+    shares?: ReadonlyMap<string, number>;
+    excluded?: boolean;
+  };
 
   $: categories = $categoriesStore;
   $: currencyRates = $currencyRatesStore;
@@ -61,11 +73,7 @@
   $: findRateFn = (currency: string) => findRate(currencyRates, mainCurrency, currency);
 
   $: periodTransactions = transactions.filter(
-    (t) =>
-      dayjs(t.date).isAfter(startDate) &&
-      dayjs(t.date).isBefore(endDate) &&
-      !t.excludeFromAnalysis &&
-      !t.category.system,
+    (t) => dayjs(t.date).isAfter(startDate) && dayjs(t.date).isBefore(endDate) && categoryGroupId(t) !== null,
   );
 
   $: knownWalletIds = new Set(options.map(({ id }) => id));
@@ -76,34 +84,37 @@
   $: showDistribution = walletsEnabled && filter.showDistribution && (selectedWalletIds?.size ?? options.length) > 1;
   $: analyticsAmounts = new Map<string, AnalyticsAmount>(
     periodTransactions.map((transaction) => {
-      const fullAmount =
-        (transaction.category.type === 'IN' ? 1 : -1) *
-        personalAmount(transaction) *
-        findRateFn(transaction.account.currency);
-      const needsWalletDetails = walletsEnabled && transaction.categoryId === selectedCategoryId;
+      const accountAmount = personalAmount(transaction);
+      const signedRate =
+        accountAmount === 0
+          ? 0
+          : (transaction.category.type === 'IN' ? 1 : -1) * findRateFn(transaction.account.currency);
+      const fullAmount = accountAmount * signedRate;
+      const needsWalletDetails = walletsEnabled && categoryGroupId(transaction) === selectedCategoryId;
       if (!selectedWalletIds && !showDistribution && !needsWalletDetails) {
-        return [transaction.id, { sum: fullAmount }];
+        return [transaction.id, { sum: fullAmount, accountAmount }];
       }
 
-      const shares = splitWalletAmount(transaction.amount, transaction.walletAllocation, fullAmount, knownWalletIds);
-      if (!selectedWalletIds) return [transaction.id, { sum: fullAmount, shares }];
-
-      let sum = 0;
-      let included = false;
+      const shares = splitWalletAmount(transaction.amount, transaction.walletAllocation, accountAmount, knownWalletIds);
+      const originalWalletCount = shares.size;
+      let selectedAmount = 0;
       for (const [id, value] of shares) {
-        if (selectedWalletIds.has(id) && value !== 0) {
-          sum += value;
-          included = true;
-        } else {
+        if (selectedWalletIds && !selectedWalletIds.has(id)) {
           shares.delete(id);
+          continue;
         }
+        selectedAmount += value;
+        shares.set(id, value * signedRate);
       }
-      return [transaction.id, { sum, shares, excluded: !included }];
+      // Keep the exact payment amount when the filter includes every share of this operation.
+      if (shares.size === originalWalletCount) return [transaction.id, { sum: fullAmount, accountAmount, shares }];
+      const sum = selectedAmount * signedRate;
+      return [transaction.id, { sum, accountAmount: selectedAmount, shares, excluded: shares.size === 0 }];
     }),
   );
   $: filteredTransactions = periodTransactions.filter((transaction) => !analyticsAmounts.get(transaction.id)?.excluded);
 
-  $: transactionsByCategories = groupByKey(filteredTransactions, 'categoryId');
+  $: transactionsByCategories = groupBySelector(filteredTransactions, (transaction) => categoryGroupId(transaction)!);
   $: groups = Object.entries(transactionsByCategories)
     .map(([categoryId, transactions]) => {
       const category = categories.find((c) => c.id === categoryId) ?? transactions?.[0]?.category;
@@ -201,7 +212,11 @@
           >
             <div class="category">
               <Icon name={group.category?.icon ?? 'mdi:help'} />
-              <span>{group.category?.name ?? group.categoryId}</span>
+              <span
+                >{group.categoryId === debtGroupId
+                  ? $translate('system.category.debt_out')
+                  : (group.category?.name ?? group.categoryId)}</span
+              >
             </div>
             <div class="category-values">
               <span class="amount">
@@ -276,7 +291,10 @@
     {/if}
   </div>
   <div class="transactions-preview">
-    <TransactionList transactions={selectedGroup.transactions} />
+    <TransactionList
+      transactions={selectedGroup.transactions}
+      categoryAmounts={{ currency: mainCurrency, byId: analyticsAmounts }}
+    />
   </div>
 {/if}
 

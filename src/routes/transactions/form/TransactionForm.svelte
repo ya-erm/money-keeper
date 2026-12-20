@@ -38,6 +38,7 @@
   import { translate } from '#lib/translate/index.js';
   import { route } from '#lib/routes.js';
   import type { Messages } from '#lib/translate/messages.js';
+  import SwapTransferButton from '#lib/ui/SwapTransferButton.svelte';
   import SubScreen from '#lib/ui/layout/SubScreen.svelte';
   import { showErrorToast } from '@ya-erm/svelte-ui/toasts';
   import { formatMoney, getSearchParam, getTimeZoneOffset, handleError } from '#lib/utils/index.js';
@@ -83,14 +84,14 @@
 
   export let onSubmit: (transactions: Transaction[]) => void | Promise<void>;
   let saving = false;
-  const savedTransactionId = transaction?.id ?? uuid();
-  const savedDestinationId = transaction?.linkedTransactionId ?? uuid();
-
   const isTransfer = !!transaction?.linkedTransactionId;
   const sourceTransaction =
     isTransfer && transaction?.category.type === 'OUT' ? transaction : transaction?.linkedTransaction;
   const destinationTransaction =
     isTransfer && transaction?.category.type === 'IN' ? transaction : transaction?.linkedTransaction;
+  // Editing from either account must keep the original debit and credit IDs.
+  const savedTransactionId = sourceTransaction?.id ?? transaction?.id ?? uuid();
+  const savedDestinationId = destinationTransaction?.id ?? transaction?.linkedTransactionId ?? uuid();
 
   let type = isTransfer
     ? 'TRANSFER'
@@ -128,21 +129,57 @@
     destinationTransaction?.walletAllocation,
   );
   let automaticDestinationAllocation = !transaction;
+  let accountsSwapped = false;
+  let allocationRevision = 0;
+  let preserveSwappedShares = false;
+  function updateDestinationAllocation(
+    allocation: WalletAllocation | undefined,
+    source: number,
+    target: number,
+    currency: string,
+  ) {
+    // Reversing a rounded allocation can lose minor units. Keep the two existing splits until the next edit.
+    if (preserveSwappedShares) {
+      preserveSwappedShares = false;
+      return;
+    }
+    destinationWalletAllocation = convertAllocation(allocation, source, target, currency);
+  }
   $: if (type === 'TRANSFER' && automaticDestinationAllocation) {
-    destinationWalletAllocation = convertAllocation(
+    updateDestinationAllocation(
       walletAllocation,
       Number(_value1),
       Number(_value2),
       destinationAccountCurrency ?? 'EUR',
     );
   }
-  $: if (!transaction && !accountId && $selectedParticipantStore) {
+  $: if (!transaction && !accountId && !accountsSwapped && $selectedParticipantStore) {
     accountId = accounts.find((account) => !account.archived)?.id;
   }
 
   let _value1 = (isTransfer ? sourceTransaction?.amount : transaction?.amount)?.toString() ?? '';
   let _value2 = destinationTransaction?.amount?.toString() ?? transaction?.anotherCurrencyAmount?.toString() ?? '';
   $: _rate = Number(_value1) / Number(_value2);
+
+  function swapAccounts() {
+    [accountId, destinationAccountId] = [destinationAccountId, accountId];
+    [_value1, _value2] = [_value2, _value1];
+    destinationAmountTouched = !!_value2 && (_value1 !== _value2 || destinationAmountTouched);
+    accountsSwapped = true;
+    // Keep the selected allocation preset when reversing an empty transfer.
+    if (automaticDestinationAllocation && !_value1 && !_value2) return;
+    // Without a second amount there is no proportional split to reverse yet.
+    if (
+      automaticDestinationAllocation &&
+      !destinationWalletAllocation &&
+      walletAllocation?.shares.some((share) => share.amount > 0)
+    ) {
+      automaticDestinationAllocation = false;
+    }
+    allocationRevision++;
+    preserveSwappedShares = automaticDestinationAllocation && !!(walletAllocation || destinationWalletAllocation);
+    [walletAllocation, destinationWalletAllocation] = [destinationWalletAllocation, walletAllocation];
+  }
 
   let selectingAccount = false;
   let selectingDestinationAccount = false;
@@ -688,13 +725,15 @@
         label={$translate('transactions.from')}
         testId="SourceAccountSelect"
       />
-      <AccountSelector
-        name="destinationAccountId"
-        bind:accountId={destinationAccountId}
-        bind:selecting={selectingDestinationAccount}
-        label={$translate('transactions.to')}
-        testId="DestinationAccountSelect"
-      />
+      <SwapTransferButton onSwap={swapAccounts} disabled={saving || accountId === destinationAccountId}>
+        <AccountSelector
+          name="destinationAccountId"
+          bind:accountId={destinationAccountId}
+          bind:selecting={selectingDestinationAccount}
+          label={$translate('transactions.to')}
+          testId="DestinationAccountSelect"
+        />
+      </SwapTransferButton>
     {/if}
     {#if type === 'IN' || type === 'OUT'}
       <CategorySelect
@@ -745,7 +784,6 @@
               underlined={false}
               onClick={() => {
                 anotherCurrencyModalOpened = true;
-                anotherCurrency = settings?.lastAnotherCurrency ?? null;
               }}
             >
               {$translate('transactions.another_currency')}
@@ -799,34 +837,41 @@
         </div>
       {/if}
     </div>
-    <AllocationEditor
-      bind:allocation={walletAllocation}
-      currency={accountCurrency ?? 'EUR'}
-      amount={Number(_value1)}
-      useDefault={!transaction && (!!$selectedParticipantStore || !!getSearchParam($page, 'walletId'))}
-      initialWalletId={getSearchParam($page, 'walletId')}
-    />
-    {#if type === 'TRANSFER'}
-      <div class="flex-col gap-0.5">
-        <InputLabel text={$translate('transactions.to')} />
-        <Checkbox bind:checked={automaticDestinationAllocation} label={$translate('wallets.convert_proportionally')} />
-        {#if automaticDestinationAllocation}
-          {#each destinationWalletAllocation?.shares ?? [] as share (share.walletId)}
-            <div>
-              {walletsService.getById(share.walletId)?.name ?? '…'}: {formatMoney(share.amount, {
-                currency: destinationAccountCurrency,
-              })}
-            </div>
-          {/each}
-        {:else}
-          <AllocationEditor
-            bind:allocation={destinationWalletAllocation}
-            currency={destinationAccountCurrency ?? 'EUR'}
-            amount={Number(_value2)}
+    {#key allocationRevision}
+      <AllocationEditor
+        bind:allocation={walletAllocation}
+        currency={accountCurrency ?? 'EUR'}
+        amount={Number(_value1)}
+        useDefault={!transaction &&
+          allocationRevision === 0 &&
+          (!!$selectedParticipantStore || !!getSearchParam($page, 'walletId'))}
+        initialWalletId={getSearchParam($page, 'walletId')}
+      />
+      {#if type === 'TRANSFER'}
+        <div class="flex-col gap-0.5">
+          <InputLabel text={$translate('transactions.to')} />
+          <Checkbox
+            bind:checked={automaticDestinationAllocation}
+            label={$translate('wallets.convert_proportionally')}
           />
-        {/if}
-      </div>
-    {/if}
+          {#if automaticDestinationAllocation}
+            {#each destinationWalletAllocation?.shares ?? [] as share (share.walletId)}
+              <div>
+                {walletsService.getById(share.walletId)?.name ?? '…'}: {formatMoney(share.amount, {
+                  currency: destinationAccountCurrency,
+                })}
+              </div>
+            {/each}
+          {:else}
+            <AllocationEditor
+              bind:allocation={destinationWalletAllocation}
+              currency={destinationAccountCurrency ?? 'EUR'}
+              amount={Number(_value2)}
+            />
+          {/if}
+        </div>
+      {/if}
+    {/key}
     <Input
       label={$translate('transactions.comment')}
       name="comment"

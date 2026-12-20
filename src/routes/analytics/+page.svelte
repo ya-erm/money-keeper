@@ -47,7 +47,7 @@
 </script>
 
 <Layout title={$translate('analytics.title')}>
-  <nav class="analytics-grid" aria-label={$translate('analytics.title')}>
+  <nav class="analytics-grid card-gap" aria-label={$translate('analytics.title')}>
     {#each cards as card (card.href)}
       <a class="analytics-card" href={card.href} aria-label={$translate(card.title)}>
         <div class="card-header">
@@ -86,7 +86,6 @@
   .analytics-grid {
     display: grid;
     grid-template-columns: 1fr;
-    gap: 0.75rem;
     max-width: 48rem;
     margin: 0 auto;
     padding: 1rem;

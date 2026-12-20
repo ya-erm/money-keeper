@@ -76,11 +76,8 @@
     flex-shrink: 0;
     height: 60px;
   }
-  .navigation-title {
+  h1 {
     flex-grow: 1;
-    font-weight: normal;
-    text-align: center;
-    font-size: 1.25rem;
     background: var(--header-background-color);
     z-index: 1;
   }

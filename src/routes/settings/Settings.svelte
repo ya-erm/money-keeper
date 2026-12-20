@@ -9,6 +9,7 @@
   import {
     membersService,
     selectedMemberStore,
+    selectedParticipantStore,
     settingsService,
     settingsStore,
     memberSettingsStore,
@@ -101,7 +102,12 @@
       onClick={openChangeLoginModal}
     />
   {/if}
-  <ListLinkItem icon="ion:people" title={$translate('wallets.participants')} href={route('settings.participants')} />
+  <ListSelectItem
+    icon="ion:people-outline"
+    title={$translate('wallets.participants')}
+    href={route('settings.participants')}
+    value={$selectedParticipantStore?.name ?? ''}
+  />
   <ListLinkItem icon="mdi:wallet-outline" title={$translate('wallets.title')} href={route('settings.wallets')} />
   <ListSelectItem
     icon="mdi:cash-multiple"

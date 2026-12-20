@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import type { Page } from '@playwright/test';
 import type { Account, Transaction } from '#lib/data/interfaces.js';
 import { expect, test } from '@tests/fixtures';
-import { importMockDataAsync, openPathAsync } from '@tests/helpers';
+import { importMockDataAsync, openPathAsync, selectCurrency } from '@tests/helpers';
 import { mockData } from '@tests/mock';
 
 const accountId = 'qr-scan-account';
@@ -146,7 +146,7 @@ for (const hasExistingAccount of [false, true]) {
     const newAccountName = 'New receipt account';
     await expect(form.getByLabel(preferenceLabel)).not.toBeChecked();
     await form.locator('input[name="name"]').fill(newAccountName);
-    await form.locator('input[name="currency"]').fill('RSD');
+    await selectCurrency(page, 'RSD', form.getByTestId('CurrencyField'));
     await form.getByLabel(preferenceLabel).check();
     await form.locator('button[type="submit"]').click();
     await expect(form).toHaveCount(0);

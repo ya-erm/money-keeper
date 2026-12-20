@@ -1,14 +1,13 @@
 import { test, expect } from '@tests/fixtures';
-import { importMockDataAsync } from '@tests/helpers';
+import { importMockDataAsync, selectCurrency } from '@tests/helpers';
 import type { Page } from '@playwright/test';
 
 test.use({ locale: 'ru-RU' });
 
 async function setDebtCurrency(page: Page, currency: string) {
   await page.getByTestId('DebtCurrencyButton').click();
-  await page.locator('[name=debt-currency]').fill(currency);
-  await page.getByTestId('SaveDebtCurrency').click();
-  await expect(page.getByTestId('DebtCurrencyForm')).not.toBeVisible();
+  await selectCurrency(page, currency);
+  await expect(page.getByTestId('CurrencyPicker')).not.toBeVisible();
 }
 
 const backup = JSON.stringify({
@@ -183,9 +182,9 @@ test('browser back closes one nested debt screen at a time and preserves the par
   await expect(page.getByTestId('ContactPicker')).not.toBeVisible();
   await expect(page.getByTestId('PaymentContact')).toContainText('Анна');
   await page.getByTestId('DebtCurrencyButton').click();
-  await page.locator('[name=debt-currency]').fill('USD');
+  await page.locator('[name=currency-search]').fill('USD');
   await page.goBack();
-  await expect(page.getByTestId('DebtCurrencyForm')).not.toBeVisible();
+  await expect(page.getByTestId('CurrencyPicker')).not.toBeVisible();
   await expect(page.getByTestId('DebtCurrencyButton')).toHaveText('EUR');
   await page.getByTestId('DebtPaymentMethod').selectOption('new');
   await page.getByTestId('DebtAccount').getByRole('button', { name: 'Карта EUR', exact: true }).click();
@@ -275,8 +274,103 @@ test('editing an expense and linking an existing repayment updates debt and pers
   await page.goto('/analytics/categories');
   await expect(page.locator('li[data-id=food] .amount')).toContainText('30');
   await expect(page.locator('li[data-id=income] .amount')).toContainText('1\u00a0000');
+  await page.locator('li[data-id=income] button').click();
+  await expect(page.getByTestId('TransactionListItem')).toHaveCount(2);
+  const repayment = page.getByTestId('TransactionListItem').filter({ hasText: 'Перевод от Анны' });
+  await expect(repayment.locator('.amount')).toHaveText('0 EUR');
+  await expect(repayment.locator('.other-money-value')).toHaveText('Весь платёж: 20 EUR');
   await page.goto('/accounts');
   await expect(page.getByTestId('AccountBalanceToggle')).toContainText('930');
+});
+
+test('category details keep a full repayment added in the operation editor at zero and show the personal share', async ({
+  page,
+}, testInfo) => {
+  await page.goto('/analytics/categories');
+  const income = page.locator('li[data-id=income]');
+  const rows = page.getByTestId('TransactionListItem');
+  const repayment = rows.filter({ hasText: 'Перевод от Анны' });
+  await income.getByRole('button').click();
+  await repayment.click();
+  await page
+    .getByTestId('AdditionalParameters')
+    .getByRole('button', { name: /Дополнительные параметры/ })
+    .click();
+  await page.getByTestId('AddDebtParticipant').click();
+  await page.locator('[name=contact-search]').fill('Анна');
+  await page.getByTestId('PickContact').click();
+  await page.locator('[name=debt-share-anna]').fill('20');
+  await page.getByTestId('SaveTransactionButton').click();
+  await expect(page.getByTestId('TransactionForm')).not.toBeVisible();
+  await expect(income.locator('.amount')).toHaveText('1 000 USD');
+  await expect(rows).toHaveCount(2);
+  await expect(repayment.locator('.amount')).toHaveText('0 EUR');
+  await expect(repayment.locator('.other-money-value')).toHaveText('Весь платёж: 20 EUR');
+  await expect(page.locator('#category-comments li').filter({ hasText: 'Перевод от Анны' })).toContainText('0 USD 0%');
+  await page.screenshot({ path: testInfo.outputPath('category-repayment-390.png'), animations: 'disabled' });
+
+  await page.locator('li[data-id=food] button').click();
+  const dinner = rows.filter({ hasText: 'Ужин с друзьями' });
+  await expect(dinner.locator('.amount')).toHaveText('-35 EUR');
+  await expect(dinner.locator('.other-money-value')).toHaveText(['35 USD', 'Весь платёж: 90 EUR']);
+  await page.screenshot({ path: testInfo.outputPath('category-personal-amount-390.png'), animations: 'disabled' });
+  await dinner.click();
+  await expect(page.locator('[name=amount]')).toHaveValue('90');
+  await page.goto('/transactions');
+  await expect(dinner.locator('.amount')).toHaveText('-90 EUR');
+  await expect(repayment.locator('.amount')).toHaveText('+20 EUR');
+});
+
+test('category details keep zero expenses in matching wallets and apply wallet proportions to partial income', async ({
+  page,
+}, testInfo) => {
+  const data = JSON.parse(backup);
+  data.walletsEnabled = true;
+  data.virtualWallets = [{ id: 'travel', name: 'Поездки' }];
+  data.currencyRates[0].rate = 0.8;
+  data.operations = [
+    {
+      ...data.operations[1],
+      debt: { kind: 'payment', shares: [{ contactId: 'anna', amount: 90 }] },
+      walletAllocation: { shares: [{ walletId: 'travel', amount: 90 }] },
+    },
+    {
+      ...data.operations[2],
+      debt: { kind: 'repayment', shares: [{ contactId: 'anna', amount: 8 }] },
+      walletAllocation: { shares: [{ walletId: 'travel', amount: 10 }] },
+    },
+  ];
+  await importMockDataAsync(page, JSON.stringify(data));
+  await page.goto('/analytics');
+  await expect(page.locator('.category-legend')).toContainText('Рестораны 0 USD 0%');
+  await page.goto('/analytics/categories');
+  const income = page.locator('li[data-id=income]');
+  const food = page.locator('li[data-id=food]');
+  await expect(food.locator('.amount')).toHaveText('0 USD');
+  await expect(food.locator('.percentage')).toHaveText('0%');
+  await food.getByRole('button').click();
+  const expense = page.getByTestId('TransactionListItem').filter({ hasText: 'Ужин с друзьями' });
+  await expect(expense.locator('.amount')).toHaveText('0 EUR');
+  await expect(expense.locator('.other-money-value')).toHaveText('Весь платёж: 90 EUR');
+  await page.screenshot({ path: testInfo.outputPath('category-zero-390.png'), animations: 'disabled' });
+  await income.getByRole('button').click();
+  const row = page.getByTestId('TransactionListItem').filter({ hasText: 'Перевод от Анны' });
+  await expect(row.locator('.amount')).toHaveText('+12 EUR');
+  await expect(row.locator('.other-money-value')).toHaveText(['15 USD', 'Весь платёж: 20 EUR']);
+  await page.getByRole('button', { name: 'Фильтр по кошелькам' }).click();
+  await page.getByRole('button', { name: 'Снять выбор' }).click();
+  await page.getByRole('checkbox', { name: 'Поездки' }).check();
+  await page.getByRole('button', { name: 'Применить' }).click();
+  await expect(food.locator('.amount')).toHaveText('0 USD');
+  await expect(income.locator('.amount')).toHaveText('7.50 USD');
+  await expect(row.locator('.amount')).toHaveText('+6 EUR');
+  await expect(row.locator('.other-money-value')).toHaveText(['7.50 USD', 'Весь платёж: 20 EUR']);
+  await page.screenshot({ path: testInfo.outputPath('category-filtered-income-390.png'), animations: 'disabled' });
+  await page.getByRole('button', { name: 'Фильтр по кошелькам' }).click();
+  await page.getByRole('checkbox', { name: 'Поездки' }).uncheck();
+  await page.getByRole('button', { name: 'Применить' }).click();
+  await expect(food).toHaveCount(0);
+  await expect(income).toHaveCount(0);
 });
 
 test('expense picker is bounded and can find or create a person in place', async ({ page }, testInfo) => {
@@ -903,13 +997,10 @@ test('a EUR debt paid from a RSD card uses the recorded exchange amounts and sur
   await page.goto('/transactions?operation-id=dinner');
   await expect(page.getByTestId('OwnShare')).toContainText('237');
   await page.getByTestId('DebtShareCurrency').click();
-  await expect(page.getByTestId('DebtCurrencyForm')).toBeVisible();
-  await expect(page.getByTestId('RecentDebtCurrencies')).toContainText('EUR');
-  await expect(page.locator('.modal-background')).toHaveCSS('opacity', '1');
+  await expect(page.getByTestId('CurrencyPicker')).toBeVisible();
+  await expect(page.locator('[data-testid=CurrencyOption][data-code=EUR]')).toBeVisible();
   await page.screenshot({ path: testInfo.outputPath('debt-currency-modal-mobile.png') });
-  await page.getByTestId('RecentDebtCurrencies').getByText('EUR', { exact: true }).click();
-  await expect(page.locator('[name=debt-currency]')).toHaveValue('EUR');
-  await page.getByTestId('SaveDebtCurrency').click();
+  await selectCurrency(page, 'EUR');
   await expect(page.getByTestId('PersonalDebtAmount')).toHaveValue('119');
   await expect(page.getByTestId('PersonalDebtAmount.Container')).toContainText('RSD');
   await page.getByTestId('PersonalDebtAmount').fill('120');
@@ -949,12 +1040,11 @@ test('foreign debt without an exchange amount requires a personal share and curr
     .getByRole('button', { name: 'Убрать участника' })
     .click();
   await page.getByTestId('DebtShareCurrency').click();
-  await page.locator('[name=debt-currency]').fill('RSD');
-  await page.getByTestId('CancelDebtCurrency').click();
+  await page.locator('[name=currency-search]').fill('RSD');
+  await page.getByTestId('CurrencyPicker').getByRole('button', { name: 'Назад', exact: true }).click();
   await expect(page.getByTestId('DebtShareCurrency')).toHaveText('EUR');
   await page.getByTestId('DebtShareCurrency').click();
-  await page.locator('[name=debt-currency]').fill('RSD');
-  await page.getByTestId('SaveDebtCurrency').click();
+  await selectCurrency(page, 'RSD');
   await page.locator('[name=debt-share-anna]').fill('119');
   await expect(page.getByTestId('PersonalDebtAmount')).toHaveValue('');
   await page.getByTestId('SaveTransactionButton').click();
@@ -966,12 +1056,10 @@ test('foreign debt without an exchange amount requires a personal share and curr
   await page.goto('/transactions?operation-id=dinner');
   await expect(page.getByTestId('PersonalDebtAmount')).toHaveValue('89');
   await page.getByTestId('DebtShareCurrency').click();
-  await page.getByTestId('RecentDebtCurrencies').getByText('RSD', { exact: true }).click();
-  await page.getByTestId('SaveDebtCurrency').click();
+  await selectCurrency(page, 'RSD');
   await expect(page.getByTestId('PersonalDebtAmount')).toHaveValue('89');
   await page.getByTestId('DebtShareCurrency').click();
-  await page.locator('[name=debt-currency]').fill('EUR');
-  await page.getByTestId('SaveDebtCurrency').click();
+  await selectCurrency(page, 'EUR');
   await page.locator('[name=debt-share-anna]').fill('35');
   await expect(page.getByTestId('PersonalDebtAmount')).toHaveCount(0);
   await expect(page.getByTestId('OwnShare')).toContainText('55');
@@ -1151,6 +1239,12 @@ test('payments created from Debts can choose a regular category and change it in
   ).toBe('system-debt-out');
   await page.goto('/analytics/categories');
   await expect(page.locator('li[data-id=food] .amount')).toContainText('35');
+  const settlements = page.getByRole('button', { name: /Расчёты по долгам/ });
+  await expect(settlements).toContainText('0 USD');
+  await settlements.click();
+  const loan = page.getByTestId('TransactionListItem').filter({ hasText: 'Одолжил Анне' });
+  await expect(loan.locator('.amount')).toHaveText('0 EUR');
+  await expect(loan.locator('.other-money-value')).toHaveText('Весь платёж: 25 EUR');
 });
 
 test('the main add entry form supports repayments in both directions and preserves their signs', async ({
@@ -1370,22 +1464,21 @@ test('debt currency is chosen in a modal and the last choice survives cancellati
   await page.getByTestId('RecordDebt').click();
   await expect(page.getByTestId('DebtCurrencyButton')).toHaveText('EUR');
   await page.getByTestId('DebtCurrencyButton').click();
-  await expect(page.getByTestId('RecentDebtCurrencies')).toContainText('EUR');
-  await page.locator('[name=debt-currency]').fill('RSD');
-  await expect(page.locator('.modal-background')).toHaveCSS('opacity', '1');
+  await expect(page.locator('[data-testid=CurrencyOption][data-code=EUR]')).toBeVisible();
+  await page.locator('[name=currency-search]').fill('RSD');
   await page.screenshot({ path: testInfo.outputPath('debt-entry-currency-modal-mobile.png') });
-  await page.getByTestId('SaveDebtCurrency').click();
+  await selectCurrency(page, 'RSD');
   await expect(page.getByTestId('DebtCurrencyButton')).toHaveText('RSD');
   await page.getByTestId('DebtCurrencyButton').click();
-  await page.locator('[name=debt-currency]').fill('USD');
-  await page.getByTestId('CancelDebtCurrency').click();
+  await page.locator('[name=currency-search]').fill('USD');
+  await page.getByTestId('CurrencyPicker').getByRole('button', { name: 'Назад', exact: true }).click();
   await expect(page.getByTestId('DebtCurrencyButton')).toHaveText('RSD');
   await page.getByTestId('DebtPaymentForm').getByRole('button', { name: 'Назад', exact: true }).click();
   await page.reload();
   await page.getByTestId('RecordDebt').click();
   await expect(page.getByTestId('DebtCurrencyButton')).toHaveText('RSD');
   await page.getByTestId('DebtCurrencyButton').click();
-  await expect(page.getByTestId('RecentDebtCurrencies')).toContainText('RSD');
+  await expect(page.getByTestId('RecentCurrencies')).toContainText('RSD');
 });
 
 test('choosing an existing operation fills currency, amount and direction across currencies without duplicates', async ({

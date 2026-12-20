@@ -1,6 +1,6 @@
 {
   "name": "money-keeper",
-  "version": "2.41.1",
+  "version": "2.45.2",
   "private": true,
   "scripts": {
     "dev": "vite dev",
@@ -59,6 +59,7 @@
     "vitest": "^5.0.5"
   },
   "dependencies": {
+    "@iconify-json/circle-flags": "1.2.15",
     "@prisma/client": "^6.19.3",
     "@vercel/analytics": "^2.0.1",
     "bcrypt": "^6.0.0",

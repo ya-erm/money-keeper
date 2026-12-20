@@ -1,5 +1,6 @@
 <script lang="ts">
   import WalletOwner from './WalletOwner.svelte';
+  import { walletOwnerName } from './owners.js';
   import WalletIcon from './WalletIcon.svelte';
   import Icon from '@ya-erm/svelte-ui/Icon';
   import type { VirtualWallet } from '#lib/data/interfaces.js';
@@ -7,7 +8,7 @@
   import { formatDebtMoney } from '#lib/debts/formatMoney.js';
   import HiddenMoney from '#lib/ui/HiddenMoney.svelte';
   export let wallet: VirtualWallet;
-  export let ownerName: string;
+  $: ownerName = $walletOwnerName(wallet);
   export let balances: { currency: string; amount: number }[];
   export let draggable = false;
   export let placeholder = false;
@@ -91,6 +92,7 @@
     flex-shrink: 0;
   }
   .identity {
+    line-height: 1.2;
     display: flex;
     flex-direction: column;
     gap: 0.25rem;
@@ -104,6 +106,7 @@
     white-space: nowrap;
   }
   small {
+    display: flex;
     color: var(--secondary-text-color);
     font-size: 0.85rem;
   }
