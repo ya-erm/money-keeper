@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.45.2 - 2026-12-20
+
+### Fixed
+
+- Shared payments now use the available space for the location name before shortening it. Tags stay close to the preceding text.
+
 ## 2.45.1 - 2026-12-19
 
 ### Changed
