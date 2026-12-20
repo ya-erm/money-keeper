@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { translate } from '#lib/translate/index.js';
   import type { Dayjs } from 'dayjs';
 
   import Button from '@ya-erm/svelte-ui/Button';
@@ -16,6 +17,10 @@
   export let onChange: (value: { startDate: Dayjs; endDate: Dayjs }) => void;
 
   const handleChange = (value: { intervalType: DateIntervalType; startDate: Dayjs; endDate: Dayjs }) => {
+    if (value.intervalType === 'month') {
+      value.startDate = value.startDate.startOf('month');
+      value.endDate = value.startDate.endOf('month');
+    }
     intervalTypeStore.set(value.intervalType);
     intervalStartStore.set(value.startDate.format());
     intervalEndStore.set(value.endDate.format());
@@ -39,7 +44,7 @@
 
 <div class="month-selector flex gap-1 items-center justify-between">
   {#if intervalType !== 'custom'}
-    <Button color="white" bordered onClick={prevMonth}>
+    <Button color="white" bordered aria-label={$translate('analytics.previous_month')} onClick={prevMonth}>
       <Icon name="mdi:chevron-left" />
     </Button>
   {/if}
@@ -55,10 +60,10 @@
     </Button>
   </div>
   {#if intervalType !== 'custom'}
-    <Button color="white" bordered onClick={nextMonth}>
+    <Button color="white" bordered aria-label={$translate('analytics.next_month')} onClick={nextMonth}>
       <Icon name="mdi:chevron-right" />
     </Button>
   {/if}
 </div>
 
-<DateIntervalModal bind:opened {intervalType} {startDate} {endDate} onChange={handleChange} />
+{#if opened}<DateIntervalModal bind:opened {intervalType} {startDate} {endDate} onChange={handleChange} />{/if}

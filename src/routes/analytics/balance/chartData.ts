@@ -1,3 +1,4 @@
+import { buckets } from '../period';
 import type { Dayjs } from 'dayjs';
 import dayjs from 'dayjs';
 
@@ -20,7 +21,7 @@ type Options = {
   operations: TransactionViewModel[];
   startDate: Dayjs;
   endDate: Dayjs;
-  step: 'day' | 'week' | 'month';
+  step: 'day' | 'month' | 'year';
   findRateFn: (currency: string) => number;
 };
 
@@ -32,32 +33,28 @@ export function getAccountBalanceChartData({
   endDate,
   findRateFn,
 }: Options): BalanceChartItem[] {
-  const bucketsCount = Math.ceil(endDate.diff(startDate, step, true));
-  const buckets = Array.from({ length: bucketsCount }, (_, i) => ({
-    date: startDate.add(i, step),
-    operationsByAccount: {} as Record<string, TransactionViewModel[]>,
+  const periods = buckets({ start: startDate, end: endDate }, step).map((date) => ({
+    date,
+    operationsByAccount: new Map<string, TransactionViewModel[]>(),
   }));
-
+  // Pre-period operations establish the opening balance. Exclude operations after the exact end, even in a partial month.
   for (const operation of operations) {
-    let bucketIndex = Math.floor(dayjs(operation.date).diff(startDate, step, true));
-    if (bucketIndex < 0) bucketIndex = 0;
-    if (bucketIndex < bucketsCount) {
-      const operationsByAccount = buckets[bucketIndex].operationsByAccount[operation.account.id];
-      if (!operationsByAccount) {
-        buckets[bucketIndex].operationsByAccount[operation.account.id] = [operation];
-      } else {
-        operationsByAccount.push(operation);
-      }
-    }
+    const date = dayjs(operation.date);
+    if (!date.isValid() || date.isAfter(endDate)) continue;
+    const index = Math.max(0, date.startOf(step).diff(periods[0].date, step));
+    const byAccount = periods[index].operationsByAccount;
+    const previous = byAccount.get(operation.account.id);
+    if (previous) previous.push(operation);
+    else byAccount.set(operation.account.id, [operation]);
   }
 
   const items: BalanceChartItem[] = [];
 
-  buckets.forEach((bucket) => {
+  periods.forEach((bucket) => {
     const accountBalance = accounts.reduce((acc: Record<string, AccountBalance>, account) => {
       const previousItem = items[items.length - 1];
       const previousBalance = previousItem?.accountBalance[account.id].balance ?? 0;
-      const operationsByDate = bucket.operationsByAccount[account.id];
+      const operationsByDate = bucket.operationsByAccount.get(account.id);
       const balance = previousBalance + calculateBalance(operationsByDate ?? []);
       const ratedBalance = findRateFn(account.currency) * balance;
       acc[account.id] = {

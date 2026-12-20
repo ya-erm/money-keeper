@@ -1,9 +1,14 @@
 <script lang="ts">
+  import ChartSwitch from '../ChartSwitch.svelte';
+  import RingChart from '../RingChart.svelte';
+  import { localAccountBalancesHidden } from '#lib/accountBalanceVisibility.js';
+  import { analyticsBalancesVisibilityMode } from '../store';
   import Icon from '@ya-erm/svelte-ui/Icon';
   import Checkbox from '@ya-erm/svelte-ui/Checkbox';
 
   import {
     accountsStore,
+    settingsStore,
     currencyRatesStore,
     groupingsStore,
     memberSettingsStore,
@@ -14,7 +19,7 @@
   import Button from '@ya-erm/svelte-ui/Button';
 
   import SubScreen from '#lib/ui/layout/SubScreen.svelte';
-  import { findRate } from '#lib/utils/index.js';
+  import { findRate, hasHiddenBalanceAccount } from '#lib/utils/index.js';
 
   import AccountsTableTable from './AccountsAnalyticsTable.svelte';
   import AddGroupingButton from './groupings/AddGroupingButton.svelte';
@@ -64,6 +69,7 @@
 
   const handleGroupingSelect = async (groupingId: string | null) => {
     await membersService.updateSettings({ groupingId });
+    selectedId = null;
     editing = null;
     groupingSelecting = false;
   };
@@ -99,39 +105,89 @@
   );
 
   $: sortedGroupSummaries = Object.values(groupSummaries).sort((a, b) => b.percentages - a.percentages);
+  let circular = false;
+  let selectedId: string | null = null;
+  $: slices = circular
+    ? (grouping
+        ? sortedGroupSummaries.map((g) => ({
+            id: g.groupId,
+            name: g.group?.name ?? $translate('analytics.groupings.unassigned'),
+            shortLabel: g.group?.name && g.group.name.length <= 3 ? g.group.name : undefined,
+            value: g.ratedBalance,
+            color: g.group?.color ?? '#c4c6cc',
+            accounts: g.accountSummaries.map((item) => item.account),
+          }))
+        : sortedItems.map((item, index) => ({
+            shortLabel: String(index + 1),
+            id: item.account.id,
+            name: item.account.name,
+            value: item.ratedBalance,
+            color: item.color,
+            accounts: [item.account],
+          }))
+      ).map((item) => ({
+        ...item,
+        hidden:
+          $analyticsBalancesVisibilityMode === 'hide' ||
+          ($analyticsBalancesVisibilityMode !== 'show' &&
+            hasHiddenBalanceAccount($settingsStore, item.accounts, $localAccountBalancesHidden)),
+      }))
+    : [];
+  $: hasNegative = slices.some((item) => item.value < 0);
 </script>
 
-{#if grouping}
+<ChartSwitch
+  {circular}
+  onChange={(value) => {
+    circular = value;
+    selectedId = null;
+  }}
+/>
+{#if circular}
+  <div class="account-ring">
+    <RingChart
+      items={slices}
+      label={$translate(hasNegative ? 'analytics.positive' : 'analytics.accounts.total')}
+      currency={mainCurrency}
+      {selectedId}
+      onSelect={(id) => (selectedId = id)}
+    />
+    {#if hasNegative}<p>{$translate('analytics.positive_note')}</p>{:else if !slices.some((item) => item.value > 0)}<p>
+        {$translate('analytics.cards.accounts.no_balances')}
+      </p>{/if}
+  </div>
+{:else}
+  {#if grouping}
+    <div class="flex chart">
+      {#each sortedGroupSummaries as { group, groupId, percentages } (groupId)}
+        <div
+          class="flex-center"
+          style:width={`${Math.max(0, percentages)}%`}
+          style:background={group?.color ?? '#c4c6cc'}
+          style:color={getAccountIconForeground(group?.color)}
+        >
+          <span class="chart-label">{group?.name ?? $translate('analytics.groupings.unassigned')}</span>
+        </div>
+      {/each}
+    </div>
+  {/if}
+
   <div class="flex chart">
-    {#each sortedGroupSummaries as { group, groupId, percentages } (groupId)}
-      <div
-        class="flex-center"
-        style:width={`${Math.max(0, percentages)}%`}
-        style:background={group?.color ?? '#c4c6cc'}
-        style:color={getAccountIconForeground(group?.color)}
-      >
-        <span class="chart-label">{group?.name ?? $translate('analytics.groupings.unassigned')}</span>
-      </div>
+    {#each sortedGroupSummaries as { groupId, accountSummaries }, i (groupId)}
+      {#each accountSummaries as item, j (item.account.id)}
+        <div
+          class="flex-center"
+          style:width={`${Math.max(0, item.percentages)}%`}
+          style:background={item.color}
+          style:color={getAccountIconForeground(item.color)}
+        >
+          {countPreviousItems(sortedGroupSummaries, i) + j + 1}
+        </div>
+      {/each}
     {/each}
   </div>
 {/if}
-
-<div class="flex chart">
-  {#each sortedGroupSummaries as { groupId, accountSummaries }, i (groupId)}
-    {#each accountSummaries as item, j (item.account.id)}
-      <div
-        class="flex-center"
-        style:width={`${Math.max(0, item.percentages)}%`}
-        style:background={item.color}
-        style:color={getAccountIconForeground(item.color)}
-      >
-        {countPreviousItems(sortedGroupSummaries, i) + j + 1}
-      </div>
-    {/each}
-  {/each}
-</div>
-
-<AccountsTableTable grouped={!!grouping} groups={sortedGroupSummaries} {totalBalance} />
+<AccountsTableTable {selectedId} grouped={!!grouping} groups={sortedGroupSummaries} {totalBalance} />
 
 <div class="options flex-col">
   <div class="grouping-control">
@@ -183,6 +239,16 @@
 </SubScreen>
 
 <style>
+  .account-ring {
+    margin: 1rem 1rem 0;
+  }
+  .account-ring p {
+    font-size: 0.875rem;
+    text-align: center;
+    color: var(--secondary-text-color);
+    margin: 0.4rem 0;
+  }
+
   .options {
     padding: 0 1rem 1rem;
     gap: 0.5rem;

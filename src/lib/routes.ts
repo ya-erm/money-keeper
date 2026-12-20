@@ -34,6 +34,7 @@ type RouteKey =
   | 'analytics.balance'
   | 'analytics.income_expenses'
   | 'analytics.categories'
+  | 'analytics.categories.chart'
   | 'categories'
   | 'categories.create'
   | 'repeatings'
@@ -127,6 +128,10 @@ export const routes: { [key in RouteKey]: Route } = {
   },
   'analytics.income_expenses': {
     path: '/analytics/income-expenses',
+    title: 'analytics.title',
+  },
+  'analytics.categories.chart': {
+    path: '/analytics/categories/chart',
     title: 'analytics.title',
   },
   'analytics.categories': {

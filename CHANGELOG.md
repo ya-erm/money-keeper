@@ -1,5 +1,13 @@
 # Changelog
 
+## 2.46.0 - 2026-12-20
+
+### Added
+
+- Explore spending and income on a separate category chart. Swipe between months and tap a slice to see the underlying transactions.
+- Switch between the bar and an interactive donut for accounts or account groups.
+- Select custom dates for balance and income/expense charts. Net income shows gains in green and losses in red.
+
 ## 2.45.2 - 2026-12-20
 
 ### Fixed

@@ -29,9 +29,11 @@
   import MonthSelect from './MonthSelect.svelte';
   import { categoryGroupId, debtGroupId } from './categoryGroup';
   import { groupTransactionsByComment } from './groupTransactionsByComment';
-  import { intervalEndStore, intervalStartStore, intervalTypeStore } from './store';
+  import { intervalEndStore, intervalStartStore, intervalTypeStore, selectedMonth } from './store';
   import { splitWalletAmount, walletDistribution, type WalletOption } from '#lib/wallets/distribution.js';
 
+  import RingChart from '../RingChart.svelte';
+  export let circular = false;
   export let walletsEnabled: boolean;
   export let options: WalletOption[];
   export let filter: CategoryWalletFilter;
@@ -50,31 +52,41 @@
   $: mainCurrency = settings?.currency ?? 'USD';
   $: balancesHidden = $settingsStore.hideBalances ?? false;
 
-  let startDate = dayjs().startOf('month');
-  let endDate = dayjs().endOf('month');
   let selectedCategoryId: string | null = null;
   let commentsExpanded = true;
   let walletsExpanded = true;
+  let direction: 'IN' | 'OUT' = 'OUT';
+  $: custom = $intervalTypeStore === 'custom';
+  $: month = dayjs($selectedMonth ?? undefined).startOf('month');
+  $: startDate = custom ? dayjs($intervalStartStore).startOf('day') : month;
+  $: endDate = custom ? dayjs($intervalEndStore).endOf('day') : month.endOf('month');
 
-  $: if ($intervalTypeStore === 'custom') {
-    startDate = dayjs($intervalStartStore);
-    endDate = dayjs($intervalEndStore);
-  } else {
-    startDate = dayjs().startOf('month');
-    endDate = dayjs().endOf('month');
-  }
-
-  const handleDateChange = (value: { startDate: Dayjs; endDate: Dayjs }) => {
-    startDate = value.startDate;
-    endDate = value.endDate;
+  const handleDateChange = (value: { startDate: Dayjs }) => {
+    selectedMonth.set(value.startDate.format('YYYY-MM'));
     selectedCategoryId = null;
   };
+  let touch: { x: number; y: number } | undefined;
+  function startSwipe(event: TouchEvent) {
+    touch =
+      circular && !custom && event.touches.length === 1
+        ? { x: event.touches[0].clientX, y: event.touches[0].clientY }
+        : undefined;
+  }
+  function finishSwipe(event: TouchEvent) {
+    if (!touch || !event.changedTouches.length) return;
+    const dx = event.changedTouches[0].clientX - touch.x;
+    const dy = event.changedTouches[0].clientY - touch.y;
+    touch = undefined;
+    if (Math.abs(dx) > 50 && Math.abs(dx) > 1.5 * Math.abs(dy))
+      handleDateChange({ startDate: month.add(dx < 0 ? 1 : -1, 'month') });
+  }
 
   $: findRateFn = (currency: string) => findRate(currencyRates, mainCurrency, currency);
 
-  $: periodTransactions = transactions.filter(
-    (t) => dayjs(t.date).isAfter(startDate) && dayjs(t.date).isBefore(endDate) && categoryGroupId(t) !== null,
-  );
+  $: periodTransactions = transactions.filter((t) => {
+    const time = dayjs(t.date).valueOf();
+    return time >= startDate.valueOf() && time <= endDate.valueOf() && categoryGroupId(t) !== null;
+  });
 
   $: knownWalletIds = new Set(options.map(({ id }) => id));
   $: selectedWalletIds =
@@ -197,21 +209,98 @@
   };
 
   const formatPercent = (value: number) => `${formatMoney(value, { maxPrecision: value > 10 ? 0 : 1 })}%`;
+
+  const palette = [
+    '#328bd8',
+    '#11a58e',
+    '#ed8b36',
+    '#8666d8',
+    '#df5576',
+    '#4793a3',
+    '#6276d5',
+    '#d6a22b',
+    '#76a944',
+    '#bc5db3',
+  ];
+  $: chartGroups = circular
+    ? groups.filter((g) => g.category?.type === direction).sort((a, b) => Math.abs(b.sum) - Math.abs(a.sum))
+    : [];
+  $: slices = chartGroups.map((group) => ({
+    id: group.categoryId,
+    name:
+      group.categoryId === debtGroupId
+        ? $translate('system.category.debt_out')
+        : (group.category?.name ?? group.categoryId),
+    value: Math.abs(group.sum),
+    icon: group.category?.icon ?? 'mdi:help',
+    hidden: amountHidden(group.hasHiddenBalanceAccount),
+    color:
+      palette[
+        Math.max(
+          0,
+          categories.findIndex((category) => category.id === group.categoryId),
+        ) % palette.length
+      ],
+  }));
+  $: visibleGroups = !circular ? groups : selectedGroup ? [selectedGroup] : chartGroups;
+  const choose = (id: string | null) => {
+    selectedCategoryId = id;
+  };
 </script>
 
-<div class="p-1">
+<div
+  class="p-1"
+  class:circular
+  role="group"
+  aria-label={$translate('analytics.cards.categories')}
+  on:touchstart={startSwipe}
+  on:touchend={finishSwipe}
+  on:touchcancel={() => (touch = undefined)}
+>
   <MonthSelect {startDate} {endDate} onChange={handleDateChange} />
+
+  {#if circular}
+    <div class="directions">
+      {#each ['OUT', 'IN'] as type (type)}
+        <button
+          type="button"
+          aria-pressed={direction === type}
+          on:click={() => {
+            direction = type === 'IN' ? 'IN' : 'OUT';
+            choose(null);
+          }}
+        >
+          {$translate(type === 'OUT' ? 'categories.outgoings' : 'categories.incomings')}
+        </button>
+      {/each}
+    </div>
+    <RingChart
+      items={slices}
+      label={$translate(direction === 'OUT' ? 'categories.outgoings' : 'categories.incomings')}
+      currency={mainCurrency}
+      selectedId={selectedGroup?.categoryId ?? null}
+      onSelect={choose}
+    />
+    {#if !chartGroups.length}
+      <p class="empty-selection">
+        {$translate(selectedWalletIds?.size === 0 ? 'analytics.categories.no_wallets_selected' : 'analytics.empty')}
+      </p>
+    {/if}
+  {/if}
 
   <div class="summary-by-categories">
     <ul class="list">
-      {#each groups as group (group.categoryId)}
+      {#each visibleGroups as group (group.categoryId)}
+        {@const slice = circular ? slices.find((item) => item.id === group.categoryId) : undefined}
         <li class="item" class:selected={selectedCategoryId === group.categoryId} data-id={group.categoryId}>
           <button
             on:click={() => (selectedCategoryId = selectedCategoryId !== group.categoryId ? group.categoryId : null)}
             aria-expanded={selectedCategoryId === group.categoryId}
           >
             <div class="category">
-              <Icon name={group.category?.icon ?? 'mdi:help'} />
+              {#if slice}<span class="badge" style:background={slice.color}
+                  ><Icon name={slice.icon ?? 'mdi:help'} size={1.25} /></span
+                >{:else}<Icon name={group.category?.icon ?? 'mdi:help'} />{/if}
               <span
                 >{group.categoryId === debtGroupId
                   ? $translate('system.category.debt_out')
@@ -242,32 +331,34 @@
         </li>
       {/each}
     </ul>
-    {#if selectedWalletIds && !groups.length}
-      <p class="empty-selection">
-        {$translate(selectedWalletIds.size ? 'common.nothing_found' : 'analytics.categories.no_wallets_selected')}
-      </p>
-    {/if}
-    <hr />
-    <div class="total-container">
-      <div class="total">
-        <div>{$translate('categories.incomings')}:</div>
-        <div>
-          {#if totalsHidden}
-            <HiddenMoney currency={mainCurrency} />
-          {:else}
-            {formatMoney(incomingTotal, { currency: mainCurrency })}
-          {/if}
-        </div>
-        <div>{$translate('categories.outgoings')}:</div>
-        <div>
-          {#if totalsHidden}
-            <HiddenMoney currency={mainCurrency} />
-          {:else}
-            {formatMoney(-outgoingTotal, { currency: mainCurrency })}
-          {/if}
+    {#if !circular}
+      {#if selectedWalletIds && !groups.length}
+        <p class="empty-selection">
+          {$translate(selectedWalletIds.size ? 'common.nothing_found' : 'analytics.categories.no_wallets_selected')}
+        </p>
+      {/if}
+      <hr />
+      <div class="total-container">
+        <div class="total">
+          <div>{$translate('categories.incomings')}:</div>
+          <div>
+            {#if totalsHidden}
+              <HiddenMoney currency={mainCurrency} />
+            {:else}
+              {formatMoney(incomingTotal, { currency: mainCurrency })}
+            {/if}
+          </div>
+          <div>{$translate('categories.outgoings')}:</div>
+          <div>
+            {#if totalsHidden}
+              <HiddenMoney currency={mainCurrency} />
+            {:else}
+              {formatMoney(-outgoingTotal, { currency: mainCurrency })}
+            {/if}
+          </div>
         </div>
       </div>
-    </div>
+    {/if}
   </div>
 </div>
 
@@ -299,6 +390,78 @@
 {/if}
 
 <style>
+  .circular {
+    touch-action: pan-y pinch-zoom;
+    padding-top: 0.7rem;
+  }
+  .directions {
+    display: flex;
+    gap: 0.2rem;
+    background: var(--border-color);
+    border-radius: 0.75rem;
+    padding: 0.2rem;
+    margin: 0.75rem auto 0.5rem;
+    max-width: 23rem;
+  }
+  .directions button {
+    flex: 1;
+    background: none;
+    color: inherit;
+    font: inherit;
+    font-size: 0.95rem;
+    cursor: pointer;
+    border: none;
+    padding: 0.48rem;
+    border-radius: 0.58rem;
+  }
+  .directions button[aria-pressed='true'] {
+    background: var(--header-background-color);
+    box-shadow: 0 1px 3px #0001;
+  }
+  .circular .list:not(:empty) {
+    background: var(--header-background-color);
+    border-radius: 1rem;
+    margin: 0.6rem 0 0;
+    padding: 0 0.8rem;
+    gap: 0;
+  }
+  .circular .item {
+    padding: 0.58rem 0;
+  }
+  .circular .item + .item {
+    border-top: 1px solid var(--border-color);
+  }
+  .circular .item button {
+    gap: 0.4rem;
+  }
+  .circular .category-values {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 0.15rem;
+  }
+  .circular .percentage {
+    font-size: 0.83rem;
+  }
+  .circular .category {
+    text-align: left;
+    gap: 0.7rem;
+  }
+  .circular .category > span {
+    white-space: nowrap;
+  }
+  .badge {
+    flex: 0 0 2.15rem;
+    height: 2.15rem;
+    display: grid;
+    place-items: center;
+    color: white;
+    border-radius: 50%;
+  }
+  .circular .wallet-distribution {
+    margin: 0.3rem 0 0 2.85rem;
+  }
+
   .list {
     padding: 0;
     list-style: none;

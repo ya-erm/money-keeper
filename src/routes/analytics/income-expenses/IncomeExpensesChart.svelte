@@ -1,6 +1,7 @@
 <script lang="ts">
-  import dayjs from 'dayjs';
-  import { personalAmount } from '#lib/debts/calculations.js';
+  import PeriodPicker from '../PeriodPicker.svelte';
+  import { preset, bucketUnit } from '../period';
+  import { incomeSeries, netColor, gain, loss } from './series';
   import { localAccountBalancesHidden } from '#lib/accountBalanceVisibility.js';
 
   import Button from '@ya-erm/svelte-ui/Button';
@@ -9,7 +10,7 @@
   import { currencyRatesStore, memberSettingsStore, operationsStore, settingsStore } from '#lib/data/index.js';
   import { translate } from '#lib/translate/index.js';
   import HiddenMoney from '#lib/ui/HiddenMoney.svelte';
-  import { findRate, formatMoney, hasHiddenBalanceAccount } from '#lib/utils/index.js';
+  import { findRate, formatMoney } from '#lib/utils/index.js';
   import { formatHiddenMoney } from '#lib/utils/formatHiddenMoney.js';
 
   import Chart from '../balance/Chart.svelte';
@@ -49,168 +50,188 @@
 
   $: findRateFn = (currency: string) => findRate(currencyRates, mainCurrency, currency);
 
-  let interval: 6 | 12 | 24 = 12;
+  let period = preset(12);
   let chartType: 'line' | 'bar' = 'line';
-
-  const changeInterval = () => {
-    if (interval === 6) interval = 12;
-    else if (interval === 12) interval = 24;
-    else interval = 6;
-  };
-
+  let net = false;
+  $: unit = bucketUnit(period);
+  $: stats = incomeSeries(operations, period, findRateFn, $localAccountBalancesHidden);
+  $: differences = stats.map((item) => Number((item.income - item.expenses).toFixed(8)));
+  $: balanceDiff = differences.reduce((sum, value) => sum + value, 0);
   const changeChartType = () => {
     chartType = chartType === 'line' ? 'bar' : 'line';
   };
 
-  $: startMonth = dayjs()
-    .startOf('month')
-    .subtract(interval - 1, 'month');
+  // Split the stroke at the axis itself, including segments which cross zero between two dates.
+  function netStroke({ chart }: { chart: import('chart.js').Chart }) {
+    const area = chart.chartArea;
+    if (!area || area.height === 0) return gain;
+    const zero = Math.max(0, Math.min(1, (chart.scales.y.getPixelForValue(0) - area.top) / area.height));
+    const gradient = chart.ctx.createLinearGradient(0, area.top, 0, area.bottom);
+    gradient.addColorStop(0, gain);
+    gradient.addColorStop(zero, gain);
+    gradient.addColorStop(zero, loss);
+    gradient.addColorStop(1, loss);
+    return gradient;
+  }
 
-  $: months = Array.from({ length: interval }, (_, index) => startMonth.add(index, 'month'));
-
-  $: monthStats = months.map((month) => {
-    const monthOperations = operations.filter(
-      (t) => dayjs(t.date).isSame(month, 'month') && !t.excludeFromAnalysis && !t.category.system,
-    );
-
-    let income = 0;
-    let expenses = 0;
-
-    monthOperations.forEach((operation) => {
-      const amount = personalAmount(operation) * findRateFn(operation.account.currency);
-      if (operation.category.type === 'IN') income += amount;
-      else expenses += amount;
-    });
-
-    return {
-      month,
-      income,
-      expenses,
-      hasHiddenBalanceAccount: hasHiddenBalanceAccount(
-        null,
-        monthOperations.map((operation) => operation.account),
-        $localAccountBalancesHidden,
-      ),
-    };
-  });
-
-  $: balanceDiff = monthStats.reduce((sum, item) => sum + item.income - item.expenses, 0);
   $: amountsHidden =
     $analyticsBalancesVisibilityMode === 'hide' ||
-    ($analyticsBalancesVisibilityMode !== 'show' &&
-      (balancesHidden || monthStats.some((item) => item.hasHiddenBalanceAccount)));
+    ($analyticsBalancesVisibilityMode !== 'show' && (balancesHidden || stats.some((item) => item.hidden)));
 
   $: isLineChart = chartType === 'line';
 </script>
 
-<div class="chart-container">
-  <div class="interval-button flex items-start gap-0.5">
-    <Button color="white" bordered onClick={changeInterval}>
-      <Icon name="mdi:arrow-expand-horizontal" />
-      {interval}M
-    </Button>
+<div class="income-page">
+  <div class="modes">
+    <button type="button" aria-pressed={!net} on:click={() => (net = false)}
+      >{$translate('analytics.comparison')}</button
+    >
+    <button type="button" aria-pressed={net} on:click={() => (net = true)}>{$translate('analytics.net')}</button>
+  </div>
+  <div class="flex items-center justify-between gap-0.5">
+    <PeriodPicker bind:period />
     <Button
       color="white"
       bordered
       onClick={changeChartType}
-      title={isLineChart ? 'Показать столбики' : 'Показать линии'}
-      aria-label={isLineChart ? 'Показать столбики' : 'Показать линии'}
+      title={$translate(isLineChart ? 'analytics.bars' : 'analytics.lines')}
+      aria-label={$translate(isLineChart ? 'analytics.bars' : 'analytics.lines')}
     >
       <Icon name={isLineChart ? 'mdi:chart-bar' : 'mdi:chart-line'} />
     </Button>
   </div>
-  {#key chartType}
-    <Chart
-      type={chartType}
-      updateMode="none"
-      data={{
-        labels: monthStats.map((x) => x.month.format('MMM YY')),
-        datasets: [
-          {
-            label: $translate('categories.incomings'),
-            data: monthStats.map((item) => item.income),
-            borderColor: '#16a34a',
-            backgroundColor: isLineChart ? incomeLineGradient : '#16a34a',
-            fill: isLineChart,
-            tension: isLineChart ? 0.35 : 0,
-            pointRadius: isLineChart ? 3 : 0,
-            borderRadius: isLineChart ? 0 : 4,
+  <div class="chart-container">
+    {#key chartType + net}
+      <Chart
+        type={chartType}
+        updateMode="none"
+        data={{
+          labels: stats.map((x) => x.date.format(unit === 'day' ? 'DD.MM' : unit === 'year' ? 'YYYY' : 'MMM YY')),
+          datasets: net
+            ? [
+                {
+                  label: $translate('analytics.net'),
+                  data: differences,
+                  backgroundColor: isLineChart ? 'transparent' : differences.map(netColor),
+                  borderColor: isLineChart ? netStroke : differences.map(netColor),
+                  fill: isLineChart
+                    ? { target: 'origin', above: 'rgba(22,163,74,.14)', below: 'rgba(220,53,69,.13)' }
+                    : false,
+                  pointBackgroundColor: differences.map(netColor),
+                  pointBorderColor: differences.map(netColor),
+                  pointRadius: stats.length > 40 ? 1 : 3.5,
+                  borderRadius: isLineChart ? 0 : 4,
+                },
+              ]
+            : [
+                {
+                  label: $translate('categories.incomings'),
+                  data: stats.map((item) => item.income),
+                  borderColor: '#16a34a',
+                  backgroundColor: isLineChart ? incomeLineGradient : '#16a34a',
+                  fill: isLineChart,
+                  tension: isLineChart ? 0.35 : 0,
+                  pointRadius: isLineChart ? 3 : 0,
+                  borderRadius: isLineChart ? 0 : 4,
+                },
+                {
+                  label: $translate('categories.outgoings'),
+                  data: stats.map((item) => item.expenses),
+                  borderColor: '#dc2626',
+                  backgroundColor: isLineChart ? expensesLineGradient : '#dc2626',
+                  fill: isLineChart,
+                  tension: isLineChart ? 0.35 : 0,
+                  pointRadius: isLineChart ? 3 : 0,
+                  borderRadius: isLineChart ? 0 : 4,
+                },
+              ],
+        }}
+        options={{
+          responsive: true,
+          maintainAspectRatio: false,
+          interaction: {
+            intersect: false,
           },
-          {
-            label: $translate('categories.outgoings'),
-            data: monthStats.map((item) => item.expenses),
-            borderColor: '#dc2626',
-            backgroundColor: isLineChart ? expensesLineGradient : '#dc2626',
-            fill: isLineChart,
-            tension: isLineChart ? 0.35 : 0,
-            pointRadius: isLineChart ? 3 : 0,
-            borderRadius: isLineChart ? 0 : 4,
-          },
-        ],
-      }}
-      options={{
-        responsive: true,
-        maintainAspectRatio: false,
-        interaction: {
-          intersect: false,
-        },
-        plugins: {
-          legend: {
-            position: 'bottom',
-          },
-          tooltip: {
-            callbacks: {
-              label: (context) =>
-                amountsHidden
-                  ? `${context.dataset.label}: ${formatHiddenMoney(mainCurrency)}`
-                  : `${context.dataset.label}: ${formatMoney(context.parsed.y ?? 0, { currency: mainCurrency })}`,
+          plugins: {
+            legend: {
+              position: 'bottom',
+              display: !net,
+            },
+            tooltip: {
+              callbacks: {
+                label: (context) =>
+                  amountsHidden
+                    ? `${context.dataset.label}: ${formatHiddenMoney(mainCurrency)}`
+                    : `${context.dataset.label}: ${formatMoney(context.parsed.y ?? 0, { currency: mainCurrency })}`,
+              },
             },
           },
-        },
-        scales: {
-          y: {
-            position: 'right',
-            ticks: {
-              callback: (value) => (amountsHidden ? '' : value),
+          scales: {
+            x: { ticks: { maxTicksLimit: 8 } },
+            y: {
+              beginAtZero: net,
+              position: 'right',
+              ticks: {
+                callback: (value) => (amountsHidden ? '' : value),
+              },
             },
           },
-        },
-      }}
-    />
-  {/key}
-</div>
+        }}
+      />
+    {/key}
+  </div>
 
-<div class="summary">
-  <span>{$translate('analytics.income_expenses.total_diff')}:</span>
-  <strong class:negative={!amountsHidden && balanceDiff < 0}>
-    {#if amountsHidden}
-      <HiddenMoney currency={mainCurrency} />
-    {:else}
-      {formatMoney(balanceDiff, { currency: mainCurrency })}
-    {/if}
-  </strong>
+  <div class="summary">
+    <span>{$translate('analytics.income_expenses.total_diff')}:</span>
+    <strong style:color={amountsHidden ? undefined : netColor(balanceDiff)}>
+      {#if amountsHidden}
+        <HiddenMoney currency={mainCurrency} />
+      {:else}
+        {formatMoney(balanceDiff, { currency: mainCurrency })}
+      {/if}
+    </strong>
+  </div>
 </div>
 
 <style>
-  .chart-container {
-    position: relative;
-    height: calc(100% - 3rem);
-    width: 100%;
+  .income-page {
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
     padding: 1rem;
   }
-  .interval-button {
-    position: absolute;
-    top: 1rem;
-    left: 1rem;
-    z-index: 1;
+  .chart-container {
+    position: relative;
+    min-height: 14rem;
+    flex: 1;
+  }
+  .modes {
+    display: grid;
+    grid-template-columns: 1.55fr 1fr;
+    border-radius: 0.75rem;
+    padding: 0.2rem;
+    background: var(--border-color);
+  }
+  .modes button {
+    cursor: pointer;
+    background: none;
+    color: inherit;
+    font: inherit;
+    font-size: 0.95rem;
+    border: none;
+    border-radius: 0.6rem;
+    padding: 0.52rem 0.1rem;
+  }
+  .modes button[aria-pressed='true'] {
+    background: var(--header-background-color);
+    box-shadow: 0 1px 3px #0001;
   }
   .summary {
     display: flex;
-    justify-content: flex-end;
+    align-items: center;
+    justify-content: space-between;
     gap: 0.5rem;
-    padding: 0 1rem 1rem;
-  }
-  .negative {
-    color: #dc2626;
+    flex-wrap: wrap;
   }
 </style>

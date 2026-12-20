@@ -32,12 +32,16 @@
     opened = false;
   };
 
+  $: valid =
+    selectedIntervalType === 'month' ||
+    (startDate.isValid() && endDate.isValid() && !endDate.isBefore(startDate, 'day'));
   const handleAccept = () => {
+    if (!valid) return;
     opened = false;
     onChange({
       intervalType: selectedIntervalType as DateIntervalType,
-      startDate,
-      endDate,
+      startDate: startDate.isValid() ? startDate.startOf('day') : dayjs().startOf('month'),
+      endDate: endDate.endOf('day'),
     });
   };
 </script>
@@ -61,7 +65,7 @@
     />
     <div class="grid-col-2 gap-1">
       <Button text={$translate('common.cancel')} color="secondary" onClick={handleCancel} />
-      <Button text={$translate('common.save')} color="primary" onClick={handleAccept} />
+      <Button text={$translate('common.save')} disabled={!valid} color="primary" onClick={handleAccept} />
     </div>
   </form>
 </Modal>

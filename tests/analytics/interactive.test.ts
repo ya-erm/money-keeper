@@ -1,0 +1,183 @@
+import { expect, test } from '@tests/fixtures';
+import { importMockDataAsync, openPathAsync } from '@tests/helpers';
+import type { Page } from '@playwright/test';
+
+test.use({ locale: 'ru-RU', viewport: { width: 390, height: 844 }, hasTouch: true });
+test.setTimeout(75000);
+
+const data = JSON.stringify({
+  walletsEnabled: true,
+  virtualWallets: [
+    { id: 'home', name: 'Общий', color: '#199f83' },
+    { id: 'daily', name: 'Личный', color: '#358adb' },
+  ],
+  categories: [
+    ['food', 'Продукты', 'mdi:cart-outline'],
+    ['home', 'Дом', 'mdi:home-outline'],
+    ['ride', 'Транспорт', 'mdi:car'],
+    ['cafe', 'Кафе', 'mdi:coffee-outline'],
+    ['gifts', 'Подарки', 'mdi:gift-outline'],
+    ['salary', 'Зарплата', 'mdi:cash'],
+  ].map(([id, name, icon]) => ({ id, name, icon, type: id === 'salary' ? 'IN' : 'OUT' })),
+  accounts: [
+    { id: 'card', name: 'Основная карта', currency: 'USD', color: '#328bd8', product: { type: 'bank' } },
+    { id: 'save', name: 'Сбережения', currency: 'USD', color: '#11a58e', product: { type: 'savings' } },
+    { id: 'cash', name: 'Наличные', currency: 'EUR', color: '#ed8b36', product: { type: 'cash' } },
+  ],
+  currencyRates: [{ id: 'eur', cur1: 'EUR', cur2: 'USD', rate: 1.2 }],
+  operations: [
+    ...[1250, 850, 1320, 900, 1650, 1200, 850, 960, 1800, 1270, 1240].flatMap((amount, i) => [
+      {
+        id: 'in' + i,
+        amount,
+        categoryId: 'salary',
+        accountId: 'card',
+        date: new Date(Date.UTC(2023, 2 + i, 1, 12)).toISOString(),
+      },
+      {
+        id: 'out' + i,
+        amount: [740, 1030, 890, 1360, 960, 890, 1060, 1160, 990, 1350, 840][i],
+        categoryId: 'food',
+        accountId: 'card',
+        date: new Date(Date.UTC(2023, 2 + i, 15, 12)).toISOString(),
+      },
+    ]),
+    { id: 'saving', categoryId: 'salary', accountId: 'save', amount: 1500, date: '2023-02-01T10:00:00Z' },
+    { id: 'cash', categoryId: 'salary', accountId: 'cash', amount: 500, date: '2023-02-01T10:00:00Z' },
+    { id: 'in', categoryId: 'salary', accountId: 'card', amount: 850, date: '2024-02-01T00:00:00+03:00' },
+    ...['food', 'food', 'home', 'ride', 'cafe', 'gifts'].map((categoryId, i) => ({
+      id: 'purchase' + i,
+      categoryId,
+      accountId: 'card',
+      amount: [220, 180, 250, 135, 80, 55][i],
+      date: '2024-02-02T23:59:59+03:00',
+      comment: ['Супермаркет', 'Рынок', 'Аренда', 'Такси', 'Обед', 'Цветы'][i],
+      ...(i === 0
+        ? {
+            walletAllocation: {
+              shares: [
+                { walletId: 'home', amount: 110 },
+                { walletId: 'daily', amount: 110 },
+              ],
+            },
+          }
+        : {}),
+    })),
+  ],
+});
+test.beforeEach(async ({ page }) => {
+  page.on('pageerror', (error) => {
+    throw error;
+  });
+  await importMockDataAsync(page, data);
+});
+const button = (page: Page, name: string) => page.getByRole('button', { name, exact: true });
+test('category slices, detail, wallet selection and month gestures match the list', async ({ page }, info) => {
+  await openPathAsync(page, '/analytics/categories');
+  await page.getByRole('link', { name: 'Круговая диаграмма' }).click();
+  await expect(page).toHaveURL(/categories\/chart/);
+  const ring = page.getByTestId('RingChart');
+  await expect(ring).toContainText('920 USD');
+  await expect(ring.locator('path[role=button]')).toHaveCount(5);
+  await page.screenshot({ path: info.outputPath('categories-390.png'), animations: 'disabled' });
+  const box = await ring.boundingBox();
+  if (!box) throw new Error('Missing category chart');
+  await page.touchscreen.tap(box.x + box.width * 0.9, box.y + box.height / 2);
+  await expect(ring).toContainText('Продукты');
+  await expect(ring).toContainText('400 USD');
+  await expect(page.getByTestId('TransactionListItem')).toHaveCount(2);
+  await expect(page.getByRole('region', { name: 'По кошелькам' })).toContainText('110 USD');
+  await page.screenshot({ path: info.outputPath('details-390.png'), animations: 'disabled' });
+  await button(page, 'Сбросить').click();
+  await page.emulateMedia({ colorScheme: 'dark' });
+  await expect(page.locator('body')).toHaveClass(/dark-mode/);
+  await page.screenshot({ path: info.outputPath('categories-dark-390.png'), animations: 'disabled' });
+  await page.emulateMedia({ colorScheme: 'light' });
+  await button(page, 'Доходы').click();
+  await expect(ring).toContainText('850 USD');
+  await button(page, 'Расходы').click();
+  const swipe = async (start: number, end: number) => {
+    await ring.dispatchEvent('touchstart', { touches: [{ identifier: 1, clientX: start, clientY: 240 }] });
+    await ring.dispatchEvent('touchend', { changedTouches: [{ identifier: 1, clientX: end, clientY: 242 }] });
+  };
+  await swipe(80, 290);
+  await expect(ring).toContainText('840 USD');
+  await swipe(290, 80);
+  await expect(ring).toContainText('920 USD');
+  await button(page, 'Скрыть суммы').click();
+  await expect(ring).toContainText('******');
+  await expect(ring).not.toContainText('920');
+  await button(page, 'Показать суммы').click();
+  await button(page, 'Фильтр по кошелькам').click();
+  await button(page, 'Снять выбор').click();
+  await page.getByRole('checkbox', { name: 'Личный' }).check();
+  await button(page, 'Применить').click();
+  await expect(ring).toContainText('110 USD');
+  await ring.getByRole('button', { name: /Продукты/ }).press('Enter');
+  await expect(page.getByTestId('TransactionListItem')).toContainText('Весь платёж: 220 USD');
+  await page.getByRole('link', { name: 'Список', exact: true }).click();
+  await expect(page.locator('li[data-id=food] .amount')).toHaveText('-110 USD');
+  await page.getByRole('link', { name: 'Круговая диаграмма' }).click();
+  await expect(ring).toContainText('110 USD');
+  await button(page, 'Следующий месяц').click();
+  await expect(page.getByText('Нет операций за этот период')).toBeVisible();
+  await button(page, 'Предыдущий месяц').click();
+  await expect(ring).toContainText('110 USD');
+});
+test('account chart follows the grouping and returns to the original bar', async ({ page }, info) => {
+  await openPathAsync(page, '/analytics/accounts');
+  await button(page, 'Круговая диаграмма').click();
+  const ring = page.getByTestId('RingChart');
+  await expect(ring.locator('path[role=button]')).toHaveCount(3);
+  await ring.getByRole('button', { name: /Сбережения/ }).press('Enter');
+  await expect(ring).toContainText('1 500 USD');
+  await expect(page.locator('tr.highlight')).toContainText('Сбережения');
+  await button(page, 'Скрыть суммы').click();
+  await expect(ring).toContainText('******');
+  await button(page, 'Показать суммы').click();
+  await page.getByTestId('SelectGrouping').click();
+  await page.getByTestId('GroupingPicker').getByRole('button', { name: 'По валюте', exact: true }).click();
+  await expect(ring.locator('path[role=button]')).toHaveCount(2);
+  await ring.getByRole('button', { name: /EUR/ }).press('Space');
+  await expect(ring).toContainText('600 USD');
+  await page.getByTestId('RingChart').locator('[aria-pressed=true]').blur();
+  await page.screenshot({ path: info.outputPath('accounts-390.png'), animations: 'disabled' });
+  await button(page, 'Полоска').click();
+  await expect(page.locator('.chart')).toHaveCount(2);
+});
+for (const path of ['balance', 'income-expenses'])
+  test(path + ' supports arbitrary inclusive dates and reset', async ({ page }, info) => {
+    await openPathAsync(page, '/analytics/' + path);
+    const picker = page.getByTestId('PeriodPicker');
+    const apply = button(page, 'Применить');
+    if (path === 'income-expenses') {
+      await button(page, 'Результат').click();
+      await page.waitForTimeout(1100);
+      await page.screenshot({ path: info.outputPath('result-390.png'), animations: 'disabled' });
+      await button(page, 'Показать столбики').click();
+      await page.waitForTimeout(1100);
+      await page.screenshot({ path: info.outputPath('bars-390.png'), animations: 'disabled' });
+    }
+    await picker.click();
+    await page.locator('input[name=from]').fill('2024-02-02');
+    await page.locator('input[name=to]').fill('2024-02-01');
+    await expect(apply).toBeDisabled();
+    await page.locator('input[name=to]').fill('2024-02-02');
+    await apply.click();
+    await expect(picker).toContainText('02.02.2024');
+    if (path === 'income-expenses') await expect(page.locator('.summary')).toContainText('-920 USD');
+    await picker.click();
+    await page.locator('input[name=from]').fill('2023-10-19');
+    await page.locator('input[name=to]').fill('2024-02-02');
+    await page.locator('input[name=to]').blur();
+    if (path === 'balance') await page.screenshot({ path: info.outputPath('period-390.png'), animations: 'disabled' });
+    await apply.click();
+    await expect(picker).toContainText('19.10.2023 – 02.02.2024');
+    await expect(page.locator('canvas')).toBeVisible();
+    await page.waitForTimeout(1050);
+    await page.screenshot({ path: info.outputPath(path + '-390.png'), animations: 'disabled' });
+    await picker.click();
+    await button(page, '6 мес.').click();
+    await apply.click();
+    await expect(picker).toHaveText('6 мес.');
+  });
