@@ -432,6 +432,8 @@
     border-top: 1px solid var(--border-color);
   }
   .circular .item button {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) max-content;
     gap: 0.4rem;
   }
   .circular .category-values {
@@ -447,7 +449,9 @@
     text-align: left;
     gap: 0.7rem;
   }
-  .circular .category > span {
+  .circular .category > span:last-child {
+    flex: 1;
+    min-width: 0;
     white-space: nowrap;
   }
   .badge {

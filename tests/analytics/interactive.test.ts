@@ -13,10 +13,10 @@ const data = JSON.stringify({
   ],
   categories: [
     ['food', 'Продукты', 'mdi:cart-outline'],
-    ['home', 'Дом', 'mdi:home-outline'],
+    ['home', 'Жильё', 'mdi:home-outline'],
     ['ride', 'Транспорт', 'mdi:car'],
-    ['cafe', 'Кафе', 'mdi:coffee-outline'],
-    ['gifts', 'Подарки', 'mdi:gift-outline'],
+    ['cafe', 'Рестораны', 'mdi:coffee-outline'],
+    ['gifts', 'Товары для дома и повседневных нужд', 'mdi:gift-outline'],
     ['salary', 'Зарплата', 'mdi:cash'],
   ].map(([id, name, icon]) => ({ id, name, icon, type: id === 'salary' ? 'IN' : 'OUT' })),
   accounts: [
@@ -181,3 +181,32 @@ for (const path of ['balance', 'income-expenses'])
     await apply.click();
     await expect(picker).toHaveText('6 мес.');
   });
+
+test('category names use the space between the badge and the amount', async ({ page }, info) => {
+  await openPathAsync(page, '/analytics/categories/chart');
+  const list = page.locator('.summary-by-categories');
+  const names = list.locator('.category > span:last-child');
+  await expect(names).toHaveCount(5);
+  await page.screenshot({ path: info.outputPath('category-names-390.png'), animations: 'disabled' });
+  for (const width of [390, 320]) {
+    await page.setViewportSize({ width, height: 844 });
+    for (const name of await names.all()) {
+      const row = await name.evaluate((label) => {
+        const button = label.closest('button');
+        const amount = button?.querySelector('.category-values')?.getBoundingClientRect();
+        if (!button || !amount) throw new Error('Missing category amount');
+        const text = label.getBoundingClientRect();
+        return {
+          longName: button.closest('li')?.dataset.id === 'gifts',
+          gap: amount.left - text.right,
+          clipped: label.scrollWidth > label.clientWidth,
+          overflow: amount.right > button.getBoundingClientRect().right + 1,
+        };
+      });
+      expect(row.gap).toBeGreaterThan(0);
+      expect(row.gap).toBeLessThan(12);
+      expect(row.overflow).toBe(false);
+      expect(row.clipped).toBe(row.longName);
+    }
+  }
+});
