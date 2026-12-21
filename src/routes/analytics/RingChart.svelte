@@ -5,6 +5,7 @@
     value: number;
     color: string;
     icon?: string;
+    iconColor?: string;
     shortLabel?: string;
     hidden: boolean;
   };
@@ -79,9 +80,11 @@
   {#each slices as { item, x, y, length } (item.id)}
     {#if (item.icon || item.shortLabel) && length > 0.34}
       <span class="symbol" style:left={`${x / 2.4}%`} style:top={`${y / 2.4}%`} aria-hidden="true">
-        {#if item.icon}<Icon name={item.icon} size={1.25} color={getAccountIconForeground(item.color)} />{:else}<span
-            style:color={getAccountIconForeground(item.color)}>{item.shortLabel}</span
-          >{/if}
+        {#if item.icon}<Icon
+            name={item.icon}
+            size={1.25}
+            color={item.iconColor ?? getAccountIconForeground(item.color)}
+          />{:else}<span style:color={getAccountIconForeground(item.color)}>{item.shortLabel}</span>{/if}
       </span>
     {/if}
   {/each}

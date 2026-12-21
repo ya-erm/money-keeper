@@ -306,6 +306,7 @@ export const ruDict: Dictionary = {
   'categories.name': 'Название',
   'categories.color': 'Цвет',
   'categories.auto_color': 'Авто',
+  'categories.colors': 'Цвета категорий',
   'categories.icon': 'Значок',
   'categories.more': 'Ещё',
   // Categories list

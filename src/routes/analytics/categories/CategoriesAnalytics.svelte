@@ -1,7 +1,7 @@
 <script lang="ts">
   import dayjs, { type Dayjs } from 'dayjs';
-  import { automaticCategoryColor, categoryColor } from '#lib/categoryColor.js';
-  import { getIconForeground } from '#lib/iconForeground.js';
+  import { automaticCategoryColor, categoryColor, categoryForeground } from '#lib/categoryColor.js';
+  import CategoryColors from './CategoryColors.svelte';
   import { personalAmount } from '#lib/debts/calculations.js';
   import { localAccountBalancesHidden } from '#lib/accountBalanceVisibility.js';
   import type { CategoryWalletFilter } from '#lib/data/interfaces.js';
@@ -215,17 +215,29 @@
   $: chartGroups = circular
     ? groups.filter((g) => g.category?.type === direction).sort((a, b) => Math.abs(b.sum) - Math.abs(a.sum))
     : [];
-  $: slices = chartGroups.map((group) => ({
-    id: group.categoryId,
-    name:
-      group.categoryId === debtGroupId
-        ? $translate('system.category.debt_out')
-        : (group.category?.name ?? group.categoryId),
-    value: Math.abs(group.sum),
-    icon: group.category?.icon || 'mdi:folder-outline',
-    hidden: amountHidden(group.hasHiddenBalanceAccount),
-    color: categoryColor(group.category?.color) ?? automaticCategoryColor(categories, group.categoryId),
-  }));
+  let colorId: string | undefined;
+  $: editableIds = new Set(categories.map((item) => item.id));
+  export function openColors() {
+    colorId =
+      selectedGroup && editableIds.has(selectedGroup.categoryId)
+        ? selectedGroup.categoryId
+        : (chartGroups.find((group) => editableIds.has(group.categoryId))?.categoryId ?? categories[0]?.id);
+  }
+  $: slices = chartGroups.map((group) => {
+    const color = categoryColor(group.category?.color) ?? automaticCategoryColor(categories, group.categoryId);
+    return {
+      id: group.categoryId,
+      name:
+        group.categoryId === debtGroupId
+          ? $translate('system.category.debt_out')
+          : (group.category?.name ?? group.categoryId),
+      value: Math.abs(group.sum),
+      icon: group.category?.icon || 'mdi:folder-outline',
+      hidden: amountHidden(group.hasHiddenBalanceAccount),
+      color,
+      iconColor: categoryForeground(color),
+    };
+  });
   $: visibleGroups = !circular ? groups : selectedGroup ? [selectedGroup] : chartGroups;
   const choose = (id: string | null) => {
     selectedCategoryId = id;
@@ -290,18 +302,39 @@
         {@const color =
           categoryColor(group.category?.color) ??
           (circular ? automaticCategoryColor(categories, group.categoryId) : undefined)}
-        <li class="item" class:selected={selectedCategoryId === group.categoryId} data-id={group.categoryId}>
+        {@const editable = circular && editableIds.has(group.categoryId)}
+        <li
+          class="item"
+          class:editable
+          class:selected={selectedCategoryId === group.categoryId}
+          data-id={group.categoryId}
+        >
+          {#if editable && color}
+            <button
+              type="button"
+              class="edit-color"
+              aria-label={`${$translate('categories.color')} · ${group.category?.name}`}
+              aria-haspopup="dialog"
+              on:click={() => (colorId = group.categoryId)}
+            >
+              <span class="badge" style:background-color={color} style:color={categoryForeground(color)}>
+                <Icon name={group.category?.icon || 'mdi:folder-outline'} size={1.25} />
+              </span>
+            </button>
+          {/if}
           <button
             on:click={() => (selectedCategoryId = selectedCategoryId !== group.categoryId ? group.categoryId : null)}
             aria-expanded={selectedCategoryId === group.categoryId}
           >
             <div class="category">
-              {#if color}
-                <span class="badge" style:background-color={color} style:color={getIconForeground(color)}>
-                  <Icon name={group.category?.icon || 'mdi:folder-outline'} size={1.25} />
-                </span>
-              {:else}
-                <Icon name={group.category?.icon || 'mdi:folder-outline'} />
+              {#if !editable}
+                {#if color}
+                  <span class="badge" style:background-color={color} style:color={categoryForeground(color)}>
+                    <Icon name={group.category?.icon || 'mdi:folder-outline'} size={1.25} />
+                  </span>
+                {:else}
+                  <Icon name={group.category?.icon || 'mdi:folder-outline'} />
+                {/if}
               {/if}
               <span
                 >{group.categoryId === debtGroupId
@@ -363,6 +396,10 @@
     {/if}
   </div>
 </div>
+
+{#if colorId}
+  <CategoryColors initialId={colorId} onClose={() => (colorId = undefined)} />
+{/if}
 
 {#if selectedGroup}
   <div class="breakdowns">
@@ -461,7 +498,20 @@
   .circular .item + .item {
     border-top: 1px solid var(--border-color);
   }
-  .circular .item button {
+  .circular .item.editable {
+    display: grid;
+    grid-template-columns: 2.55rem minmax(0, 1fr);
+    padding: 0;
+  }
+  .circular .editable .edit-color {
+    min-height: 2.76rem;
+    justify-content: flex-start;
+  }
+  .circular .editable .wallet-distribution {
+    grid-column: 2;
+    margin: 0 0 0.38rem;
+  }
+  .circular .item button:not(.edit-color) {
     display: grid;
     grid-template-columns: minmax(0, 1fr) max-content;
     gap: 0.4rem;
@@ -486,6 +536,7 @@
   }
   .badge {
     flex: 0 0 2rem;
+    width: 2rem;
     height: 2rem;
     display: grid;
     place-items: center;

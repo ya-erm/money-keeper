@@ -14,6 +14,7 @@
   export let walletsEnabled = false;
   export let options: WalletOption[] = [];
   export let filter: CategoryWalletFilter = initialWalletFilter;
+  export let onColors: (() => void) | undefined = undefined;
   export let onApply: ((value: CategoryWalletFilter) => Promise<void>) | undefined = undefined;
 
   const dialogId = 'category-wallet-filter';
@@ -118,6 +119,18 @@
         {#if circular === ring}<span class="check"><Icon name="mdi:check" size={1.25} /></span>{/if}
       </a>
     {/each}
+    {#if onColors}
+      <button
+        type="button"
+        on:click={() => {
+          closeMenu();
+          onColors?.();
+        }}
+      >
+        <Icon name="mdi:palette-outline" size={1.25} />
+        {$translate('categories.colors')}
+      </button>
+    {/if}
     {#if walletsEnabled}
       <button type="button" on:click={open}>
         <Icon name="mdi:wallet-outline" size={1.25} />

@@ -269,6 +269,7 @@ export type Messages =
   | 'categories.name'
   | 'categories.color'
   | 'categories.auto_color'
+  | 'categories.colors'
   | 'categories.icon'
   | 'categories.more'
   // Categories list

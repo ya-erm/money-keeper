@@ -1,7 +1,7 @@
 <script lang="ts">
   import { onMount } from 'svelte';
 
-  import { memberSettingsStore, operationsStore, settingsStore } from '#lib/data/index.js';
+  import { categoriesStore, memberSettingsStore, operationsStore, settingsStore } from '#lib/data/index.js';
   import type { CategoryWalletFilter } from '#lib/data/interfaces.js';
   import { participantsService, selectedParticipantStore } from '#lib/data/participants.js';
   import { walletsService, walletsStore } from '#lib/data/wallets.js';
@@ -20,6 +20,7 @@
   $: circular = $page.url.pathname === route('analytics.categories.chart');
   onMount(resetAnalyticsBalancesVisibility);
 
+  let analytics: CategoriesAnalytics;
   let temporaryFilter: { workspace: string | null | undefined; filter: CategoryWalletFilter } | undefined;
   $: workspace = $settingsStore.selectedMember;
   $: participant = $selectedParticipantStore;
@@ -58,8 +59,15 @@
   title={$translate('categories.title')}
   leftSlot={AnalyticsBackButton}
   rightSlot={CategoryAnalyticsHeaderActions}
-  rightSlotProps={{ circular, walletsEnabled, options, filter, onApply }}
+  rightSlotProps={{
+    circular,
+    walletsEnabled,
+    options,
+    filter,
+    onApply,
+    onColors: circular && $categoriesStore.length ? () => analytics.openColors() : undefined,
+  }}
 >
   <slot />
-  {#key circular}<CategoriesAnalytics {circular} {walletsEnabled} {options} {filter} />{/key}
+  {#key circular}<CategoriesAnalytics bind:this={analytics} {circular} {walletsEnabled} {options} {filter} />{/key}
 </Layout>

@@ -306,6 +306,13 @@ test('category colors are saved, shared across analytics and resettable', async 
   const editor = page.getByTestId('CategoryForm');
   const save = editor.locator('button[type=submit]');
   await food.click();
+  const colors = editor.locator('.color-row');
+  await expect(colors).toHaveAttribute('aria-expanded', 'false');
+  await expect(editor.locator('.swatch')).toHaveCount(0);
+  await page.waitForTimeout(330);
+  await page.screenshot({ path: info.outputPath('compact-color-390.png'), animations: 'disabled' });
+  await colors.click();
+  await expect(editor.locator('.preview')).toHaveCount(2);
   await editor.locator('button[aria-label="#df5576"]').click();
   await expect(editor.locator('.circle')).toHaveCSS('background-color', 'rgb(223, 85, 118)');
   await page.screenshot({ path: info.outputPath('color-390.png'), animations: 'disabled' });
@@ -332,6 +339,7 @@ test('category colors are saved, shared across analytics and resettable', async 
   expect(snapshot.categories).toContainEqual(expect.objectContaining({ id: 'food', color: '#ffe36a' }));
   await openPathAsync(page, '/categories');
   await food.click();
+  await colors.click();
   await editor.locator('.auto').click();
   await save.click();
   await expect(editor).toHaveCount(0);
@@ -339,7 +347,55 @@ test('category colors are saved, shared across analytics and resettable', async 
   await expect(sector).toHaveAttribute('stroke', String(automatic));
   await openPathAsync(page, '/categories?action=create');
   await editor.locator('input[list=categories]').fill('Спорт');
+  await colors.click();
   await editor.locator('button[aria-label="#8666d8"]').click();
   await save.click();
   await expect(button(page, 'Спорт').locator('.circle')).toHaveCSS('background-color', 'rgb(134, 102, 216)');
+});
+
+test('chart colors open from badges and the menu, preview both themes and keep the selected slice', async ({
+  page,
+}, info) => {
+  await openPathAsync(page, '/analytics/categories/chart');
+  const chart = page.getByTestId('RingChart');
+  const dialog = page.getByRole('dialog', { name: 'Цвета категорий' });
+  const badge = page.locator('li[data-id=home] .badge');
+  const sector = chart.locator('path[data-id=home]');
+  const original = await sector.getAttribute('stroke');
+  await expect(badge).toHaveCSS('color', 'rgb(255, 255, 255)');
+  await badge.click();
+  const selector = dialog.getByRole('combobox');
+  await expect(selector).toHaveValue('home');
+  await dialog.locator('[aria-label="#328bd8"]').click();
+  await expect(dialog.locator('.preview.dark span').first()).toHaveCSS('background-color', 'rgb(50, 139, 216)');
+  await page.waitForTimeout(330);
+  await page.screenshot({ path: info.outputPath('chart-palette-390.png'), animations: 'disabled' });
+  await button(page, 'Отмена').click();
+  await expect(dialog).toHaveCount(0);
+  await expect(sector).toHaveAttribute('stroke', String(original));
+  await page.locator('li[data-id=home] .category').click();
+  await expect(chart).toContainText('250 USD');
+  await button(page, 'Настройки аналитики').click();
+  await button(page, 'Цвета категорий').click();
+  await expect(selector).toHaveValue('home');
+  await dialog.locator('[aria-label="#328bd8"]').click();
+  await selector.selectOption('food');
+  await dialog.locator('input[type=color]').fill('#ffe36a');
+  await selector.selectOption('home');
+  await expect(dialog.locator('[aria-label="#328bd8"]')).toHaveAttribute('aria-pressed', 'true');
+  await button(page, 'Сохранить').click();
+  await expect(dialog).toHaveCount(0);
+  await expect(chart).toContainText('250 USD');
+  await expect(sector).toHaveAttribute('stroke', '#328bd8');
+  await expect(chart.locator('path[data-id=food]')).toHaveAttribute('stroke', '#ffe36a');
+  await page.reload({ waitUntil: 'networkidle' });
+  await expect(page.locator('li[data-id=food] .badge')).toHaveCSS('color', 'rgb(0, 0, 0)');
+  await expect(sector).toHaveAttribute('stroke', '#328bd8');
+  await page.emulateMedia({ colorScheme: 'dark' });
+  await expect(page.locator('body')).toHaveClass(/dark-mode/);
+  await expect(badge).toHaveCSS('color', 'rgb(255, 255, 255)');
+  await badge.click();
+  await dialog.locator('.auto').click();
+  await button(page, 'Сохранить').click();
+  await expect(sector).toHaveAttribute('stroke', String(original));
 });

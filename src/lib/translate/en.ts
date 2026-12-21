@@ -305,6 +305,7 @@ export const enDict: Dictionary = {
   'categories.name': 'Name',
   'categories.color': 'Color',
   'categories.auto_color': 'Automatic',
+  'categories.colors': 'Category colors',
   'categories.icon': 'Icon',
   'categories.more': 'More',
   // Categories list

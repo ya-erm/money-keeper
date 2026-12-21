@@ -8,13 +8,14 @@
 
   import type { Category, CategoryType } from '#lib/data/interfaces.js';
   import { categoriesStore } from '#lib/data/index.js';
-  import { automaticCategoryColor, categoryColor, categoryIconColors, categoryPalette } from '#lib/categoryColor.js';
+  import { automaticCategoryColor, categoryColor, categoryIconColors } from '#lib/categoryColor.js';
   import { translate } from '#lib/translate/index.js';
   import GridCircleItem from '#lib/ui/GridCircleItem.svelte';
   import SubScreen from '#lib/ui/layout/SubScreen.svelte';
   import Modal from '#lib/ui/Modal.svelte';
   import { deleteSearchParam, getSearchParam, setSearchParam } from '#lib/utils/index.js';
 
+  import CategoryColorPalette from './CategoryColorPalette.svelte';
   import CategoryIcons from './CategoryIcons.svelte';
   import { categoryDataList, type CategorySuggestionMessage } from './datalist';
 
@@ -27,6 +28,7 @@
 
   let name = category?.name ?? '';
   let icon = category?.icon ?? null;
+  let showColors = false;
   let color = categoryColor(category?.color);
   $: automatic = automaticCategoryColor($categoriesStore, category?.id);
   $: previewColor = color ?? automatic;
@@ -111,33 +113,19 @@
       </datalist>
     </div>
     <div class="w-full">
-      <div class="color-heading">
-        <span>{$translate('categories.color')}</span>
-        <button type="button" class="auto" aria-pressed={!color} on:click={() => (color = undefined)}>
-          {$translate('categories.auto_color')}
-        </button>
-      </div>
-      <div class="colors" role="group" aria-label={$translate('categories.color')}>
-        {#each [...categoryPalette, '#637385'] as swatch (swatch)}
-          <button
-            type="button"
-            class="swatch"
-            aria-label={swatch}
-            aria-pressed={color === swatch}
-            style:--swatch={swatch}
-            on:click={() => (color = swatch)}
-          ></button>
-        {/each}
-        <label class="picker">
-          <input
-            type="color"
-            name="category-color"
-            aria-label={$translate('accounts.select_color')}
-            value={previewColor}
-            on:input={(event) => (color = event.currentTarget.value)}
-          />
-        </label>
-      </div>
+      <button type="button" class="color-row" aria-expanded={showColors} on:click={() => (showColors = !showColors)}>
+        {$translate('categories.color')}
+        <span class="sample" style:background-color={previewColor}></span>
+      </button>
+      {#if showColors}
+        <CategoryColorPalette
+          showLabel={false}
+          {color}
+          {automatic}
+          icon={icon || suggestedIcon || 'mdi:folder-outline'}
+          onChange={(value) => (color = value)}
+        />
+      {/if}
     </div>
     <div class="w-full grid-col-2 gap-1">
       {#if !!category && onDelete}
@@ -166,62 +154,26 @@
 </Modal>
 
 <style>
-  .color-heading {
+  .color-row {
     display: flex;
     justify-content: space-between;
     align-items: center;
-  }
-  .auto,
-  .swatch {
-    font: inherit;
-    border: 0;
-    background: none;
-    cursor: pointer;
-  }
-  .auto {
-    padding: 0.5rem 0 0.5rem 0.5rem;
-    color: var(--active-color);
-    font-size: 0.9rem;
-  }
-  .auto[aria-pressed='true']::before {
-    content: '✓ ';
-  }
-  .colors {
-    display: grid;
-    grid-template-columns: repeat(6, minmax(0, 1fr));
-  }
-  .swatch,
-  .picker {
-    position: relative;
-    display: grid;
-    place-items: center;
-    padding: 0;
-    height: 2.75rem;
-  }
-  .swatch::before,
-  .picker::before {
-    content: '';
-    width: 1.85rem;
-    aspect-ratio: 1;
-    border-radius: 50%;
-    background: var(--swatch);
-  }
-  .swatch[aria-pressed='true']::before {
-    outline: 2px solid var(--swatch);
-    outline-offset: 2px;
-  }
-  .picker::before {
-    background: conic-gradient(#ff5353, #ffcd41, #5bdc82, #42cbff, #7254e6, #f451bf, #ff5353);
-  }
-  .picker input {
-    position: absolute;
-    inset: 0;
-    opacity: 0;
+    min-height: 2.75rem;
     width: 100%;
-    height: 100%;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: inherit;
     cursor: pointer;
+    font: inherit;
   }
-  .picker:focus-within {
-    outline: 2px solid var(--active-color);
+  .color-row[aria-expanded='true'] {
+    margin-bottom: 0.5rem;
+  }
+  .sample {
+    width: 1.85rem;
+    height: 1.85rem;
+    border-radius: 50%;
+    box-shadow: inset 0 0 0 1px #8884;
   }
 </style>
