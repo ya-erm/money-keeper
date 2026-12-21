@@ -4,11 +4,12 @@
 
 ### Added
 
-- Choose category colors from the chart or category editor, with previews for both light and dark themes. Amounts and percentages share one line, and chart grids align with calendar months.
+- Choose from 24 category colors with white icons or pick a custom shade. The chart always uses colors. Turn on colored category icons in Settings → Appearance to use them in lists and forms. Amounts and percentages share one line, and chart grids align with calendar months.
 - Explore spending and income on a separate category chart. Swipe between months and tap a slice to see the underlying transactions.
 - The category menu brings together the view, wallet filters and amount visibility. Tap the month or the income and expense selector inside the chart to change them.
-- Switch between the bar and an interactive donut for accounts or account groups.
-- Select custom dates for balance and income/expense charts. Net income shows gains in green and losses in red.
+- Switch account charts from the header. The outer ring shows groups and the inner ring shows their accounts.
+- Sorting accounts without a selected participant saves the shared order. About and debugging links now share one section in Settings.
+- Select custom dates for balance and income/expense charts. Long periods use horizontal month and year labels. One button cycles through comparison lines, paired bars and net income bars.
 
 ## 2.45.2 - 2026-12-20
 

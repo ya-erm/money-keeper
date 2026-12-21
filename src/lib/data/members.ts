@@ -126,14 +126,8 @@ export class MembersService implements Initialisable, JournalSubscriber {
     await db.delete('members', member.uuid);
   }
 
-  /** Save accounts order */
-  async saveAccountsOrder(accountsOrder: string[]) {
-    const { participantsService, selectedParticipantStore } = await import('./participants');
-    const { get } = await import('svelte/store');
-    if (get(selectedParticipantStore)) {
-      await participantsService.updatePreferences({ accountsOrder });
-      return;
-    }
+  /** The sort editor captures its target when opened, before participant selection can change. */
+  async saveSharedAccountsOrder(accountsOrder: string[]) {
     await journalService.addOperationToQueue({ accountsOrder });
     await this.updateSettings({ accountsOrder });
   }

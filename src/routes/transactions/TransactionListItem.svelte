@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { categoryIconColors } from '#lib/categoryColor.js';
+  import { categoryIconColorsStore } from '#lib/categoryAppearance.js';
   import Iconify from '@iconify/svelte';
   import Icon from '@ya-erm/svelte-ui/Icon';
 
@@ -32,7 +32,7 @@
   export let linkedAmountOverride: number | null = null;
   const metadataSeparator = ' · ';
 
-  $: categoryColors = categoryIconColors(transaction.category.color);
+  $: categoryColors = $categoryIconColorsStore?.get(transaction.category.id);
   $: incoming = transaction.category.type === 'IN';
   $: outgoing = transaction.category.type === 'OUT';
   $: zeroShare = !!categoryShare && amountOverride === 0;
@@ -120,7 +120,7 @@
     <div
       class="icon flex-center"
       class:deleted={transaction.category.deleted}
-      style:background-color={categoryColors.backgroundColor}
+      style:background-color={categoryColors?.backgroundColor}
     >
       {#if walletRing}
         <span
@@ -134,7 +134,7 @@
       {/if}
       <Icon
         name={transaction.category.icon || 'mdi:folder-outline'}
-        color={categoryColors.iconColor}
+        color={categoryColors?.iconColor}
         size={1.75}
         padding={0.75}
       />

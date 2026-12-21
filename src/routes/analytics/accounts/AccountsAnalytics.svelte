@@ -1,5 +1,4 @@
 <script lang="ts">
-  import ChartSwitch from '../ChartSwitch.svelte';
   import RingChart from '../RingChart.svelte';
   import { localAccountBalancesHidden } from '#lib/accountBalanceVisibility.js';
   import { analyticsBalancesVisibilityMode } from '../store';
@@ -29,7 +28,9 @@
   import GroupingList from './groupings/GroupingList.svelte';
   import type { AccountSummary, GroupSummary } from './interfaces';
   import { accountBalances, hideZeroBalanceAccounts } from './store';
-  import { countPreviousItems } from './utils';
+  import { countPreviousItems, accountChartSlices } from './utils';
+
+  export let circular = false;
 
   $: currencyRates = $currencyRatesStore ?? [];
   $: accounts = $accountsStore ?? [];
@@ -105,44 +106,22 @@
   );
 
   $: sortedGroupSummaries = Object.values(groupSummaries).sort((a, b) => b.percentages - a.percentages);
-  let circular = false;
   let selectedId: string | null = null;
+  $: if (!circular) selectedId = null;
   $: slices = circular
-    ? (grouping
-        ? sortedGroupSummaries.map((g) => ({
-            id: g.groupId,
-            name: g.group?.name ?? $translate('analytics.groupings.unassigned'),
-            shortLabel: g.group?.name && g.group.name.length <= 3 ? g.group.name : undefined,
-            value: g.ratedBalance,
-            color: g.group?.color ?? '#c4c6cc',
-            accounts: g.accountSummaries.map((item) => item.account),
-          }))
-        : sortedItems.map((item, index) => ({
-            shortLabel: String(index + 1),
-            id: item.account.id,
-            name: item.account.name,
-            value: item.ratedBalance,
-            color: item.color,
-            accounts: [item.account],
-          }))
-      ).map((item) => ({
-        ...item,
-        hidden:
+    ? accountChartSlices(
+        sortedGroupSummaries,
+        !!grouping,
+        $translate('analytics.groupings.unassigned'),
+        (account) =>
           $analyticsBalancesVisibilityMode === 'hide' ||
           ($analyticsBalancesVisibilityMode !== 'show' &&
-            hasHiddenBalanceAccount($settingsStore, item.accounts, $localAccountBalancesHidden)),
-      }))
+            hasHiddenBalanceAccount($settingsStore, [account], $localAccountBalancesHidden)),
+      )
     : [];
-  $: hasNegative = slices.some((item) => item.value < 0);
+  $: hasNegative = sortedItems.some((item) => item.ratedBalance < 0);
 </script>
 
-<ChartSwitch
-  {circular}
-  onChange={(value) => {
-    circular = value;
-    selectedId = null;
-  }}
-/>
 {#if circular}
   <div class="account-ring">
     <RingChart

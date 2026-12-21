@@ -7,7 +7,7 @@
   import MultiSwitch from '@ya-erm/svelte-ui/MultiSwitch';
 
   import type { Category, CategoryType } from '#lib/data/interfaces.js';
-  import { categoriesStore } from '#lib/data/index.js';
+  import { categoriesStore, settingsStore } from '#lib/data/index.js';
   import { automaticCategoryColor, categoryColor, categoryIconColors } from '#lib/categoryColor.js';
   import { translate } from '#lib/translate/index.js';
   import GridCircleItem from '#lib/ui/GridCircleItem.svelte';
@@ -93,7 +93,7 @@
       <div class="flex-col gap-0.5">
         <GridCircleItem
           icon={icon || suggestedIcon || 'mdi:folder-outline'}
-          {...categoryIconColors(previewColor)}
+          {...categoryIconColors($settingsStore.showCategoryColors ? previewColor : undefined)}
           label={$translate('icons.select_icon')}
           onClick={openIconSelecting}
         />
@@ -119,7 +119,6 @@
       </button>
       {#if showColors}
         <CategoryColorPalette
-          showLabel={false}
           {color}
           {automatic}
           icon={icon || suggestedIcon || 'mdi:folder-outline'}

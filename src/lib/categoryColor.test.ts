@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { categoryForeground, categoryIconColors, categoryPalette } from './categoryColor';
+import { categoryColorAt, categoryForeground, categoryIconColors, categoryPalette } from './categoryColor';
 import { relativeLuminance } from './iconForeground';
 
 describe('category icon colors', () => {
@@ -10,8 +10,11 @@ describe('category icon colors', () => {
     expect(categoryIconColors('invalid').iconColor).toBeUndefined();
   });
 
-  it('keeps the palette legible in either theme', () => {
-    for (const color of [...categoryPalette, '#637385', '#ffffff', '#000000']) {
+  it('offers 24 distinct white-icon colors in both the picker and automatic chart palette', () => {
+    expect(new Set(categoryPalette).size).toBe(24);
+    expect(new Set(categoryPalette.map((_, i) => categoryColorAt(i)))).toEqual(new Set(categoryPalette));
+    for (const color of categoryPalette) {
+      expect(categoryForeground(color)).toBe('#ffffff');
       const background = relativeLuminance(color);
       const foreground = relativeLuminance(categoryForeground(color));
       expect(

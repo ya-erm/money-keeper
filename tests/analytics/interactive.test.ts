@@ -197,13 +197,23 @@ test('account chart follows the grouping and returns to the original bar', async
   await page.getByTestId('SelectGrouping').click();
   await page.getByTestId('GroupingPicker').getByRole('button', { name: 'По валюте', exact: true }).click();
   await expect(page.getByTestId('GroupingPicker')).not.toBeVisible();
-  await expect(ring.locator('path[role=button]')).toHaveCount(2);
+  await expect(ring.locator('[data-layer=group]')).toHaveCount(2);
+  await expect(ring.locator('[data-layer=account]')).toHaveCount(3);
+  await page.screenshot({ path: info.outputPath('grouped-390.png'), animations: 'disabled' });
+  await ring.getByRole('button', { name: /Сбережения/ }).press('Enter');
+  await expect(ring).toContainText('1 500 USD');
+  await expect(page.locator('tr.highlight')).toContainText('Сбережения');
+  await expect(ring.locator('[data-layer=group]:not(.muted)')).toHaveAccessibleName(/USD/);
+  await button(page, 'Скрыть суммы').click();
+  await expect(ring).toContainText('******');
+  await button(page, 'Показать суммы').click();
   await ring.getByRole('button', { name: /EUR/ }).press('Space');
   await expect(ring).toContainText('600 USD');
   await page.getByTestId('RingChart').locator('[aria-pressed=true]').blur();
   await page.screenshot({ path: info.outputPath('accounts-390.png'), animations: 'disabled' });
   await button(page, 'Полоска').click();
   await expect(page.locator('.chart')).toHaveCount(2);
+  await page.screenshot({ path: info.outputPath('strip-390.png'), animations: 'disabled' });
 });
 for (const path of ['balance', 'income-expenses'])
   test(path + ' supports arbitrary inclusive dates and reset', async ({ page }, info) => {
@@ -211,12 +221,23 @@ for (const path of ['balance', 'income-expenses'])
     const picker = page.getByTestId('PeriodPicker');
     const apply = button(page, 'Применить');
     if (path === 'income-expenses') {
-      await button(page, 'Результат').click();
+      const chart = page.locator('.chart-container');
+      await expect(chart).toHaveAttribute('data-mode', 'line');
+      await button(page, 'Показать столбики').click();
+      await expect(chart).toHaveAttribute('data-mode', 'bar');
+      await page.waitForTimeout(1100);
+      await page.screenshot({ path: info.outputPath('comparison-390.png'), animations: 'disabled' });
+      await button(page, 'Показать результат').click();
+      await expect(chart).toHaveAttribute('data-mode', 'net');
       await page.waitForTimeout(1100);
       await page.screenshot({ path: info.outputPath('result-390.png'), animations: 'disabled' });
-      await button(page, 'Показать столбики').click();
+      await button(page, 'Скрыть суммы').click();
+      await button(page, 'Показать линии').click();
+      await expect(chart).toHaveAttribute('data-mode', 'line');
+      await expect(page.locator('.summary')).toContainText('******');
+      await button(page, 'Показать суммы').click();
       await page.waitForTimeout(1100);
-      await page.screenshot({ path: info.outputPath('bars-390.png'), animations: 'disabled' });
+      await page.screenshot({ path: info.outputPath('lines-390.png'), animations: 'disabled' });
     }
     if (path === 'balance') {
       await page.waitForTimeout(1050);
@@ -314,13 +335,32 @@ test('category colors are saved, shared across analytics and resettable', async 
   await colors.click();
   await expect(editor.locator('.preview')).toHaveCount(2);
   await editor.locator('button[aria-label="#df5576"]').click();
-  await expect(editor.locator('.circle')).toHaveCSS('background-color', 'rgb(223, 85, 118)');
+  await expect(editor.locator('.swatch')).toHaveCount(24);
+  await expect(editor.locator('.preview > span').first()).toHaveCSS('background-color', 'rgb(223, 85, 118)');
   await page.screenshot({ path: info.outputPath('color-390.png'), animations: 'disabled' });
   await editor.locator('input[type=color]').fill('#ffe36a');
-  await expect(editor.locator('.circle')).toHaveCSS('background-color', 'rgb(255, 227, 106)');
+  await expect(editor.locator('.preview > span').first()).toHaveCSS('background-color', 'rgb(255, 227, 106)');
   await save.click();
   await expect(editor).toHaveCount(0);
   await page.reload({ waitUntil: 'networkidle' });
+  await expect(food.locator('.circle')).toHaveCSS('background-color', 'rgb(255, 255, 255)');
+  await openPathAsync(page, '/settings');
+  const about = page.locator('.list-group').filter({ hasText: 'О приложении' });
+  await expect(about.getByRole('link')).toHaveCount(4);
+  await expect(page.getByText('UI Kit', { exact: true })).toHaveCount(1);
+  await expect(page.getByText('Сообщить о проблеме', { exact: true })).toHaveCount(1);
+  await expect(page.getByText('Инструменты отладки', { exact: true })).toHaveCount(0);
+  await page.screenshot({ path: info.outputPath('settings-390.png'), animations: 'disabled' });
+  await page.locator('.build-info').scrollIntoViewIfNeeded();
+  await page.screenshot({ path: info.outputPath('about-390.png'), animations: 'disabled' });
+  await page.getByRole('link', { name: 'Внешний вид' }).click();
+  const toggle = button(page, 'Цветные значки категорий');
+  await expect(toggle).toBeVisible();
+  await page.screenshot({ path: info.outputPath('appearance-390.png'), animations: 'disabled' });
+  await toggle.click();
+  await expect(page.locator('.preview > span[data-id=food]')).toHaveCSS('background-color', 'rgb(255, 227, 106)');
+  await page.screenshot({ path: info.outputPath('appearance-on-390.png'), animations: 'disabled' });
+  await openPathAsync(page, '/categories');
   await expect(food.locator('.circle')).toHaveCSS('background-color', 'rgb(255, 227, 106)');
   await openPathAsync(page, '/analytics');
   await expect(page.locator('.category-legend li').filter({ hasText: 'Продукты' }).locator('.color')).toHaveCSS(
@@ -395,7 +435,22 @@ test('chart colors open from badges and the menu, preview both themes and keep t
   await expect(page.locator('body')).toHaveClass(/dark-mode/);
   await expect(badge).toHaveCSS('color', 'rgb(255, 255, 255)');
   await badge.click();
+  await expect(dialog.locator('.auto')).toBeVisible();
+  await page.waitForTimeout(330);
+  await page.screenshot({ path: info.outputPath('palette-dark-390.png'), animations: 'disabled' });
   await dialog.locator('.auto').click();
   await button(page, 'Сохранить').click();
   await expect(sector).toHaveAttribute('stroke', String(original));
+});
+
+test('multi-year balance keeps the first horizontal month label inside the plot', async ({ page }, info) => {
+  await openPathAsync(page, '/analytics/balance');
+  await button(page, 'Скрыть суммы').click();
+  await page.getByTestId('PeriodPicker').click();
+  await page.locator('input[name=from]').fill('2023-01-01');
+  await page.locator('input[name=to]').fill('2026-12-21');
+  await button(page, 'Применить').click();
+  await expect(page.getByTestId('PeriodPicker')).toContainText('01.01.2023');
+  await page.waitForTimeout(1100);
+  await page.screenshot({ path: info.outputPath('long-period-390.png'), animations: 'disabled' });
 });

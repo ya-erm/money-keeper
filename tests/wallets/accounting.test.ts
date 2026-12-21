@@ -1293,3 +1293,35 @@ test('swaps transfer accounts with their amounts and wallet splits when creating
     walletAllocation: { shares: [{ walletId: 'alex-wallet', amount: 501 }] },
   });
 });
+
+test('sorting without a selected participant saves the shared order and preserves personal orders', async ({
+  page,
+}, info) => {
+  const select = async (id: string) => {
+    await page.goto('/settings/participants');
+    const picker = page.getByTestId('ParticipantPicker');
+    await picker.selectOption(id);
+    await expect(picker).toBeEnabled();
+    await page.goto('/accounts/list', { waitUntil: 'networkidle' });
+  };
+  await select('');
+  const rows = page.getByTestId('AccountSortList').locator(':scope > li');
+  await expect(rows).toHaveCount(2);
+  const first = rows.first();
+  const promoted = await rows.last().getAttribute('data-id');
+  if (!promoted) throw new Error('Missing account id');
+  const personal = promoted === 'eur' ? 'alex' : 'maria';
+  await page.getByRole('button', { name: 'Сортировка счетов', exact: true }).click();
+  await expect(page.getByTestId('SortingToolbar')).toContainText('Общий порядок');
+  await moveSortItemUp(page, 'AccountSortList', promoted);
+  await page.waitForTimeout(300);
+  await page.screenshot({ path: info.outputPath('shared-sort-390.png'), animations: 'disabled' });
+  await page.locator('.sorting').getByRole('button', { name: 'Сохранить', exact: true }).click();
+  await expect(page).not.toHaveURL(/action=sort/);
+  await page.reload({ waitUntil: 'networkidle' });
+  await expect(first).toHaveAttribute('data-id', promoted);
+  await select(personal);
+  await expect(first).toHaveAttribute('data-id', personal === 'alex' ? 'rsd' : 'eur');
+  await select('');
+  await expect(first).toHaveAttribute('data-id', promoted);
+});

@@ -1,7 +1,7 @@
 <script lang="ts">
   import PeriodPicker from '../PeriodPicker.svelte';
   import { preset, bucketUnit, calendarTicks } from '../period';
-  import { incomeSeries, netColor, gain, loss } from './series';
+  import { incomeSeries, netColor } from './series';
   import { localAccountBalancesHidden } from '#lib/accountBalanceVisibility.js';
 
   import Button from '@ya-erm/svelte-ui/Button';
@@ -51,59 +51,41 @@
   $: findRateFn = (currency: string) => findRate(currencyRates, mainCurrency, currency);
 
   let period = preset(12);
-  let chartType: 'line' | 'bar' = 'line';
-  let net = false;
+  const modes = ['line', 'bar', 'net'] as const;
+  let mode: (typeof modes)[number] = 'line';
+  $: net = mode === 'net';
+  $: isLineChart = mode === 'line';
+  $: nextLabel = $translate(isLineChart ? 'analytics.bars' : net ? 'analytics.lines' : 'analytics.show_net');
   $: unit = bucketUnit(period);
   $: stats = incomeSeries(operations, period, findRateFn, $localAccountBalancesHidden);
   $: differences = stats.map((item) => Number((item.income - item.expenses).toFixed(8)));
   $: balanceDiff = differences.reduce((sum, value) => sum + value, 0);
-  const changeChartType = () => {
-    chartType = chartType === 'line' ? 'bar' : 'line';
-  };
-
-  // Split the stroke at the axis itself, including segments which cross zero between two dates.
-  function netStroke({ chart }: { chart: import('chart.js').Chart }) {
-    const area = chart.chartArea;
-    if (!area || area.height === 0) return gain;
-    const zero = Math.max(0, Math.min(1, (chart.scales.y.getPixelForValue(0) - area.top) / area.height));
-    const gradient = chart.ctx.createLinearGradient(0, area.top, 0, area.bottom);
-    gradient.addColorStop(0, gain);
-    gradient.addColorStop(zero, gain);
-    gradient.addColorStop(zero, loss);
-    gradient.addColorStop(1, loss);
-    return gradient;
+  function changeChartType() {
+    mode = modes[(modes.indexOf(mode) + 1) % modes.length];
   }
 
   $: amountsHidden =
     $analyticsBalancesVisibilityMode === 'hide' ||
     ($analyticsBalancesVisibilityMode !== 'show' && (balancesHidden || stats.some((item) => item.hidden)));
-
-  $: isLineChart = chartType === 'line';
 </script>
 
 <div class="income-page">
-  <div class="modes">
-    <button type="button" aria-pressed={!net} on:click={() => (net = false)}
-      >{$translate('analytics.comparison')}</button
-    >
-    <button type="button" aria-pressed={net} on:click={() => (net = true)}>{$translate('analytics.net')}</button>
-  </div>
   <div class="flex items-center justify-between gap-0.5">
     <PeriodPicker bind:period />
-    <Button
-      color="white"
-      bordered
-      onClick={changeChartType}
-      title={$translate(isLineChart ? 'analytics.bars' : 'analytics.lines')}
-      aria-label={$translate(isLineChart ? 'analytics.bars' : 'analytics.lines')}
-    >
-      <Icon name={isLineChart ? 'mdi:chart-bar' : 'mdi:chart-line'} />
+    <Button color="white" bordered onClick={changeChartType} title={nextLabel} aria-label={nextLabel}>
+      {#if mode === 'bar'}
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+          <path d="M2 11h20v2H2zM4 3h4v7H4zm6 11h4v6h-4zm6-9h4v5h-4z" />
+        </svg>
+      {:else}
+        <Icon name={isLineChart ? 'mdi:chart-bar' : 'mdi:chart-line'} />
+      {/if}
     </Button>
   </div>
-  <div class="chart-container">
-    {#key chartType + net}
+  <div class="chart-container" data-mode={mode}>
+    {#key mode}
       <Chart
-        type={chartType}
+        type={isLineChart ? 'line' : 'bar'}
         updateMode="none"
         data={{
           labels: stats.map((x) => x.date.format(unit === 'day' ? 'DD.MM' : unit === 'year' ? 'YYYY' : 'MMM YY')),
@@ -112,15 +94,8 @@
                 {
                   label: $translate('analytics.net'),
                   data: differences,
-                  backgroundColor: isLineChart ? 'transparent' : differences.map(netColor),
-                  borderColor: isLineChart ? netStroke : differences.map(netColor),
-                  fill: isLineChart
-                    ? { target: 'origin', above: 'rgba(22,163,74,.14)', below: 'rgba(220,53,69,.13)' }
-                    : false,
-                  pointBackgroundColor: differences.map(netColor),
-                  pointBorderColor: differences.map(netColor),
-                  pointRadius: stats.length > 40 ? 1 : 3.5,
-                  borderRadius: isLineChart ? 0 : 4,
+                  backgroundColor: differences.map(netColor),
+                  borderRadius: 4,
                 },
               ]
             : [
@@ -169,7 +144,7 @@
           scales: {
             x: { ticks: calendarTicks(period, unit) },
             y: {
-              beginAtZero: net,
+              beginAtZero: !isLineChart,
               position: 'right',
               ticks: {
                 callback: (value) => (amountsHidden ? '' : value),
@@ -205,27 +180,6 @@
     position: relative;
     min-height: 14rem;
     flex: 1;
-  }
-  .modes {
-    display: grid;
-    grid-template-columns: 1.55fr 1fr;
-    border-radius: 0.75rem;
-    padding: 0.2rem;
-    background: var(--border-color);
-  }
-  .modes button {
-    cursor: pointer;
-    background: none;
-    color: inherit;
-    font: inherit;
-    font-size: 0.95rem;
-    border: none;
-    border-radius: 0.6rem;
-    padding: 0.52rem 0.1rem;
-  }
-  .modes button[aria-pressed='true'] {
-    background: var(--header-background-color);
-    box-shadow: 0 1px 3px #0001;
   }
   .summary {
     display: flex;

@@ -8,26 +8,30 @@
     iconColor?: string;
     shortLabel?: string;
     hidden: boolean;
+    children?: Slice[];
   };
 
-  const point = (angle: number) => [120 + 96 * Math.sin(angle), 120 - 96 * Math.cos(angle)];
-  function arcs(items: Slice[], total: number) {
+  const point = (angle: number, radius: number) => [120 + radius * Math.sin(angle), 120 - radius * Math.cos(angle)];
+  function arcs(items: Slice[], total: number, radius: number) {
     let angle = 0;
     return items
       .filter((item) => item.value > 0)
       .map((item) => {
         const length = (item.value / total) * Math.PI * 2;
         const gap = item.value === total ? 0.00001 : Math.min(0.026, length * 0.15);
-        const start = point(angle + gap / 2);
-        const end = point(angle + length - gap / 2);
-        const [x, y] = point(angle + length / 2);
+        const start = point(angle + gap / 2, radius);
+        const end = point(angle + length - gap / 2, radius);
+        const [x, y] = point(angle + length / 2, radius);
+        // Keep lettering on the lower half of the outer ring upright.
+        const reverse = !!item.children && y > 120;
+        const [from, to] = reverse ? [end, start] : [start, end];
         angle += length;
         return {
           item,
           x,
           y,
           length,
-          path: `M${start.join(' ')} A96 96 0 ${length - gap > Math.PI ? 1 : 0} 1 ${end.join(' ')}`,
+          path: `M${from.join(' ')} A${radius} ${radius} 0 ${length - gap > Math.PI ? 1 : 0} ${reverse ? 0 : 1} ${to.join(' ')}`,
         };
       });
   }
@@ -46,24 +50,38 @@
   export let onSelect: (id: string | null) => void;
 
   $: total = items.reduce((sum, item) => sum + Math.max(0, item.value), 0);
-  $: slices = arcs(items, total);
-  $: selected = items.find((item) => item.id === selectedId);
+  $: grouped = items.some((item) => item.children);
+  $: children = items.flatMap((item) => item.children ?? []);
+  $: slices = grouped ? [...arcs(items, total, 102), ...arcs(children, total, 73)] : arcs(items, total, 96);
+  $: selected = slices.find(({ item }) => item.id === selectedId)?.item;
+  $: related = new Set([
+    selected?.id,
+    ...(selected?.children?.map((child) => child.id) ?? []),
+    items.find((item) => item.children?.some((child) => child.id === selectedId))?.id,
+  ]);
   $: hidden = selected?.hidden ?? items.some((item) => item.hidden);
   $: amount = formatMoney(selected?.value ?? total, { currency });
   const toggle = (id: string) => onSelect(selectedId === id ? null : id);
 </script>
 
-<div class="ring" data-testId="RingChart">
+<div class="ring" class:grouped data-testId="RingChart">
   <svg viewBox="0 0 240 240" role="group" aria-label={label}>
-    <circle cx="120" cy="120" r="96" stroke="var(--border-color)" stroke-width={total ? 37 : 34} fill="none" />
-    {#each slices as { item, path } (item.id)}
+    {#if grouped}
+      <circle cx="120" cy="120" r="102" stroke="var(--border-color)" stroke-width="26" fill="none" />
+      <circle cx="120" cy="120" r="73" stroke="var(--border-color)" stroke-width="26" fill="none" />
+    {:else}
+      <circle cx="120" cy="120" r="96" stroke="var(--border-color)" stroke-width={total ? 37 : 34} fill="none" />
+    {/if}
+    {#each slices as { item, path, length }, index (item.id)}
       <path
+        id={item.children ? `group-arc-${index}` : undefined}
+        data-layer={item.children ? 'group' : grouped ? 'account' : undefined}
         d={path}
         fill="none"
         stroke={item.color}
         role="button"
         tabindex="0"
-        class:muted={selected && selected.id !== item.id}
+        class:muted={selected && !related.has(item.id)}
         aria-label={`${item.name} · ${formatMoney((item.value / total) * 100, { maxPrecision: 1 })}%`}
         aria-pressed={selectedId === item.id}
         data-id={item.id}
@@ -75,11 +93,28 @@
           }
         }}
       />
+      {#if item.children && length * 102 > item.name.length * 6.5 + 9}
+        <text
+          aria-hidden="true"
+          fill={getAccountIconForeground(item.color)}
+          dy="3.5"
+          text-anchor="middle"
+          class:muted={selected && !related.has(item.id)}
+        >
+          <textPath href={`#group-arc-${index}`} startOffset="50%">{item.name}</textPath>
+        </text>
+      {/if}
     {/each}
   </svg>
   {#each slices as { item, x, y, length } (item.id)}
     {#if (item.icon || item.shortLabel) && length > 0.34}
-      <span class="symbol" style:left={`${x / 2.4}%`} style:top={`${y / 2.4}%`} aria-hidden="true">
+      <span
+        class="symbol"
+        class:muted={selected && !related.has(item.id)}
+        style:left={`${x / 2.4}%`}
+        style:top={`${y / 2.4}%`}
+        aria-hidden="true"
+      >
         {#if item.icon}<Icon
             name={item.icon}
             size={1.25}
@@ -105,6 +140,29 @@
     container-type: inline-size;
     position: relative;
     margin: 0 auto;
+  }
+  .ring.grouped {
+    width: min(19rem, 100%);
+  }
+  .grouped path {
+    stroke-width: 25;
+  }
+  .grouped path:is([aria-pressed='true'], :focus-visible, :hover) {
+    stroke-width: 28;
+  }
+  .grouped .center {
+    inset: 30% 28%;
+  }
+  .grouped strong {
+    font-size: min(1.2rem, 6.5cqi);
+  }
+  .grouped strong.compact {
+    font-size: min(1rem, 5cqi);
+  }
+  text {
+    pointer-events: none;
+    font-size: 10px;
+    font-weight: 500;
   }
   svg {
     width: 100%;

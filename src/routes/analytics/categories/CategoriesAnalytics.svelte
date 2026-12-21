@@ -1,6 +1,7 @@
 <script lang="ts">
   import dayjs, { type Dayjs } from 'dayjs';
   import { automaticCategoryColor, categoryColor, categoryForeground } from '#lib/categoryColor.js';
+  import { categoryIconColorsStore } from '#lib/categoryAppearance.js';
   import CategoryColors from './CategoryColors.svelte';
   import { personalAmount } from '#lib/debts/calculations.js';
   import { localAccountBalancesHidden } from '#lib/accountBalanceVisibility.js';
@@ -299,9 +300,9 @@
   <div class="summary-by-categories">
     <ul class="list">
       {#each visibleGroups as group (group.categoryId)}
-        {@const color =
-          categoryColor(group.category?.color) ??
-          (circular ? automaticCategoryColor(categories, group.categoryId) : undefined)}
+        {@const color = circular
+          ? (categoryColor(group.category?.color) ?? automaticCategoryColor(categories, group.categoryId))
+          : $categoryIconColorsStore?.get(group.categoryId)?.backgroundColor}
         {@const editable = circular && editableIds.has(group.categoryId)}
         <li
           class="item"

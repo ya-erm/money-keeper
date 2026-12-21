@@ -51,7 +51,7 @@
 <div class="table-container">
   <table>
     {#each groups as { groupId, group, accountSummaries, percentages, ratedBalance }, i (groupId)}
-      <tbody data-group-id={groupId} class:highlight={grouped && groupId === selectedId}>
+      <tbody data-group-id={groupId} class:highlight={grouped && `group:${groupId}` === selectedId}>
         {#if grouped}
           <tr>
             <th class="text-left" colspan="2">
@@ -78,7 +78,7 @@
           </tr>
         {/if}
         {#each accountSummaries as item, j (item.account.id)}
-          <tr class:highlight={!grouped && item.account.id === selectedId} on:click={() => onClick(item.account)}>
+          <tr class:highlight={item.account.id === selectedId} on:click={() => onClick(item.account)}>
             <td class="number-cell text-right">
               {countPreviousItems(groups, i) + j + 1}.
             </td>

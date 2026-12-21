@@ -44,6 +44,7 @@ type RouteKey =
   | 'transactions.import.rules'
   | 'transactions.import.rules.create'
   | 'settings'
+  | 'settings.appearance'
   | 'settings.language'
   | 'settings.currency_rates'
   | 'settings.known_places'
@@ -174,6 +175,7 @@ export const routes: { [key in RouteKey]: Route } = {
     path: '/settings',
     title: 'settings.title',
   },
+  'settings.appearance': { path: '/settings/appearance', title: 'settings.appearance' },
   'settings.language': {
     path: '/settings/language',
     title: 'settings.select_language',

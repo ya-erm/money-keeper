@@ -3,7 +3,6 @@
   import { categoryForeground, categoryPalette } from '#lib/categoryColor.js';
   import { translate } from '#lib/translate/index.js';
 
-  export let showLabel = true;
   export let icon: string;
   export let color: string | undefined;
   export let automatic: string;
@@ -22,13 +21,22 @@
   {/each}
 </div>
 <div class="color-heading">
-  {#if showLabel}<span>{$translate('categories.color')}</span>{/if}
+  <label class="picker">
+    {$translate('categories.custom_color')}
+    <input
+      type="color"
+      name="category-color"
+      aria-label={$translate('categories.custom_color')}
+      value={previewColor}
+      on:input={(event) => onChange(event.currentTarget.value)}
+    />
+  </label>
   <button type="button" class="auto" aria-pressed={!color} on:click={() => onChange(undefined)}>
     {$translate('categories.auto_color')}
   </button>
 </div>
 <div class="colors" role="group" aria-label={$translate('categories.color')}>
-  {#each [...categoryPalette, '#637385'] as swatch (swatch)}
+  {#each categoryPalette as swatch (swatch)}
     <button
       type="button"
       class="swatch"
@@ -38,15 +46,6 @@
       on:click={() => onChange(swatch)}
     ></button>
   {/each}
-  <label class="picker">
-    <input
-      type="color"
-      name="category-color"
-      aria-label={$translate('accounts.select_color')}
-      value={previewColor}
-      on:input={(event) => onChange(event.currentTarget.value)}
-    />
-  </label>
 </div>
 
 <style>
@@ -131,7 +130,14 @@
     outline: 2px solid var(--swatch);
     outline-offset: 2px;
   }
+  .picker {
+    display: flex;
+    gap: 0.4rem;
+    color: var(--active-color);
+    font-size: 0.9rem;
+  }
   .picker::before {
+    width: 1.2rem;
     background: conic-gradient(#ff5353, #ffcd41, #5bdc82, #42cbff, #7254e6, #f451bf, #ff5353);
   }
   .picker input {

@@ -25,10 +25,30 @@ export function buckets(period: Period, unit: 'day' | 'month' | 'year') {
 export function calendarTicks(period: Period, unit: 'day' | 'month' | 'year') {
   const first = period.start.startOf(unit);
   const months = period.end.startOf('month').diff(first.startOf('month'), 'month') + 1;
-  if (unit === 'year' || months > 36 || (unit === 'day' && period.end.diff(first, 'day') < 31)) {
+  if (unit === 'year') return { maxTicksLimit: 5, maxRotation: 0, align: 'inner' as const };
+  if (months > 12) {
+    // Anchor the edge labels inside the plot. A partial first month has no day-one tick.
+    const start = first.date() === 1 ? first : first.add(1, 'month').startOf('month');
+    const last = period.end.startOf('month').diff(start, 'month');
+    const gridStep = Math.ceil((last + 1) / 36);
+    const labelStep = Math.ceil(last / (4 * gridStep)) * gridStep;
+    return {
+      autoSkip: false,
+      align: 'inner' as const,
+      maxRotation: 0,
+      callback(value: number | string) {
+        const date = first.add(Number(value), unit);
+        if (date.date() !== 1) return null;
+        const index = date.diff(start, 'month');
+        if (index !== last && index % gridStep) return null;
+        if (index !== last && (index % labelStep || last - index < last / 5)) return '';
+        return [date.format('MMM'), date.format('YYYY')];
+      },
+    };
+  }
+  if (unit === 'day' && period.end.diff(first, 'day') < 31) {
     return { maxTicksLimit: 7, maxRotation: 40 };
   }
-  const stride = Math.ceil(months / 12);
   return {
     autoSkip: false,
     minRotation: months > 7 ? 55 : 0,
@@ -36,8 +56,7 @@ export function calendarTicks(period: Period, unit: 'day' | 'month' | 'year') {
     callback(value: number | string) {
       const date = first.add(Number(value), unit);
       if (date.date() !== 1) return null;
-      if (date.month() % stride !== 0) return '';
-      return date.format(months > 12 || (date.year() !== first.year() && date.month() === 0) ? 'MMM YY' : 'MMM');
+      return date.format(date.year() !== first.year() && date.month() === 0 ? 'MMM YY' : 'MMM');
     },
   };
 }

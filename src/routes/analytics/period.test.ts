@@ -69,8 +69,20 @@ describe('analytics periods', () => {
   it('retains all 24 monthly grid lines while thinning labels', () => {
     const ticks = calendarTicks(preset(24, date), 'month');
     const labels = Array.from({ length: 24 }, (_, i) => ticks.callback?.(i));
-    expect(labels.filter(Boolean)).toHaveLength(12);
+    expect(labels.filter(Boolean)).toHaveLength(5);
     expect(labels).not.toContain(null);
+  });
+  it('keeps long range labels horizontal and inside the plot', () => {
+    const ticks = calendarTicks({ start: dayjs('2023-01-01'), end: dayjs('2026-12-21') }, 'month');
+    expect(ticks.align).toBe('inner');
+    expect(ticks.maxRotation).toBe(0);
+    const labels = Array.from({ length: 48 }, (_, i) => ticks.callback?.(i)).filter(Boolean);
+    expect(labels).toEqual(
+      ['2023-01', '2024-01', '2025-01', '2026-01', '2026-12'].map((value) => [
+        dayjs(value).format('MMM'),
+        dayjs(value).format('YYYY'),
+      ]),
+    );
   });
   it('selects complete calendar months, including year boundaries', () => {
     const period = preset(3, date);
