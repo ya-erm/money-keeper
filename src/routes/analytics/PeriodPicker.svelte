@@ -60,7 +60,9 @@
 </button>
 
 {#if opened}
-  <Modal id="chart-period" bind:opened header={$translate('analytics.period')} width={23}>
+  <Modal id="chart-period" bind:opened width={23}>
+    <!-- svelte-ignore a11y_autofocus (Keep initial dialog focus off the preset buttons.) -->
+    <h2 slot="header" id="chart-period.header" tabindex="-1" autofocus>{$translate('analytics.period')}</h2>
     <form class="flex-col gap-1" use:subScreenHistory={cancel} use:fitDialogToViewport on:submit|preventDefault={apply}>
       <div class="presets">
         {#each [1, 3, 6, 12, 24] as count (count)}
@@ -103,6 +105,13 @@
 {/if}
 
 <style>
+  h2 {
+    margin: 0 0 1rem;
+    font-size: inherit;
+    font-weight: 600;
+    text-align: center;
+    outline: none;
+  }
   button,
   input {
     font: inherit;
@@ -151,6 +160,9 @@
     grid-template-columns: minmax(0, 1fr);
   }
   input {
+    box-sizing: border-box;
+    appearance: none;
+    max-width: 100%;
     min-width: 0;
     width: 100%;
     text-align: left;

@@ -267,6 +267,8 @@ export type Messages =
   | 'categories.delete_category_failure'
   | 'categories.delete_category_success'
   | 'categories.name'
+  | 'categories.color'
+  | 'categories.auto_color'
   | 'categories.icon'
   | 'categories.more'
   // Categories list

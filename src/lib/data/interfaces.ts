@@ -95,6 +95,7 @@ export type Category = {
   name: string;
   type: CategoryType;
   icon?: string | null;
+  color?: string;
   system?: boolean;
   deleted?: boolean;
 };

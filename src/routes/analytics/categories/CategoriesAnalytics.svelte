@@ -1,5 +1,7 @@
 <script lang="ts">
   import dayjs, { type Dayjs } from 'dayjs';
+  import { automaticCategoryColor, categoryColor } from '#lib/categoryColor.js';
+  import { getIconForeground } from '#lib/iconForeground.js';
   import { personalAmount } from '#lib/debts/calculations.js';
   import { localAccountBalancesHidden } from '#lib/accountBalanceVisibility.js';
   import type { CategoryWalletFilter } from '#lib/data/interfaces.js';
@@ -210,18 +212,6 @@
 
   const formatPercent = (value: number) => `${formatMoney(value, { maxPrecision: value > 10 ? 0 : 1 })}%`;
 
-  const palette = [
-    '#328bd8',
-    '#11a58e',
-    '#ed8b36',
-    '#8666d8',
-    '#df5576',
-    '#4793a3',
-    '#6276d5',
-    '#d6a22b',
-    '#76a944',
-    '#bc5db3',
-  ];
   $: chartGroups = circular
     ? groups.filter((g) => g.category?.type === direction).sort((a, b) => Math.abs(b.sum) - Math.abs(a.sum))
     : [];
@@ -232,15 +222,9 @@
         ? $translate('system.category.debt_out')
         : (group.category?.name ?? group.categoryId),
     value: Math.abs(group.sum),
-    icon: group.category?.icon ?? 'mdi:help',
+    icon: group.category?.icon || 'mdi:folder-outline',
     hidden: amountHidden(group.hasHiddenBalanceAccount),
-    color:
-      palette[
-        Math.max(
-          0,
-          categories.findIndex((category) => category.id === group.categoryId),
-        ) % palette.length
-      ],
+    color: categoryColor(group.category?.color) ?? automaticCategoryColor(categories, group.categoryId),
   }));
   $: visibleGroups = !circular ? groups : selectedGroup ? [selectedGroup] : chartGroups;
   const choose = (id: string | null) => {
@@ -303,16 +287,22 @@
   <div class="summary-by-categories">
     <ul class="list">
       {#each visibleGroups as group (group.categoryId)}
-        {@const slice = circular ? slices.find((item) => item.id === group.categoryId) : undefined}
+        {@const color =
+          categoryColor(group.category?.color) ??
+          (circular ? automaticCategoryColor(categories, group.categoryId) : undefined)}
         <li class="item" class:selected={selectedCategoryId === group.categoryId} data-id={group.categoryId}>
           <button
             on:click={() => (selectedCategoryId = selectedCategoryId !== group.categoryId ? group.categoryId : null)}
             aria-expanded={selectedCategoryId === group.categoryId}
           >
             <div class="category">
-              {#if slice}<span class="badge" style:background={slice.color}
-                  ><Icon name={slice.icon ?? 'mdi:help'} size={1.25} /></span
-                >{:else}<Icon name={group.category?.icon ?? 'mdi:help'} />{/if}
+              {#if color}
+                <span class="badge" style:background-color={color} style:color={getIconForeground(color)}>
+                  <Icon name={group.category?.icon || 'mdi:folder-outline'} size={1.25} />
+                </span>
+              {:else}
+                <Icon name={group.category?.icon || 'mdi:folder-outline'} />
+              {/if}
               <span
                 >{group.categoryId === debtGroupId
                   ? $translate('system.category.debt_out')
@@ -466,7 +456,7 @@
     gap: 0;
   }
   .circular .item {
-    padding: 0.58rem 0;
+    padding: 0.38rem 0;
   }
   .circular .item + .item {
     border-top: 1px solid var(--border-color);
@@ -477,17 +467,17 @@
     gap: 0.4rem;
   }
   .circular .category-values {
-    display: flex;
-    flex-direction: column;
-    align-items: flex-end;
-    gap: 0.15rem;
+    grid-template-columns: max-content minmax(2.6rem, max-content);
+    column-gap: 0.55rem;
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
   }
   .circular .percentage {
-    font-size: 0.83rem;
+    font-size: 0.92rem;
   }
   .circular .category {
     text-align: left;
-    gap: 0.7rem;
+    gap: 0.55rem;
   }
   .circular .category > span:last-child {
     flex: 1;
@@ -495,15 +485,28 @@
     white-space: nowrap;
   }
   .badge {
-    flex: 0 0 2.15rem;
-    height: 2.15rem;
+    flex: 0 0 2rem;
+    height: 2rem;
     display: grid;
     place-items: center;
-    color: white;
     border-radius: 50%;
   }
   .circular .wallet-distribution {
-    margin: 0.3rem 0 0 2.85rem;
+    margin: 0.15rem 0 0 2.55rem;
+  }
+
+  @media (max-width: 360px) {
+    .circular .list:not(:empty) {
+      padding-inline: 0.55rem;
+    }
+    .circular .category-values {
+      font-size: 0.9rem;
+      column-gap: 0.35rem;
+      grid-template-columns: max-content minmax(2.25rem, max-content);
+    }
+    .circular .percentage {
+      font-size: 0.83rem;
+    }
   }
 
   .list {

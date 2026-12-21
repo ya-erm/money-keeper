@@ -79,7 +79,7 @@
   {#each slices as { item, x, y, length } (item.id)}
     {#if (item.icon || item.shortLabel) && length > 0.34}
       <span class="symbol" style:left={`${x / 2.4}%`} style:top={`${y / 2.4}%`} aria-hidden="true">
-        {#if item.icon}<Icon name={item.icon} size={1.25} />{:else}<span
+        {#if item.icon}<Icon name={item.icon} size={1.25} color={getAccountIconForeground(item.color)} />{:else}<span
             style:color={getAccountIconForeground(item.color)}>{item.shortLabel}</span
           >{/if}
       </span>

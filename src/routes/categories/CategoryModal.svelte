@@ -7,6 +7,8 @@
   import MultiSwitch from '@ya-erm/svelte-ui/MultiSwitch';
 
   import type { Category, CategoryType } from '#lib/data/interfaces.js';
+  import { categoriesStore } from '#lib/data/index.js';
+  import { automaticCategoryColor, categoryColor, categoryIconColors, categoryPalette } from '#lib/categoryColor.js';
   import { translate } from '#lib/translate/index.js';
   import GridCircleItem from '#lib/ui/GridCircleItem.svelte';
   import SubScreen from '#lib/ui/layout/SubScreen.svelte';
@@ -25,6 +27,9 @@
 
   let name = category?.name ?? '';
   let icon = category?.icon ?? null;
+  let color = categoryColor(category?.color);
+  $: automatic = automaticCategoryColor($categoriesStore, category?.id);
+  $: previewColor = color ?? automatic;
 
   let suggestedIcon: string | null = null;
   const suggestions = Object.keys(categoryDataList).sort() as CategorySuggestionMessage[];
@@ -43,6 +48,7 @@
       type: categoryType,
       name,
       icon: icon ?? suggestedIcon ?? null,
+      color,
     });
     opened = false;
   };
@@ -85,6 +91,7 @@
       <div class="flex-col gap-0.5">
         <GridCircleItem
           icon={icon || suggestedIcon || 'mdi:folder-outline'}
+          {...categoryIconColors(previewColor)}
           label={$translate('icons.select_icon')}
           onClick={openIconSelecting}
         />
@@ -102,6 +109,35 @@
           <option value={$translate(option)}></option>
         {/each}
       </datalist>
+    </div>
+    <div class="w-full">
+      <div class="color-heading">
+        <span>{$translate('categories.color')}</span>
+        <button type="button" class="auto" aria-pressed={!color} on:click={() => (color = undefined)}>
+          {$translate('categories.auto_color')}
+        </button>
+      </div>
+      <div class="colors" role="group" aria-label={$translate('categories.color')}>
+        {#each [...categoryPalette, '#637385'] as swatch (swatch)}
+          <button
+            type="button"
+            class="swatch"
+            aria-label={swatch}
+            aria-pressed={color === swatch}
+            style:--swatch={swatch}
+            on:click={() => (color = swatch)}
+          ></button>
+        {/each}
+        <label class="picker">
+          <input
+            type="color"
+            name="category-color"
+            aria-label={$translate('accounts.select_color')}
+            value={previewColor}
+            on:input={(event) => (color = event.currentTarget.value)}
+          />
+        </label>
+      </div>
     </div>
     <div class="w-full grid-col-2 gap-1">
       {#if !!category && onDelete}
@@ -128,3 +164,64 @@
     />
   </SubScreen>
 </Modal>
+
+<style>
+  .color-heading {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .auto,
+  .swatch {
+    font: inherit;
+    border: 0;
+    background: none;
+    cursor: pointer;
+  }
+  .auto {
+    padding: 0.5rem 0 0.5rem 0.5rem;
+    color: var(--active-color);
+    font-size: 0.9rem;
+  }
+  .auto[aria-pressed='true']::before {
+    content: '✓ ';
+  }
+  .colors {
+    display: grid;
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+  }
+  .swatch,
+  .picker {
+    position: relative;
+    display: grid;
+    place-items: center;
+    padding: 0;
+    height: 2.75rem;
+  }
+  .swatch::before,
+  .picker::before {
+    content: '';
+    width: 1.85rem;
+    aspect-ratio: 1;
+    border-radius: 50%;
+    background: var(--swatch);
+  }
+  .swatch[aria-pressed='true']::before {
+    outline: 2px solid var(--swatch);
+    outline-offset: 2px;
+  }
+  .picker::before {
+    background: conic-gradient(#ff5353, #ffcd41, #5bdc82, #42cbff, #7254e6, #f451bf, #ff5353);
+  }
+  .picker input {
+    position: absolute;
+    inset: 0;
+    opacity: 0;
+    width: 100%;
+    height: 100%;
+    cursor: pointer;
+  }
+  .picker:focus-within {
+    outline: 2px solid var(--active-color);
+  }
+</style>

@@ -3,7 +3,7 @@ import dayjs from 'dayjs';
 import type { Account, TransactionViewModel } from '#lib/data/interfaces.js';
 import { getAccountBalanceChartData } from './balance/chartData';
 import { incomeSeries, netColor, gain, loss } from './income-expenses/series';
-import { bucketUnit, buckets, preset } from './period';
+import { bucketUnit, buckets, preset, calendarTicks } from './period';
 
 const account: Account = { id: 'a', name: 'Card', currency: 'EUR' };
 const operation = (date: string, amount: number, type: 'IN' | 'OUT' = 'IN'): TransactionViewModel => ({
@@ -57,6 +57,20 @@ describe('analytics periods', () => {
     );
     expect(flow.map((row) => row.income - row.expenses)).toEqual([32, 0, -3, 10]);
     expect(flow.map((row) => netColor(row.income - row.expenses))).toEqual([gain, '#888888', loss, gain]);
+  });
+  it('puts grid lines on month boundaries across a leap day and partial months', () => {
+    const range = { start: dayjs('2023-12-19'), end: dayjs('2024-03-10') };
+    const ticks = calendarTicks(range, 'day');
+    expect(ticks.autoSkip).toBe(false);
+    const lines = buckets(range, 'day').filter((_, i) => ticks.callback?.(i) !== null);
+    expect(lines.map((date) => date.format('YYYY-MM-DD'))).toEqual(['2024-01-01', '2024-02-01', '2024-03-01']);
+    expect(calendarTicks(day, 'day').maxTicksLimit).toBe(7);
+  });
+  it('retains all 24 monthly grid lines while thinning labels', () => {
+    const ticks = calendarTicks(preset(24, date), 'month');
+    const labels = Array.from({ length: 24 }, (_, i) => ticks.callback?.(i));
+    expect(labels.filter(Boolean)).toHaveLength(12);
+    expect(labels).not.toContain(null);
   });
   it('selects complete calendar months, including year boundaries', () => {
     const period = preset(3, date);

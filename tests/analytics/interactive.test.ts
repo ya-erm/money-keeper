@@ -196,6 +196,7 @@ test('account chart follows the grouping and returns to the original bar', async
   await button(page, 'Показать суммы').click();
   await page.getByTestId('SelectGrouping').click();
   await page.getByTestId('GroupingPicker').getByRole('button', { name: 'По валюте', exact: true }).click();
+  await expect(page.getByTestId('GroupingPicker')).not.toBeVisible();
   await expect(ring.locator('path[role=button]')).toHaveCount(2);
   await ring.getByRole('button', { name: /EUR/ }).press('Space');
   await expect(ring).toContainText('600 USD');
@@ -217,7 +218,27 @@ for (const path of ['balance', 'income-expenses'])
       await page.waitForTimeout(1100);
       await page.screenshot({ path: info.outputPath('bars-390.png'), animations: 'disabled' });
     }
+    if (path === 'balance') {
+      await page.waitForTimeout(1050);
+      await page.screenshot({ path: info.outputPath('monthly-390.png'), animations: 'disabled' });
+    }
     await picker.click();
+    const dialog = page.getByRole('dialog', { name: 'Период' });
+    await expect(dialog.getByRole('heading')).toBeFocused();
+    for (const width of [390, 320, 390]) {
+      await page.setViewportSize({ width, height: 844 });
+      await expect.poll(() => dialog.evaluate((node) => node.scrollWidth - node.clientWidth)).toBeLessThanOrEqual(1);
+      const fields = await dialog.locator('input[type=date]').evaluateAll((nodes) =>
+        nodes.every((node) => {
+          const bounds = node.getBoundingClientRect();
+          const parent = node.parentElement?.getBoundingClientRect();
+          return parent && bounds.right <= parent.right + 1 && bounds.left >= parent.left - 1;
+        }),
+      );
+      expect(fields).toBe(true);
+    }
+    if (path === 'balance')
+      await page.screenshot({ path: info.outputPath('period-open-390.png'), animations: 'disabled' });
     await page.locator('input[name=from]').fill('2024-02-02');
     await page.locator('input[name=to]').fill('2024-02-01');
     await expect(apply).toBeDisabled();
@@ -257,15 +278,68 @@ test('category names use the space between the badge and the amount', async ({ p
         const text = label.getBoundingClientRect();
         return {
           longName: button.closest('li')?.dataset.id === 'gifts',
+          sameLine:
+            Math.abs(
+              (button.querySelector('.amount')?.getBoundingClientRect().top ?? 0) -
+                (button.querySelector('.percentage')?.getBoundingClientRect().top ?? 0),
+            ) < 4,
           gap: amount.left - text.right,
           clipped: label.scrollWidth > label.clientWidth,
           overflow: amount.right > button.getBoundingClientRect().right + 1,
         };
       });
+      expect(row.sameLine).toBe(true);
       expect(row.gap).toBeGreaterThan(0);
       expect(row.gap).toBeLessThan(12);
       expect(row.overflow).toBe(false);
       expect(row.clipped).toBe(row.longName);
     }
   }
+});
+
+test('category colors are saved, shared across analytics and resettable', async ({ page }, info) => {
+  await openPathAsync(page, '/analytics/categories/chart');
+  const sector = page.getByTestId('RingChart').locator('path[data-id=food]');
+  const automatic = await sector.getAttribute('stroke');
+  await openPathAsync(page, '/categories');
+  const food = button(page, 'Продукты');
+  const editor = page.getByTestId('CategoryForm');
+  const save = editor.locator('button[type=submit]');
+  await food.click();
+  await editor.locator('button[aria-label="#df5576"]').click();
+  await expect(editor.locator('.circle')).toHaveCSS('background-color', 'rgb(223, 85, 118)');
+  await page.screenshot({ path: info.outputPath('color-390.png'), animations: 'disabled' });
+  await editor.locator('input[type=color]').fill('#ffe36a');
+  await expect(editor.locator('.circle')).toHaveCSS('background-color', 'rgb(255, 227, 106)');
+  await save.click();
+  await expect(editor).toHaveCount(0);
+  await page.reload({ waitUntil: 'networkidle' });
+  await expect(food.locator('.circle')).toHaveCSS('background-color', 'rgb(255, 227, 106)');
+  await openPathAsync(page, '/analytics');
+  await expect(page.locator('.category-legend li').filter({ hasText: 'Продукты' }).locator('.color')).toHaveCSS(
+    'background-color',
+    'rgb(255, 227, 106)',
+  );
+  await openPathAsync(page, '/analytics/categories/chart');
+  await expect(sector).toHaveAttribute('stroke', '#ffe36a');
+  const badge = page.locator('li[data-id=food] .badge');
+  await expect(badge).toHaveCSS('background-color', 'rgb(255, 227, 106)');
+  await expect(badge).toHaveCSS('color', 'rgb(0, 0, 0)');
+  await page.screenshot({ path: info.outputPath('color-chart-390.png'), animations: 'disabled' });
+  await openPathAsync(page, '/settings/import-export');
+  await page.getByTestId('ShowExportTextAreaButton').click();
+  const snapshot = JSON.parse(await page.getByTestId('ExportTextArea').inputValue());
+  expect(snapshot.categories).toContainEqual(expect.objectContaining({ id: 'food', color: '#ffe36a' }));
+  await openPathAsync(page, '/categories');
+  await food.click();
+  await editor.locator('.auto').click();
+  await save.click();
+  await expect(editor).toHaveCount(0);
+  await openPathAsync(page, '/analytics/categories/chart');
+  await expect(sector).toHaveAttribute('stroke', String(automatic));
+  await openPathAsync(page, '/categories?action=create');
+  await editor.locator('input[list=categories]').fill('Спорт');
+  await editor.locator('button[aria-label="#8666d8"]').click();
+  await save.click();
+  await expect(button(page, 'Спорт').locator('.circle')).toHaveCSS('background-color', 'rgb(134, 102, 216)');
 });

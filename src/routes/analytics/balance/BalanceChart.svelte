@@ -1,7 +1,7 @@
 <script lang="ts">
   import dayjs from 'dayjs';
   import PeriodPicker from '../PeriodPicker.svelte';
-  import { preset, bucketUnit } from '../period';
+  import { preset, bucketUnit, calendarTicks } from '../period';
   import { localAccountBalancesHidden } from '#lib/accountBalanceVisibility.js';
 
   import Button from '@ya-erm/svelte-ui/Button';
@@ -125,14 +125,7 @@
           },
           x: {
             grid: { z: 1 },
-            ticks: {
-              maxTicksLimit: 7,
-              maxRotation: 40,
-              callback: (_value, index) =>
-                dayjs(items[index].date).format(
-                  step === 'year' ? 'YYYY' : step === 'month' ? 'MMM YY' : items.length > 365 ? 'MMM YY' : 'DD.MM',
-                ),
-            },
+            ticks: calendarTicks(period, step),
           },
         },
         elements: {

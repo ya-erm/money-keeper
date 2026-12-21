@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { categoryIconColors } from '#lib/categoryColor.js';
   import Iconify from '@iconify/svelte';
   import Icon from '@ya-erm/svelte-ui/Icon';
 
@@ -31,6 +32,7 @@
   export let linkedAmountOverride: number | null = null;
   const metadataSeparator = ' · ';
 
+  $: categoryColors = categoryIconColors(transaction.category.color);
   $: incoming = transaction.category.type === 'IN';
   $: outgoing = transaction.category.type === 'OUT';
   $: zeroShare = !!categoryShare && amountOverride === 0;
@@ -115,7 +117,11 @@
     use:longPress={() => onLongPress?.(transaction)}
     class="flex gap-0.5 items-center justify-between"
   >
-    <div class="icon flex-center" class:deleted={transaction.category.deleted}>
+    <div
+      class="icon flex-center"
+      class:deleted={transaction.category.deleted}
+      style:background-color={categoryColors.backgroundColor}
+    >
       {#if walletRing}
         <span
           class="wallet-ring"
@@ -126,7 +132,12 @@
           data-testId="OperationWalletRing"
         ></span>
       {/if}
-      <Icon name={transaction.category.icon || 'mdi:folder-outline'} size={1.75} padding={0.75} />
+      <Icon
+        name={transaction.category.icon || 'mdi:folder-outline'}
+        color={categoryColors.iconColor}
+        size={1.75}
+        padding={0.75}
+      />
       <div class="operation-icons" class:combined={combinedLocationAndItems}>
         {#if transaction.repeating}
           <div class="repeating-icon" data-testId="RepeatingOperationIcon">

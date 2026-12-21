@@ -304,6 +304,8 @@ export const ruDict: Dictionary = {
   'categories.delete_category_failure': 'Не удалось удалить категорию',
   'categories.delete_category_success': 'Категория удалена',
   'categories.name': 'Название',
+  'categories.color': 'Цвет',
+  'categories.auto_color': 'Авто',
   'categories.icon': 'Значок',
   'categories.more': 'Ещё',
   // Categories list

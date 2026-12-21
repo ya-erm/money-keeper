@@ -5,6 +5,7 @@
   import { categoriesService } from '#lib/data/index.js';
   import type { Category, CategoryType } from '#lib/data/interfaces.js';
   import { translate } from '#lib/translate/index.js';
+  import { categoryIconColors } from '#lib/categoryColor.js';
   import GridCircleItem from '#lib/ui/GridCircleItem.svelte';
   import ModalContainer from '#lib/ui/ModalContainer.svelte';
 
@@ -69,6 +70,7 @@
         testId={`${testId}.Item`}
         dataId={category.id}
         icon={category.icon || 'mdi:briefcase-outline'}
+        {...categoryIconColors(category.color)}
         text={category.name}
       />
     {/each}

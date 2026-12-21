@@ -4,6 +4,7 @@
 
 ### Added
 
+- Pick category colors for charts and icons. Amounts and percentages share one line, and chart grids align with calendar months.
 - Explore spending and income on a separate category chart. Swipe between months and tap a slice to see the underlying transactions.
 - The category menu brings together the view, wallet filters and amount visibility. Tap the month or the income and expense selector inside the chart to change them.
 - Switch between the bar and an interactive donut for accounts or account groups.

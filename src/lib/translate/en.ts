@@ -303,6 +303,8 @@ export const enDict: Dictionary = {
   'categories.delete_category_failure': 'Failed to delete category',
   'categories.delete_category_success': 'Category was deleted',
   'categories.name': 'Name',
+  'categories.color': 'Color',
+  'categories.auto_color': 'Automatic',
   'categories.icon': 'Icon',
   'categories.more': 'More',
   // Categories list

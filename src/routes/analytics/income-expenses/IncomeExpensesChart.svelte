@@ -1,6 +1,6 @@
 <script lang="ts">
   import PeriodPicker from '../PeriodPicker.svelte';
-  import { preset, bucketUnit } from '../period';
+  import { preset, bucketUnit, calendarTicks } from '../period';
   import { incomeSeries, netColor, gain, loss } from './series';
   import { localAccountBalancesHidden } from '#lib/accountBalanceVisibility.js';
 
@@ -167,7 +167,7 @@
             },
           },
           scales: {
-            x: { ticks: { maxTicksLimit: 8 } },
+            x: { ticks: calendarTicks(period, unit) },
             y: {
               beginAtZero: net,
               position: 'right',
