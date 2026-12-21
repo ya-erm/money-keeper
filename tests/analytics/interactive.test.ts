@@ -221,6 +221,10 @@ for (const path of ['balance', 'income-expenses'])
     const picker = page.getByTestId('PeriodPicker');
     const apply = button(page, 'Применить');
     if (path === 'income-expenses') {
+      const back = await page.locator('.navigation-back-button a').boundingBox();
+      const heading = await page.getByRole('heading', { level: 1 }).boundingBox();
+      if (!back || !heading) throw new Error('Missing chart header');
+      expect(heading.x - back.x - back.width).toBeGreaterThanOrEqual(8);
       const chart = page.locator('.chart-container');
       await expect(chart).toHaveAttribute('data-mode', 'line');
       await button(page, 'Показать столбики').click();
