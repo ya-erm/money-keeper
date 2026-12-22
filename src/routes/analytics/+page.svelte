@@ -1,6 +1,7 @@
 <script lang="ts">
   import Icon from '@ya-erm/svelte-ui/Icon';
 
+  import { settingsStore } from '#lib/data/index.js';
   import { route } from '#lib/routes.js';
   import { translate } from '#lib/translate/index.js';
   import type { Messages } from '#lib/translate/types.js';
@@ -18,10 +19,13 @@
     preview: 'donut' | 'accounts' | 'line' | 'bars';
   };
 
-  const cards: AnalyticsCard[] = [
+  let cards: AnalyticsCard[];
+  $: cards = [
     {
       title: 'analytics.cards.categories',
-      href: route('analytics.categories'),
+      href: route(
+        $settingsStore.categoryAnalyticsCircular === false ? 'analytics.categories' : 'analytics.categories.chart',
+      ),
       icon: 'mdi:shape-outline',
       preview: 'donut',
     },

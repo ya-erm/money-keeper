@@ -15,6 +15,7 @@
   import { countPreviousItems } from './utils';
 
   export let grouped: boolean;
+  export let selectedId: string | null = null;
   export let totalBalance: number;
   export let groups: GroupSummary[];
 
@@ -50,7 +51,7 @@
 <div class="table-container">
   <table>
     {#each groups as { groupId, group, accountSummaries, percentages, ratedBalance }, i (groupId)}
-      <tbody data-group-id={groupId}>
+      <tbody data-group-id={groupId} class:highlight={grouped && `group:${groupId}` === selectedId}>
         {#if grouped}
           <tr>
             <th class="text-left" colspan="2">
@@ -77,7 +78,7 @@
           </tr>
         {/if}
         {#each accountSummaries as item, j (item.account.id)}
-          <tr on:click={() => onClick(item.account)}>
+          <tr class:highlight={item.account.id === selectedId} on:click={() => onClick(item.account)}>
             <td class="number-cell text-right">
               {countPreviousItems(groups, i) + j + 1}.
             </td>
@@ -134,6 +135,10 @@
 </div>
 
 <style>
+  .highlight {
+    background: var(--hover-background-color);
+    color: var(--active-text-color);
+  }
   .table-container {
     padding: 0.5rem;
     @media (min-width: 768px) {

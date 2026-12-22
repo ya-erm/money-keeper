@@ -8,6 +8,7 @@ import { categoryGroupId } from './categories/categoryGroup';
 export type ExpenseCategoryPreview = {
   id: string;
   name: string;
+  color?: string;
   amount: number;
   percentage: number;
 };
@@ -29,7 +30,7 @@ export function getExpenseCategoriesPreview(
 ): ExpenseCategoriesPreview {
   const start = dayjs(date).startOf('month');
   const end = start.add(1, 'month');
-  const amounts = new Map<string, { name: string; amount: number }>();
+  const amounts = new Map<string, Omit<ExpenseCategoryPreview, 'id' | 'percentage'>>();
   let hasHiddenBalanceAccount = false;
 
   for (const transaction of transactions) {
@@ -50,6 +51,7 @@ export function getExpenseCategoriesPreview(
     hasHiddenBalanceAccount ||= isBalanceHidden(null, transaction.account, localVisibility);
     amounts.set(categoryId, {
       name: transaction.category.name,
+      color: transaction.category.color,
       amount: (current?.amount ?? 0) + amount,
     });
   }

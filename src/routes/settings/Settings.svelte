@@ -1,9 +1,8 @@
 <script lang="ts">
   import { version } from '$app/env';
-  import { goto } from '$app/navigation';
 
-  import Button from '@ya-erm/svelte-ui/Button';
   import Icon from '@ya-erm/svelte-ui/Icon';
+  import Button from '@ya-erm/svelte-ui/Button';
   import Portal from '@ya-erm/svelte-ui/Portal';
 
   import {
@@ -68,10 +67,15 @@
     onClick={openLanguageModal}
   />
   <ThemePicker />
+  <ListLinkItem
+    icon="mdi:palette-outline"
+    title={$translate('settings.appearance')}
+    href={route('settings.appearance')}
+  />
   <ListSwitchItem
     icon="mdi:eye-off-outline"
     title={$translate('settings.hideBalances')}
-    bind:checked={balancesHidden}
+    checked={balancesHidden}
     onChange={handleHideBalancesChange}
   />
 </ListGroup>
@@ -120,17 +124,14 @@
     title={$translate('settings.import_export')}
     href={route('settings.import_export')}
   />
-</ListGroup>
-
-{#if userIsLoggedIn}
-  <ListGroup title={$translate('settings.integrations')}>
+  {#if userIsLoggedIn}
     <ListLinkItem
       icon="mdi:key-outline"
       title={$translate('settings.api_tokens')}
       href={route('settings.api_tokens')}
     />
-  </ListGroup>
-{/if}
+  {/if}
+</ListGroup>
 
 <ListGroup title={$translate('settings.about')}>
   <ListLinkItem icon="mdi:history" title={$translate('settings.changelog')} href={route('settings.changelog')} />
@@ -139,9 +140,6 @@
     title={$translate('settings.report_problem')}
     href="https://github.com/ya-erm/money-keeper/issues"
   />
-</ListGroup>
-
-<ListGroup title={$translate('settings.debug_tools')}>
   <ListLinkItem icon="mdi:text-box-search-outline" title={$translate('settings.logs')} href={route('settings.logs')} />
   <ListLinkItem icon="mdi:palette-outline" title="UI Kit" href={route('uikit')} />
 </ListGroup>
@@ -152,21 +150,8 @@
       ><Icon name="mdi:logout" size={1.25} />{$translate('settings.profile.logout')}</Button
     >
   {/if}
-  <a class="text-decoration-none" href="https://github.com/ya-erm/money-keeper/issues" target="_blank" rel="noreferrer">
-    <Button appearance="link" underlined={false}>
-      <span>
-        <Icon name="mdi:bug-outline" size={1.25} />
-        <span>{$translate('settings.report_problem')}</span>
-        <Icon name="ri:external-link-line" size={1} />
-      </span>
-    </Button>
-  </a>
   <div class="build-info">
     <span>{$translate('settings.version', { values: { version } })}</span>
-    <span>•</span>
-    <Button appearance="link" underlined={false} onClick={() => goto(routes.uikit.path)}
-      ><Icon name="mdi:palette-outline" size={1.25} />UI Kit</Button
-    >
   </div>
 </div>
 
@@ -182,6 +167,7 @@
 
 <style>
   .build-info {
+    padding-bottom: 1rem;
     font-size: 0.9em;
   }
   .logout-portal {

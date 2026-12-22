@@ -1,11 +1,13 @@
 import { expect, test } from '@tests/fixtures';
 import { importMockDataAsync } from '@tests/helpers';
 
-test('filters category totals and shows wallet shares only when requested', async ({ page }, testInfo) => {
+test('shows wallet shares by default and remembers each participant’s filter', async ({ page }, testInfo) => {
   test.setTimeout(60000);
   const travelName = 'Резерв на поездки';
+  const menu = page.getByRole('button', { name: 'Analytics settings' });
   const filter = page.getByRole('button', { name: 'Filter by wallets' });
   await page.goto('/analytics/categories', { waitUntil: 'networkidle' });
+  await menu.click();
   await expect(page.getByRole('button', { name: 'Hide amounts' })).toBeVisible();
   await expect(filter).toHaveCount(0);
 
@@ -102,7 +104,8 @@ test('filters category totals and shows wallet shares only when requested', asyn
   const distribution = dialog.getByRole('checkbox', { name: 'Wallet distribution', exact: true });
 
   await expect(groceries).toContainText('-200 USD');
-  await expect(bar).toHaveCount(0);
+  await expect(bar).toBeVisible();
+  await menu.click();
   await filter.click();
   await expect(all).toBeDisabled();
   await expect(heading).toBeFocused();
@@ -114,7 +117,7 @@ test('filters category totals and shows wallet shares only when requested', asyn
     'background-color',
     'rgb(184, 64, 130)',
   );
-  await distribution.check();
+  await expect(distribution).toBeChecked();
   await page.screenshot({ path: testInfo.outputPath('category-wallet-filter-390px.png'), animations: 'disabled' });
   await apply.click();
   await expect(bar).toHaveAccessibleName(`Home 10%, ${travelName} 30%, Unallocated 60%`);
@@ -136,6 +139,7 @@ test('filters category totals and shows wallet shares only when requested', asyn
     animations: 'disabled',
   });
 
+  await menu.click();
   await filter.click();
   await clear.click();
   await expect(dialog.getByRole('checkbox', { name: travelName, exact: true })).not.toBeChecked();
@@ -143,6 +147,7 @@ test('filters category totals and shows wallet shares only when requested', asyn
   await expect(page.getByText('No wallets selected')).toBeVisible();
   await expect(groceries).toHaveCount(0);
 
+  await menu.click();
   await filter.click();
   await dialog.getByRole('checkbox', { name: travelName, exact: true }).check();
   await apply.click();
@@ -154,6 +159,7 @@ test('filters category totals and shows wallet shares only when requested', asyn
 
   await page.reload({ waitUntil: 'networkidle' });
   await expect(groceries).toContainText('-60 USD');
+  await menu.press('Enter');
   await filter.press('Enter');
   await expect(heading).toBeFocused();
   await page.keyboard.press('Tab');
@@ -162,12 +168,13 @@ test('filters category totals and shows wallet shares only when requested', asyn
   await expect(dialog.getByRole('checkbox', { name: travelName, exact: true })).toBeChecked();
   await expect(dialog.getByRole('checkbox', { name: 'Home', exact: true })).not.toBeChecked();
   await page.keyboard.press('Escape');
-  await expect(filter).toBeFocused();
+  await expect(menu).toBeFocused();
 
   await viewCategoriesAs('maria');
   await expect(groceries).toContainText('-200 USD');
+  await menu.click();
   await filter.click();
-  await expect(distribution).not.toBeChecked();
+  await expect(distribution).toBeChecked();
   await expect(all).toBeDisabled();
   await dialog.getByRole('button', { name: 'Cancel' }).click();
 
@@ -184,6 +191,7 @@ test('filters category totals and shows wallet shares only when requested', asyn
   await expect(market.locator('.amount')).toHaveText('-60 USD');
   await expect(market.locator('.other-money-value')).toHaveText('Full payment: 100 USD');
 
+  await menu.click();
   await filter.click();
   await all.click();
   await distribution.uncheck();
@@ -191,6 +199,7 @@ test('filters category totals and shows wallet shares only when requested', asyn
   await expect(groceries).toContainText('-60 USD');
   await expect(groceries.getByRole('img')).toHaveCount(0);
 
+  await menu.click();
   await filter.click();
   await all.click();
   await expect(dialog.getByRole('checkbox', { name: 'Unallocated', exact: true })).toBeChecked();
@@ -198,6 +207,7 @@ test('filters category totals and shows wallet shares only when requested', asyn
   await apply.click();
   await expect(bar).toHaveAccessibleName(`Home 10%, ${travelName} 30%, Unallocated 60%`);
 
+  await menu.click();
   await filter.click();
   await distribution.uncheck();
   await apply.click();
@@ -226,8 +236,10 @@ test('filters category totals and shows wallet shares only when requested', asyn
   await expect(wallets.getByRole('listitem').filter({ hasText: 'Unallocated' })).toContainText(
     'Unallocated -120 USD 60%',
   );
+  await menu.click();
   await page.getByRole('button', { name: 'Hide amounts', exact: true }).click();
   await expect(travel).toContainText('****** USD 30%');
+  await menu.click();
   await page.getByRole('button', { name: 'Show amounts', exact: true }).click();
   await expect(travel).toContainText('-60 USD');
   await page.screenshot({ path: testInfo.outputPath('category-breakdowns-open-390px.png'), animations: 'disabled' });
@@ -296,12 +308,14 @@ test('a 50/50 purchase shows the selected wallet share, its conversion and the o
   await page.goto('/analytics/categories', { waitUntil: 'networkidle' });
   const food = page.locator('li[data-id=food]');
   const row = page.getByTestId('TransactionListItem').filter({ hasText: 'Супермаркет' });
+  const menu = page.getByRole('button', { name: 'Настройки аналитики' });
   const filter = page.getByRole('button', { name: 'Фильтр по кошелькам' });
   const apply = page.getByRole('button', { name: 'Применить' });
   await food.getByRole('button').click();
   await expect(row.locator('.amount')).toHaveText('-80 EUR');
+  await menu.click();
   await filter.click();
-  await page.getByRole('button', { name: 'Снять выбор' }).click();
+  await page.getByRole('button', { name: 'Сбросить все' }).click();
   await page.getByRole('checkbox', { name: 'Поездки' }).check();
   await apply.click();
   await expect(food.locator('.amount')).toHaveText('-50 USD');
@@ -311,6 +325,7 @@ test('a 50/50 purchase shows the selected wallet share, its conversion and the o
   await row.click();
   await expect(page.locator('[name=amount]')).toHaveValue('80');
   await page.goBack();
+  await menu.click();
   await filter.click();
   await page.getByRole('checkbox', { name: 'Дом' }).check();
   await apply.click();

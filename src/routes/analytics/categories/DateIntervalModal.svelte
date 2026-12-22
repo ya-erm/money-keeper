@@ -7,7 +7,7 @@
 
   import type { DateIntervalType } from '#lib/data/interfaces.js';
   import { translate } from '#lib/translate/index.js';
-  import Modal from '#lib/ui/Modal.svelte';
+  import Modal from '@ya-erm/svelte-ui/Modal';
 
   export let opened = false;
 
@@ -32,17 +32,21 @@
     opened = false;
   };
 
+  $: valid =
+    selectedIntervalType === 'month' ||
+    (startDate.isValid() && endDate.isValid() && !endDate.isBefore(startDate, 'day'));
   const handleAccept = () => {
+    if (!valid) return;
     opened = false;
     onChange({
       intervalType: selectedIntervalType as DateIntervalType,
-      startDate,
-      endDate,
+      startDate: startDate.isValid() ? startDate.startOf('day') : dayjs().startOf('month'),
+      endDate: endDate.endOf('day'),
     });
   };
 </script>
 
-<Modal bind:opened width={20}>
+<Modal id="category-period" header={$translate('analytics.period')} bind:opened width={21}>
   <form class="flex-col gap-1">
     <MultiSwitch {options} {selected} onChange={handleTypeChange} />
     <Input
@@ -61,7 +65,7 @@
     />
     <div class="grid-col-2 gap-1">
       <Button text={$translate('common.cancel')} color="secondary" onClick={handleCancel} />
-      <Button text={$translate('common.save')} color="primary" onClick={handleAccept} />
+      <Button text={$translate('common.save')} disabled={!valid} color="primary" onClick={handleAccept} />
     </div>
   </form>
 </Modal>

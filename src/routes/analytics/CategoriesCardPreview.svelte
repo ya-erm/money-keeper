@@ -1,14 +1,20 @@
 <script lang="ts">
   import dayjs from 'dayjs';
   import { localAccountBalancesHidden } from '#lib/accountBalanceVisibility.js';
-  import { currencyRatesStore, memberSettingsStore, operationsStore, settingsStore } from '#lib/data/index.js';
+  import { automaticCategoryColor, categoryColor } from '#lib/categoryColor.js';
+  import {
+    categoriesStore,
+    currencyRatesStore,
+    memberSettingsStore,
+    operationsStore,
+    settingsStore,
+  } from '#lib/data/index.js';
   import { translate } from '#lib/translate/index.js';
   import { findRate, formatMoney } from '#lib/utils/index.js';
 
   import { getExpenseCategoriesPreview } from './categoryPreview';
   import { debtGroupId } from './categories/categoryGroup';
 
-  const colors = ['#2997d6', '#23a455', '#f3aa18'];
   const otherColor = '#a8adb4';
 
   $: mainCurrency = $memberSettingsStore?.currency ?? 'USD';
@@ -21,7 +27,10 @@
   );
   $: balancesHidden = ($settingsStore.hideBalances ?? false) || preview.hasHiddenBalanceAccount;
   $: legendItems = [
-    ...preview.categories.map((category, index) => ({ ...category, color: colors[index] })),
+    ...preview.categories.map((category) => ({
+      ...category,
+      color: categoryColor(category.color) ?? automaticCategoryColor($categoriesStore, category.id),
+    })),
     ...(preview.otherAmount > 0
       ? [
           {

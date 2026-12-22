@@ -1,5 +1,7 @@
 <script lang="ts">
   import dayjs from 'dayjs';
+  import PeriodPicker from '../PeriodPicker.svelte';
+  import { preset, bucketUnit, calendarTicks } from '../period';
   import { localAccountBalancesHidden } from '#lib/accountBalanceVisibility.js';
 
   import Button from '@ya-erm/svelte-ui/Button';
@@ -50,26 +52,16 @@
 
   $: findRateFn = (currency: string) => findRate(currencyRates, mainCurrency, currency);
 
-  let interval: 1 | 3 | 6 | 12 | 24 = 12;
-
-  const changeInterval = () => {
-    if (interval === 1) interval = 3;
-    else if (interval === 3) interval = 6;
-    else if (interval === 6) interval = 12;
-    else if (interval === 12) interval = 24;
-    else interval = 1;
-  };
-
-  const endDate = dayjs();
-  $: startDate = endDate.startOf('month').subtract(interval, 'month');
-  const step: 'day' | 'week' | 'month' = 'day';
+  let period = preset(12, dayjs(), true);
+  $: step = bucketUnit(period, true);
 
   let legendVisible = false;
 
-  $: selectedAccounts = accounts.map((account) => account.id);
+  let selectedIds: string[] | undefined;
+  $: selectedAccounts = selectedIds ?? accounts.map((account) => account.id);
 
   const handleAccountCheckedApply = (value: string[]) => {
-    selectedAccounts = value;
+    selectedIds = value;
     legendVisible = false;
   };
 
@@ -82,85 +74,84 @@
   $: items = getAccountBalanceChartData({
     operations,
     accounts: filteredAccounts,
-    startDate,
+    startDate: period.start,
     step,
-    endDate,
+    endDate: period.end,
     findRateFn,
   });
 </script>
 
-<div class="chart-container">
-  <div class="legend-button flex items-start gap-0.5">
-    <Button color="white" bordered onClick={changeInterval}>
-      <Icon name="mdi:arrow-expand-horizontal" />
-      {interval}M
-    </Button>
-    <Button color="white" bordered onClick={() => (legendVisible = true)}>
+<div class="balance-page">
+  <div class="flex items-center justify-between gap-0.5">
+    <PeriodPicker bind:period throughToday />
+    <Button
+      color="white"
+      bordered
+      aria-label={$translate('analytics.balance.legend')}
+      onClick={() => (legendVisible = true)}
+    >
       <Icon name="mdi:format-list-bulleted" />
     </Button>
   </div>
-  <Chart
-    type="line"
-    updateMode="none"
-    data={{
-      labels: items.map((x) => dayjs(x.date).format('DD.MM')),
-      datasets: filteredAccounts.map((account) => ({
-        label: account.name,
-        data: items.map((item) => item.accountBalance[account.id].ratedBalance),
-        backgroundColor: account.color ?? 'gray',
-        fill: true,
-        pointRadius: 0,
-      })),
-    }}
-    options={{
-      responsive: true,
-      maintainAspectRatio: false,
-      scales: {
-        y: {
-          stacked: true,
-          position: 'right',
-          grid: { z: 1 },
-          ticks: {
-            callback: (value) => (chartAmountsHidden ? '' : value),
+  <div class="chart-container">
+    <Chart
+      type="line"
+      updateMode="none"
+      data={{
+        labels: items.map((x) =>
+          dayjs(x.date).format(step === 'day' ? 'DD.MM.YYYY' : step === 'month' ? 'MMM YYYY' : 'YYYY'),
+        ),
+        datasets: filteredAccounts.map((account) => ({
+          label: account.name,
+          data: items.map((item) => item.accountBalance[account.id].ratedBalance),
+          backgroundColor: account.color ?? 'gray',
+          borderColor: account.color ?? 'gray',
+          fill: true,
+          pointRadius: items.length === 1 ? 4 : 0,
+        })),
+      }}
+      options={{
+        responsive: true,
+        maintainAspectRatio: false,
+        scales: {
+          y: {
+            stacked: true,
+            beginAtZero: true,
+            position: 'right',
+            grid: { z: 1 },
+            ticks: {
+              callback: (value) => (chartAmountsHidden ? '' : value),
+            },
+          },
+          x: {
+            grid: { z: 1 },
+            ticks: calendarTicks(period, step),
           },
         },
-        x: {
-          grid: { z: 1 },
-          ticks: {
-            autoSkip: false,
-            callback: (_value, index) => {
-              const sameDayOfMonth = dayjs(items[index].date).date() === 1;
-              if (sameDayOfMonth) {
-                return dayjs(items[index].date).format('MMM');
-              }
-              return null;
+        elements: {
+          line: { tension: 0.1 },
+        },
+        interaction: {
+          intersect: false,
+        },
+        plugins: {
+          legend: {
+            display: false,
+          },
+          tooltip: {
+            callbacks: {
+              label: (context) =>
+                $analyticsBalancesVisibilityMode === 'hide' ||
+                ($analyticsBalancesVisibilityMode !== 'show' &&
+                  isBalanceHidden($settingsStore, filteredAccounts[context.datasetIndex], $localAccountBalancesHidden))
+                  ? `${context.dataset.label}: ${formatHiddenMoney(mainCurrency)}`
+                  : `${context.dataset.label}: ${formatMoney(context.parsed.y ?? 0, { currency: mainCurrency })}`,
             },
           },
         },
-      },
-      elements: {
-        line: { tension: 0.1 },
-      },
-      interaction: {
-        intersect: false,
-      },
-      plugins: {
-        legend: {
-          display: false,
-        },
-        tooltip: {
-          callbacks: {
-            label: (context) =>
-              $analyticsBalancesVisibilityMode === 'hide' ||
-              ($analyticsBalancesVisibilityMode !== 'show' &&
-                isBalanceHidden($settingsStore, filteredAccounts[context.datasetIndex], $localAccountBalancesHidden))
-                ? `${context.dataset.label}: ${formatHiddenMoney(mainCurrency)}`
-                : `${context.dataset.label}: ${formatMoney(context.parsed.y ?? 0, { currency: mainCurrency })}`,
-          },
-        },
-      },
-    }}
-  />
+      }}
+    />
+  </div>
 </div>
 
 <SubScreen
@@ -176,16 +167,16 @@
 </SubScreen>
 
 <style>
-  .chart-container {
-    position: relative;
+  .balance-page {
     height: 100%;
-    width: 100%;
-    padding-top: 10px;
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+    padding: 1rem;
   }
-  .legend-button {
-    position: absolute;
-    top: 1rem;
-    left: 1rem;
-    z-index: 1;
+  .chart-container {
+    min-height: 14rem;
+    flex: 1;
+    position: relative;
   }
 </style>

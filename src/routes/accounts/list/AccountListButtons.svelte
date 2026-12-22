@@ -3,7 +3,6 @@
   import { goto } from '$app/navigation';
   import { page } from '#lib/page.js';
 
-  import { participantsStore, selectedParticipantStore } from '#lib/data/participants.js';
   import { translate } from '#lib/translate/index.js';
   import HeaderButton from '#lib/ui/layout/HeaderButton.svelte';
   import { getSearchParam } from '#lib/utils/index.js';
@@ -23,7 +22,7 @@
     icon="mdi:sort"
     label={$translate('accounts.sort')}
     onClick={handleSortClick}
-    disabled={!$dataInitialized || ($participantsStore.some((item) => !item.archived) && !$selectedParticipantStore)}
+    disabled={!$dataInitialized}
   />
 
   <HeaderButton

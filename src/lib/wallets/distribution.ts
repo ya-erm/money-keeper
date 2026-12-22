@@ -2,7 +2,7 @@ import type { CategoryWalletFilter, VirtualWallet, WalletAllocation } from '#lib
 import { getWalletColor } from './color.js';
 
 export type WalletOption = { id: string; name: string; color: string };
-export const initialWalletFilter: CategoryWalletFilter = { selectedIds: null, showDistribution: false };
+export const initialWalletFilter: CategoryWalletFilter = { selectedIds: null, showDistribution: true };
 export const unallocatedWalletId = '';
 export const unallocatedWalletColor = 'var(--secondary-text-color)';
 

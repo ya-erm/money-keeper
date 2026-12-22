@@ -1,5 +1,10 @@
 <script lang="ts">
+  import { cubicInOut } from 'svelte/easing';
+  import { slide } from 'svelte/transition';
   import dayjs, { type Dayjs } from 'dayjs';
+  import { automaticCategoryColor, categoryColor, categoryForeground } from '#lib/categoryColor.js';
+  import { categoryIconColorsStore } from '#lib/categoryAppearance.js';
+  import CategoryColors from './CategoryColors.svelte';
   import { personalAmount } from '#lib/debts/calculations.js';
   import { localAccountBalancesHidden } from '#lib/accountBalanceVisibility.js';
   import type { CategoryWalletFilter } from '#lib/data/interfaces.js';
@@ -29,9 +34,11 @@
   import MonthSelect from './MonthSelect.svelte';
   import { categoryGroupId, debtGroupId } from './categoryGroup';
   import { groupTransactionsByComment } from './groupTransactionsByComment';
-  import { intervalEndStore, intervalStartStore, intervalTypeStore } from './store';
+  import { intervalEndStore, intervalStartStore, intervalTypeStore, selectedMonth } from './store';
   import { splitWalletAmount, walletDistribution, type WalletOption } from '#lib/wallets/distribution.js';
 
+  import RingChart from '../RingChart.svelte';
+  export let circular = false;
   export let walletsEnabled: boolean;
   export let options: WalletOption[];
   export let filter: CategoryWalletFilter;
@@ -50,31 +57,41 @@
   $: mainCurrency = settings?.currency ?? 'USD';
   $: balancesHidden = $settingsStore.hideBalances ?? false;
 
-  let startDate = dayjs().startOf('month');
-  let endDate = dayjs().endOf('month');
   let selectedCategoryId: string | null = null;
   let commentsExpanded = true;
   let walletsExpanded = true;
+  let direction: 'IN' | 'OUT' = 'OUT';
+  $: custom = $intervalTypeStore === 'custom';
+  $: month = dayjs($selectedMonth ?? undefined).startOf('month');
+  $: startDate = custom ? dayjs($intervalStartStore).startOf('day') : month;
+  $: endDate = custom ? dayjs($intervalEndStore).endOf('day') : month.endOf('month');
 
-  $: if ($intervalTypeStore === 'custom') {
-    startDate = dayjs($intervalStartStore);
-    endDate = dayjs($intervalEndStore);
-  } else {
-    startDate = dayjs().startOf('month');
-    endDate = dayjs().endOf('month');
-  }
-
-  const handleDateChange = (value: { startDate: Dayjs; endDate: Dayjs }) => {
-    startDate = value.startDate;
-    endDate = value.endDate;
+  const handleDateChange = (value: { startDate: Dayjs }) => {
+    selectedMonth.set(value.startDate.format('YYYY-MM'));
     selectedCategoryId = null;
   };
+  let touch: { x: number; y: number } | undefined;
+  function startSwipe(event: TouchEvent) {
+    touch =
+      circular && !custom && event.touches.length === 1
+        ? { x: event.touches[0].clientX, y: event.touches[0].clientY }
+        : undefined;
+  }
+  function finishSwipe(event: TouchEvent) {
+    if (!touch || !event.changedTouches.length) return;
+    const dx = event.changedTouches[0].clientX - touch.x;
+    const dy = event.changedTouches[0].clientY - touch.y;
+    touch = undefined;
+    if (Math.abs(dx) > 50 && Math.abs(dx) > 1.5 * Math.abs(dy))
+      handleDateChange({ startDate: month.add(dx < 0 ? 1 : -1, 'month') });
+  }
 
   $: findRateFn = (currency: string) => findRate(currencyRates, mainCurrency, currency);
 
-  $: periodTransactions = transactions.filter(
-    (t) => dayjs(t.date).isAfter(startDate) && dayjs(t.date).isBefore(endDate) && categoryGroupId(t) !== null,
-  );
+  $: periodTransactions = transactions.filter((t) => {
+    const time = dayjs(t.date).valueOf();
+    return time >= startDate.valueOf() && time <= endDate.valueOf() && categoryGroupId(t) !== null;
+  });
 
   $: knownWalletIds = new Set(options.map(({ id }) => id));
   $: selectedWalletIds =
@@ -197,79 +214,222 @@
   };
 
   const formatPercent = (value: number) => `${formatMoney(value, { maxPrecision: value > 10 ? 0 : 1 })}%`;
+
+  $: chartGroups = circular
+    ? groups.filter((g) => g.category?.type === direction).sort((a, b) => Math.abs(b.sum) - Math.abs(a.sum))
+    : [];
+  let colorId: string | undefined;
+  $: editableIds = new Set(categories.map((item) => item.id));
+  export function openColors() {
+    colorId =
+      selectedGroup && editableIds.has(selectedGroup.categoryId)
+        ? selectedGroup.categoryId
+        : (chartGroups.find((group) => editableIds.has(group.categoryId))?.categoryId ?? categories[0]?.id);
+  }
+  $: slices = chartGroups.map((group) => {
+    const color = categoryColor(group.category?.color) ?? automaticCategoryColor(categories, group.categoryId);
+    return {
+      id: group.categoryId,
+      name:
+        group.categoryId === debtGroupId
+          ? $translate('system.category.debt_out')
+          : (group.category?.name ?? group.categoryId),
+      value: Math.abs(group.sum),
+      icon: group.category?.icon || 'mdi:folder-outline',
+      hidden: amountHidden(group.hasHiddenBalanceAccount),
+      color,
+      iconColor: categoryForeground(color),
+    };
+  });
+  let list: HTMLUListElement;
+  const reducedMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  function foldRow(node: HTMLElement) {
+    if (!circular || reducedMotion()) return { duration: 0 };
+    const { css, ...options } = slide(node, { duration: 300, easing: cubicInOut });
+    // Fade the contents before the row becomes too short to fit its text.
+    return { ...options, css: (t: number, u: number) => `${css?.(t, u)}; opacity: ${t * t}` };
+  }
+
+  function choose(id: string | null) {
+    if (circular && id && !selectedGroup) {
+      const page = list.closest('.page');
+      if (page && list.getBoundingClientRect().top < page.getBoundingClientRect().top) {
+        list.scrollIntoView({ block: 'start', behavior: reducedMotion() ? 'instant' : 'smooth' });
+      }
+    }
+    selectedCategoryId = id;
+  }
 </script>
 
-<div class="p-1">
-  <MonthSelect {startDate} {endDate} onChange={handleDateChange} />
-
-  <div class="summary-by-categories">
-    <ul class="list">
-      {#each groups as group (group.categoryId)}
-        <li class="item" class:selected={selectedCategoryId === group.categoryId} data-id={group.categoryId}>
-          <button
-            on:click={() => (selectedCategoryId = selectedCategoryId !== group.categoryId ? group.categoryId : null)}
-            aria-expanded={selectedCategoryId === group.categoryId}
-          >
-            <div class="category">
-              <Icon name={group.category?.icon ?? 'mdi:help'} />
-              <span
-                >{group.categoryId === debtGroupId
-                  ? $translate('system.category.debt_out')
-                  : (group.category?.name ?? group.categoryId)}</span
-              >
-            </div>
-            <div class="category-values">
-              <span class="amount">
-                {#if amountHidden(group.hasHiddenBalanceAccount)}
-                  <HiddenMoney currency={mainCurrency} />
-                {:else}
-                  {formatMoney(group.sum, { currency: mainCurrency })}
-                {/if}
-              </span>
-              <span class="percentage">{formatPercent(getGroupPercentage(group, incomingTotal, outgoingTotal))}</span>
-            </div>
-          </button>
-          {#if showDistribution && group.distribution.length}
-            {@const label = group.distribution
-              .map(({ name, percent }) => `${name} ${formatPercent(percent)}`)
-              .join(', ')}
-            <div class="wallet-distribution" role="img" aria-label={label} title={label}>
-              {#each group.distribution as segment (segment.id)}
-                <span style:width={`${segment.percent}%`} style:background={segment.color}></span>
-              {/each}
-            </div>
+<div
+  class="p-1"
+  class:circular
+  role="group"
+  aria-label={$translate('analytics.cards.categories')}
+  on:touchstart={startSwipe}
+  on:touchend={finishSwipe}
+  on:touchcancel={() => (touch = undefined)}
+>
+  {#if circular}
+    <MonthSelect {startDate} {endDate} onChange={handleDateChange} let:open>
+      <RingChart
+        items={slices}
+        monthKey={custom ? null : month.format('YYYY-MM')}
+        label={$translate(direction === 'OUT' ? 'categories.outgoings' : 'categories.incomings')}
+        currency={mainCurrency}
+        selectedId={selectedGroup?.categoryId ?? null}
+        onSelect={choose}
+      >
+        <button slot="period" type="button" class="period" class:custom on:click={open}>
+          {#if custom}
+            {startDate.format('DD.MM.YYYY')} – {endDate.format('DD.MM.YYYY')}
+          {:else}
+            {startDate.format(startDate.isSame(dayjs(), 'year') ? 'MMMM' : 'MMMM YYYY')}
           {/if}
-        </li>
-      {/each}
-    </ul>
-    {#if selectedWalletIds && !groups.length}
+        </button>
+        <div slot="label" let:nameText class="direction">
+          <span aria-hidden="true">{nameText}</span>
+          <span class="chevron"><Icon name="mdi:chevron-right" size={1} /></span>
+          <select
+            aria-label={$translate('analytics.income_expenses.title')}
+            value={selectedGroup ? 'selected' : direction}
+            on:change={(event) => {
+              direction = event.currentTarget.value === 'IN' ? 'IN' : 'OUT';
+              choose(null);
+            }}
+          >
+            {#if selectedGroup}<option value="selected" disabled hidden>{nameText}</option>{/if}
+            <option value="OUT">{$translate('categories.outgoings')}</option>
+            <option value="IN">{$translate('categories.incomings')}</option>
+          </select>
+        </div>
+      </RingChart>
+    </MonthSelect>
+    {#if !chartGroups.length}
       <p class="empty-selection">
-        {$translate(selectedWalletIds.size ? 'common.nothing_found' : 'analytics.categories.no_wallets_selected')}
+        {$translate(selectedWalletIds?.size === 0 ? 'analytics.categories.no_wallets_selected' : 'analytics.empty')}
       </p>
     {/if}
-    <hr />
-    <div class="total-container">
-      <div class="total">
-        <div>{$translate('categories.incomings')}:</div>
-        <div>
-          {#if totalsHidden}
-            <HiddenMoney currency={mainCurrency} />
-          {:else}
-            {formatMoney(incomingTotal, { currency: mainCurrency })}
-          {/if}
-        </div>
-        <div>{$translate('categories.outgoings')}:</div>
-        <div>
-          {#if totalsHidden}
-            <HiddenMoney currency={mainCurrency} />
-          {:else}
-            {formatMoney(-outgoingTotal, { currency: mainCurrency })}
-          {/if}
+  {:else}
+    <MonthSelect {startDate} {endDate} onChange={handleDateChange} />
+  {/if}
+
+  <div class="summary-by-categories">
+    <ul class="list" bind:this={list}>
+      {#each circular ? chartGroups : groups as group (group.categoryId)}
+        {#if !circular || !selectedGroup || selectedGroup.categoryId === group.categoryId}
+          {@const color = circular
+            ? (categoryColor(group.category?.color) ?? automaticCategoryColor(categories, group.categoryId))
+            : $categoryIconColorsStore?.get(group.categoryId)?.backgroundColor}
+          {@const editable = circular && editableIds.has(group.categoryId)}
+          <li
+            transition:foldRow
+            class="item"
+            class:editable
+            class:selected={selectedCategoryId === group.categoryId}
+            data-id={group.categoryId}
+          >
+            {#snippet distributionBar()}
+              {#if showDistribution && group.distribution.length}
+                {@const label = group.distribution
+                  .map(({ name, percent }) => `${name} ${formatPercent(percent)}`)
+                  .join(', ')}
+                <div class="wallet-distribution" role="img" aria-label={label} title={label}>
+                  {#each group.distribution as segment (segment.id)}
+                    <span style:width={`${segment.percent}%`} style:background={segment.color}></span>
+                  {/each}
+                </div>
+              {/if}
+            {/snippet}
+            {#if editable && color}
+              <button
+                type="button"
+                class="edit-color"
+                aria-label={`${$translate('categories.color')} · ${group.category?.name}`}
+                aria-haspopup="dialog"
+                on:click={() => (colorId = group.categoryId)}
+              >
+                <span class="badge" style:background-color={color} style:color={categoryForeground(color)}>
+                  <Icon name={group.category?.icon || 'mdi:folder-outline'} size={1.25} />
+                </span>
+              </button>
+            {/if}
+            <button
+              on:click={() => choose(selectedCategoryId === group.categoryId ? null : group.categoryId)}
+              aria-expanded={selectedCategoryId === group.categoryId}
+            >
+              <div class="category">
+                {#if !editable}
+                  {#if color}
+                    <span class="badge" style:background-color={color} style:color={categoryForeground(color)}>
+                      <Icon name={group.category?.icon || 'mdi:folder-outline'} size={1.25} />
+                    </span>
+                  {:else}
+                    <Icon name={group.category?.icon || 'mdi:folder-outline'} />
+                  {/if}
+                {/if}
+                <span
+                  >{group.categoryId === debtGroupId
+                    ? $translate('system.category.debt_out')
+                    : (group.category?.name ?? group.categoryId)}</span
+                >
+              </div>
+              <div class="category-values">
+                <span class="amount">
+                  {#if amountHidden(group.hasHiddenBalanceAccount)}
+                    <HiddenMoney currency={mainCurrency} />
+                  {:else}
+                    {formatMoney(group.sum, { currency: mainCurrency })}
+                  {/if}
+                </span>
+                <span class="percentage">{formatPercent(getGroupPercentage(group, incomingTotal, outgoingTotal))}</span>
+              </div>
+              {#if circular}
+                {@render distributionBar()}
+              {/if}
+            </button>
+            {#if !circular}
+              {@render distributionBar()}
+            {/if}
+          </li>
+        {/if}
+      {/each}
+    </ul>
+    {#if !circular}
+      {#if selectedWalletIds && !groups.length}
+        <p class="empty-selection">
+          {$translate(selectedWalletIds.size ? 'common.nothing_found' : 'analytics.categories.no_wallets_selected')}
+        </p>
+      {/if}
+      <hr />
+      <div class="total-container">
+        <div class="total">
+          <div>{$translate('categories.incomings')}:</div>
+          <div>
+            {#if totalsHidden}
+              <HiddenMoney currency={mainCurrency} />
+            {:else}
+              {formatMoney(incomingTotal, { currency: mainCurrency })}
+            {/if}
+          </div>
+          <div>{$translate('categories.outgoings')}:</div>
+          <div>
+            {#if totalsHidden}
+              <HiddenMoney currency={mainCurrency} />
+            {:else}
+              {formatMoney(-outgoingTotal, { currency: mainCurrency })}
+            {/if}
+          </div>
         </div>
       </div>
-    </div>
+    {/if}
   </div>
 </div>
+
+{#if colorId}
+  <CategoryColors initialId={colorId} onClose={() => (colorId = undefined)} />
+{/if}
 
 {#if selectedGroup}
   <div class="breakdowns">
@@ -299,6 +459,143 @@
 {/if}
 
 <style>
+  .circular {
+    touch-action: pan-y pinch-zoom;
+    padding-top: 0.7rem;
+  }
+  .period {
+    border: none;
+    padding: 0;
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    font-size: min(1rem, 6.25cqi);
+    font-weight: 500;
+    cursor: pointer;
+    width: 50cqi;
+    pointer-events: auto;
+    height: 100%;
+    line-height: 1.1;
+  }
+  .period.custom {
+    font-size: min(0.875rem, 5.5cqi);
+    transform: translateY(-2cqi);
+  }
+  .direction {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 40cqi;
+    max-width: 50cqi;
+    height: 100%;
+    font-size: min(0.94rem, 6cqi);
+    color: var(--active-color);
+  }
+  .direction > span:first-child {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .chevron {
+    display: flex;
+    transform: rotate(90deg);
+  }
+  .direction select {
+    pointer-events: auto;
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    opacity: 0;
+    cursor: pointer;
+    font-size: 16px;
+  }
+  .direction:has(:focus-visible) {
+    outline: 2px solid var(--active-color);
+    border-radius: 0.3rem;
+  }
+  .circular .list:not(:empty) {
+    background: var(--header-background-color);
+    border-radius: 1rem;
+    margin: 0.6rem 0 0;
+    padding: 0 0.8rem;
+    gap: 0;
+  }
+  .circular .item {
+    padding: 0.38rem 0;
+  }
+  .circular .item.editable {
+    display: grid;
+    grid-template-columns: 2.55rem minmax(0, 1fr);
+    padding: 0;
+  }
+  .circular .editable .edit-color {
+    min-height: 2.76rem;
+    justify-content: flex-start;
+  }
+  .circular .item button:not(.edit-color) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) max-content;
+    align-content: center;
+    gap: 1px 0.4rem;
+  }
+  .circular .category-values {
+    grid-template-columns: max-content minmax(2.6rem, max-content);
+    column-gap: 0.55rem;
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+  }
+  .circular .percentage {
+    font-size: 0.92rem;
+  }
+  .circular .category {
+    text-align: left;
+    gap: 0.55rem;
+  }
+  .circular .category > span:last-child {
+    flex: 1;
+    min-width: 0;
+    white-space: nowrap;
+  }
+  .badge {
+    flex: 0 0 2rem;
+    width: 2rem;
+    height: 2rem;
+    display: grid;
+    place-items: center;
+    border-radius: 50%;
+  }
+  .circular .wallet-distribution {
+    grid-column: 1 / -1;
+    margin: 0;
+  }
+  .circular .item:not(.editable) button {
+    position: relative;
+    min-height: 2rem;
+    padding-inline-start: 2.55rem;
+  }
+  .circular .item:not(.editable) .badge {
+    position: absolute;
+    inset-inline-start: 0;
+    top: 50%;
+    transform: translateY(-50%);
+  }
+
+  @media (max-width: 360px) {
+    .circular .list:not(:empty) {
+      padding-inline: 0.55rem;
+    }
+    .circular .category-values {
+      font-size: 0.9rem;
+      column-gap: 0.35rem;
+      grid-template-columns: max-content minmax(2.25rem, max-content);
+    }
+    .circular .percentage {
+      font-size: 0.83rem;
+    }
+  }
+
   .list {
     padding: 0;
     list-style: none;

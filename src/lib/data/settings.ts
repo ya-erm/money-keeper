@@ -7,6 +7,7 @@ const logger = new Logger('GlobalSettings', { disabled: false });
 
 const defaultSettings: GlobalSettings = {
   id: 'global',
+  showCategoryColors: false,
   showOperationWalletColors: true,
 };
 

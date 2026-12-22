@@ -15,6 +15,9 @@ export type GlobalSettings = {
   id: 'global';
   selectedMember?: string | null;
   hideBalances?: boolean;
+  showCategoryColors?: boolean;
+  accountAnalyticsCircular?: boolean;
+  categoryAnalyticsCircular?: boolean;
   showOperationWalletColors?: boolean;
   selectedParticipants?: Record<string, string>;
 };
@@ -40,6 +43,7 @@ export type MemberSettings = {
   lastDebtCurrency?: string | null;
   favoriteTimeZones?: string[];
   groupingId?: string | null;
+  categoryWalletFilter?: CategoryWalletFilter;
   automaticGroupColors?: Record<string, string>;
   knownPlaces?: KnownPlace[];
   autoDetectLocation?: boolean;
@@ -95,6 +99,7 @@ export type Category = {
   name: string;
   type: CategoryType;
   icon?: string | null;
+  color?: string;
   system?: boolean;
   deleted?: boolean;
 };

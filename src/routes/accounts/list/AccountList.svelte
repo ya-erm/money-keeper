@@ -110,7 +110,7 @@
         if (!current) throw new Error('Participant is no longer available');
         await participantsService.save({ ...current, accountsOrder });
       } else {
-        await membersService.saveAccountsOrder(accountsOrder);
+        await membersService.saveSharedAccountsOrder(accountsOrder);
       }
       await sortExit.finish();
     } catch {
@@ -133,7 +133,7 @@
     <SortingToolbar
       sorting={sortable}
       {busy}
-      participantName={$selectedParticipantStore?.name ?? ''}
+      participantName={$selectedParticipantStore?.name ?? $translate('accounts.shared_order')}
       padded
       onSave={saveAccountsOrder}
       onCancel={restoreAccountsOrder}

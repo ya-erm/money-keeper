@@ -357,8 +357,9 @@ test('category details keep zero expenses in matching wallets and apply wallet p
   const row = page.getByTestId('TransactionListItem').filter({ hasText: 'Перевод от Анны' });
   await expect(row.locator('.amount')).toHaveText('+12 EUR');
   await expect(row.locator('.other-money-value')).toHaveText(['15 USD', 'Весь платёж: 20 EUR']);
+  await page.getByRole('button', { name: 'Настройки аналитики' }).click();
   await page.getByRole('button', { name: 'Фильтр по кошелькам' }).click();
-  await page.getByRole('button', { name: 'Снять выбор' }).click();
+  await page.getByRole('button', { name: 'Сбросить все' }).click();
   await page.getByRole('checkbox', { name: 'Поездки' }).check();
   await page.getByRole('button', { name: 'Применить' }).click();
   await expect(food.locator('.amount')).toHaveText('0 USD');
@@ -366,6 +367,7 @@ test('category details keep zero expenses in matching wallets and apply wallet p
   await expect(row.locator('.amount')).toHaveText('+6 EUR');
   await expect(row.locator('.other-money-value')).toHaveText(['7.50 USD', 'Весь платёж: 20 EUR']);
   await page.screenshot({ path: testInfo.outputPath('category-filtered-income-390.png'), animations: 'disabled' });
+  await page.getByRole('button', { name: 'Настройки аналитики' }).click();
   await page.getByRole('button', { name: 'Фильтр по кошелькам' }).click();
   await page.getByRole('checkbox', { name: 'Поездки' }).uncheck();
   await page.getByRole('button', { name: 'Применить' }).click();
