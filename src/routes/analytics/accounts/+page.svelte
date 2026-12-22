@@ -10,7 +10,7 @@
   import { resetAnalyticsBalancesVisibility } from '../store';
   import AccountsAnalytics from './AccountsAnalytics.svelte';
 
-  $: circular = $settingsStore.accountAnalyticsCircular ?? false;
+  $: circular = $settingsStore.accountAnalyticsCircular ?? true;
 
   function onToggle() {
     settingsService.updateSettings({ accountAnalyticsCircular: !circular }).catch(handleError);

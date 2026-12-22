@@ -1,7 +1,7 @@
 import { expect, test } from '@tests/fixtures';
 import { importMockDataAsync } from '@tests/helpers';
 
-test('filters category totals and shows wallet shares only when requested', async ({ page }, testInfo) => {
+test('shows wallet shares by default and remembers each participant’s filter', async ({ page }, testInfo) => {
   test.setTimeout(60000);
   const travelName = 'Резерв на поездки';
   const menu = page.getByRole('button', { name: 'Analytics settings' });
@@ -104,7 +104,7 @@ test('filters category totals and shows wallet shares only when requested', asyn
   const distribution = dialog.getByRole('checkbox', { name: 'Wallet distribution', exact: true });
 
   await expect(groceries).toContainText('-200 USD');
-  await expect(bar).toHaveCount(0);
+  await expect(bar).toBeVisible();
   await menu.click();
   await filter.click();
   await expect(all).toBeDisabled();
@@ -117,7 +117,7 @@ test('filters category totals and shows wallet shares only when requested', asyn
     'background-color',
     'rgb(184, 64, 130)',
   );
-  await distribution.check();
+  await expect(distribution).toBeChecked();
   await page.screenshot({ path: testInfo.outputPath('category-wallet-filter-390px.png'), animations: 'disabled' });
   await apply.click();
   await expect(bar).toHaveAccessibleName(`Home 10%, ${travelName} 30%, Unallocated 60%`);
@@ -174,7 +174,7 @@ test('filters category totals and shows wallet shares only when requested', asyn
   await expect(groceries).toContainText('-200 USD');
   await menu.click();
   await filter.click();
-  await expect(distribution).not.toBeChecked();
+  await expect(distribution).toBeChecked();
   await expect(all).toBeDisabled();
   await dialog.getByRole('button', { name: 'Cancel' }).click();
 

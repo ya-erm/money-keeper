@@ -142,8 +142,12 @@ test('category slices, detail, wallet selection and month gestures match the lis
   await button(page, 'Сбросить все').click();
   await page.getByRole('checkbox', { name: 'Личный' }).check();
   await button(page, 'Применить').click();
+  await expect(page.getByRole('dialog')).toHaveCount(0);
   await expect(ring).toContainText('110 USD');
-  await ring.getByRole('button', { name: /Продукты/ }).press('Enter');
+  const foodSector = ring.getByRole('button', { name: /Продукты/ });
+  await foodSector.focus();
+  await expect(foodSector).toBeFocused();
+  await page.keyboard.press('Enter');
   await expect(page.getByTestId('TransactionListItem')).toContainText('Весь платёж: 220 USD');
   await direction.selectOption('OUT');
   await expect(page.getByTestId('TransactionListItem')).toHaveCount(0);
@@ -177,6 +181,12 @@ test('wallet distribution survives a return without a participant and only keybo
   await menu.tap();
   await page.getByRole('link', { name: 'Круговая диаграмма' }).tap();
   await expect(page.getByTestId('RingChart')).toBeVisible();
+  await expect(bars).toBeVisible();
+  await openFilter();
+  await expect(distribution).toBeChecked();
+  await distribution.uncheck();
+  await apply.tap();
+  await expect(bars).toHaveCount(0);
   const originalHeight = await food.evaluate((row) => row.getBoundingClientRect().height);
   await openFilter();
   await distribution.check();
@@ -353,18 +363,17 @@ test('analytics remembers account and category views independently on this devic
   };
 
   await openPathAsync(page, '/analytics');
-  await expect(categories).toHaveAttribute('href', '/analytics/categories');
+  await expect(categories).toHaveAttribute('href', '/analytics/categories/chart');
   await accounts.click();
-  await button(page, 'Круговая диаграмма').click();
   await expect(ring).toBeVisible();
   await page.reload();
   await expect(ring).toContainText('4 050 USD');
   await page.screenshot({ path: info.outputPath('remembered-accounts-390.png'), animations: 'disabled' });
   await back.click();
-  await expect(categories).toHaveAttribute('href', '/analytics/categories');
+  await expect(categories).toHaveAttribute('href', '/analytics/categories/chart');
   await categories.click();
-  await selectCategoryView('Круговая диаграмма');
   await expect(ring).toBeVisible();
+  await expect(page.locator('li[data-id=food] .wallet-distribution')).toBeVisible();
   await back.click();
   await accounts.click();
   await button(page, 'Полоска').click();
@@ -392,6 +401,12 @@ test('analytics remembers account and category views independently on this devic
   await categories.click();
   await expect(button(page, 'Настройки аналитики')).toBeVisible();
   await expect(ring).toHaveCount(0);
+  await selectCategoryView('Круговая диаграмма');
+  await expect(ring).toBeVisible();
+  await back.click();
+  await expect(categories).toHaveAttribute('href', '/analytics/categories/chart');
+  await accounts.click();
+  await expect(page.locator('div.chart')).toBeVisible();
 });
 
 test('wallet outline preview uses wallet colors and follows both appearance switches', async ({ page }, info) => {
@@ -422,7 +437,6 @@ test('wallet outline preview uses wallet colors and follows both appearance swit
 
 test('account chart follows the grouping and returns to the original bar', async ({ page }, info) => {
   await openPathAsync(page, '/analytics/accounts');
-  await button(page, 'Круговая диаграмма').click();
   const ring = page.getByTestId('RingChart');
   await expect(ring.locator('path[role=button]')).toHaveCount(3);
   await ring.getByRole('button', { name: /Сбережения/ }).press('Enter');
@@ -564,8 +578,29 @@ test('category colors are saved, shared across analytics and resettable', async 
   const sector = page.getByTestId('RingChart').locator('path[data-id=food]');
   const automatic = await sector.getAttribute('stroke');
   const toggle = button(page, 'Цветные значки категорий');
+  const toggleColors = async (enabled: boolean) => {
+    await toggle.click();
+    // A hard navigation can interrupt the IndexedDB write after the switch already changed.
+    await expect
+      .poll(() =>
+        page.evaluate(async () => {
+          const db = await new Promise<IDBDatabase>((resolve, reject) => {
+            const request = indexedDB.open('mk-2');
+            request.onsuccess = () => resolve(request.result);
+            request.onerror = () => reject(request.error);
+          });
+          const read = db.transaction('globalSettings').objectStore('globalSettings').get('global');
+          db.close();
+          return new Promise<boolean>((resolve, reject) => {
+            read.onsuccess = () => resolve(read.result?.showCategoryColors);
+            read.onerror = () => reject(read.error);
+          });
+        }),
+      )
+      .toBe(enabled);
+  };
   await openPathAsync(page, '/settings/appearance');
-  await toggle.click();
+  await toggleColors(true);
   await openPathAsync(page, '/categories');
   const food = button(page, 'Продукты');
   const editor = page.getByTestId('CategoryForm');
@@ -606,7 +641,7 @@ test('category colors are saved, shared across analytics and resettable', async 
   await save.click();
   await expect(editor).toHaveCount(0);
   await openPathAsync(page, '/settings/appearance');
-  await toggle.click();
+  await toggleColors(false);
   await openPathAsync(page, '/categories');
   await expect(food.locator('.circle')).toHaveCSS('background-color', 'rgb(255, 255, 255)');
   await food.click();
@@ -629,7 +664,7 @@ test('category colors are saved, shared across analytics and resettable', async 
   await page.getByRole('link', { name: 'Внешний вид' }).click();
   await expect(toggle).toBeVisible();
   await page.screenshot({ path: info.outputPath('appearance-390.png'), animations: 'disabled' });
-  await toggle.click();
+  await toggleColors(true);
   await expect(page.locator('.preview > span[data-id=food]')).toHaveCSS('background-color', 'rgb(255, 227, 106)');
   await page.screenshot({ path: info.outputPath('appearance-on-390.png'), animations: 'disabled' });
   await openPathAsync(page, '/categories');

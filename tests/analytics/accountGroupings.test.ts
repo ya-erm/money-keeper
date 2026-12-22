@@ -209,6 +209,7 @@ test('automatic group colors persist separately for each participant and can be 
   await page.screenshot({ path: info.outputPath('grouping-colors-390.png'), animations: 'disabled' });
   await save();
   await expect(badge).toHaveCSS('background-color', 'rgb(37, 70, 120)');
+  await page.getByRole('button', { name: 'Полоска', exact: true }).click();
   await expect(page.locator('.chart > div').filter({ hasText: 'USD' })).toHaveCSS(
     'background-color',
     'rgb(37, 70, 120)',
@@ -273,6 +274,7 @@ test('narrow chart segments show the beginning of the currency code without elli
   await openPathAsync(page, '/analytics/accounts');
   await page.getByTestId('SelectGrouping').click();
   await page.getByTestId('GroupingPicker').getByRole('button', { name: 'По валюте', exact: true }).click();
+  await page.getByRole('button', { name: 'Полоска', exact: true }).click();
   const label = page.locator('.chart-label').filter({ hasText: 'GBP' });
   await expect(label).toHaveCSS('text-overflow', 'clip');
   expect(

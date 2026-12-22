@@ -23,7 +23,9 @@
   $: cards = [
     {
       title: 'analytics.cards.categories',
-      href: route($settingsStore.categoryAnalyticsCircular ? 'analytics.categories.chart' : 'analytics.categories'),
+      href: route(
+        $settingsStore.categoryAnalyticsCircular === false ? 'analytics.categories' : 'analytics.categories.chart',
+      ),
       icon: 'mdi:shape-outline',
       preview: 'donut',
     },

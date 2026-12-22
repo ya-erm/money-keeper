@@ -13,7 +13,7 @@
 - API tokens now appear at the end of the Account section in Settings.
 - Preview wallet outlines on operation icons in Settings → Appearance.
 - Category chart slices change size smoothly even when categories swap places between months. Icons stay hidden on small slices during the transition. The list collapses to the selected category and expands on a second tap. Both transitions respect reduced motion.
-- Your device remembers the last view you chose for accounts and categories independently.
+- Category and account analytics open with a ring chart by default. When wallets are enabled, category rows show wallet shares automatically. Saved preferences still apply.
 - Switch account charts from the header. The outer ring shows groups and the inner ring shows their accounts.
 - Sorting accounts without a selected participant saves the shared order. About and debugging links now share one section in Settings.
 - Select custom dates for balance and income/expense charts. Long periods use horizontal month and year labels. One button cycles through comparison lines, paired bars and net income bars.
