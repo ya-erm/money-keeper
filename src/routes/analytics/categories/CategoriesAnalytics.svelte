@@ -330,6 +330,18 @@
             class:selected={selectedCategoryId === group.categoryId}
             data-id={group.categoryId}
           >
+            {#snippet distributionBar()}
+              {#if showDistribution && group.distribution.length}
+                {@const label = group.distribution
+                  .map(({ name, percent }) => `${name} ${formatPercent(percent)}`)
+                  .join(', ')}
+                <div class="wallet-distribution" role="img" aria-label={label} title={label}>
+                  {#each group.distribution as segment (segment.id)}
+                    <span style:width={`${segment.percent}%`} style:background={segment.color}></span>
+                  {/each}
+                </div>
+              {/if}
+            {/snippet}
             {#if editable && color}
               <button
                 type="button"
@@ -373,16 +385,12 @@
                 </span>
                 <span class="percentage">{formatPercent(getGroupPercentage(group, incomingTotal, outgoingTotal))}</span>
               </div>
+              {#if circular}
+                {@render distributionBar()}
+              {/if}
             </button>
-            {#if showDistribution && group.distribution.length}
-              {@const label = group.distribution
-                .map(({ name, percent }) => `${name} ${formatPercent(percent)}`)
-                .join(', ')}
-              <div class="wallet-distribution" role="img" aria-label={label} title={label}>
-                {#each group.distribution as segment (segment.id)}
-                  <span style:width={`${segment.percent}%`} style:background={segment.color}></span>
-                {/each}
-              </div>
+            {#if !circular}
+              {@render distributionBar()}
             {/if}
           </li>
         {/if}
@@ -529,14 +537,11 @@
     min-height: 2.76rem;
     justify-content: flex-start;
   }
-  .circular .editable .wallet-distribution {
-    grid-column: 2;
-    margin: 0 0 0.38rem;
-  }
   .circular .item button:not(.edit-color) {
     display: grid;
     grid-template-columns: minmax(0, 1fr) max-content;
-    gap: 0.4rem;
+    align-content: center;
+    gap: 1px 0.4rem;
   }
   .circular .category-values {
     grid-template-columns: max-content minmax(2.6rem, max-content);
@@ -565,7 +570,19 @@
     border-radius: 50%;
   }
   .circular .wallet-distribution {
-    margin: 0.15rem 0 0 2.55rem;
+    grid-column: 1 / -1;
+    margin: 0;
+  }
+  .circular .item:not(.editable) button {
+    position: relative;
+    min-height: 2rem;
+    padding-inline-start: 2.55rem;
+  }
+  .circular .item:not(.editable) .badge {
+    position: absolute;
+    inset-inline-start: 0;
+    top: 50%;
+    transform: translateY(-50%);
   }
 
   @media (max-width: 360px) {

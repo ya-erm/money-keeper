@@ -177,10 +177,19 @@ test('wallet distribution survives a return without a participant and only keybo
   await menu.tap();
   await page.getByRole('link', { name: 'Круговая диаграмма' }).tap();
   await expect(page.getByTestId('RingChart')).toBeVisible();
+  const originalHeight = await food.evaluate((row) => row.getBoundingClientRect().height);
   await openFilter();
   await distribution.check();
   await apply.tap();
   await expect(bars).toBeVisible();
+  const gap = await bars.evaluate((bar) => {
+    const name = bar.closest('li')?.querySelector('.category > span:last-child');
+    if (!name) throw new Error('Missing category name');
+    return bar.getBoundingClientRect().top - name.getBoundingClientRect().bottom;
+  });
+  expect(gap).toBeGreaterThanOrEqual(0);
+  expect(gap).toBeLessThanOrEqual(2);
+  expect(await food.evaluate((row) => row.getBoundingClientRect().height)).toBeCloseTo(originalHeight);
   await expect(menu).toHaveCSS('outline-style', 'none');
   await page.screenshot({ path: info.outputPath('wallet-applied-390.png'), animations: 'disabled' });
 

@@ -5,7 +5,7 @@
 ### Added
 
 - Choose from 24 category colors with white icons or pick a custom shade. The chart always uses colors. Turn on colored category icons in Settings → Appearance to use them in lists and forms. Amounts and percentages share one line, and chart grids align with calendar months.
-- Explore spending and income on a separate category chart. Swipe between months and tap a slice to see the underlying transactions.
+- Explore spending and income on a separate category chart. Swipe between months and tap a slice to see the underlying transactions. Wallet distribution bars sit just below the category names without making the rows taller.
 - The category menu brings together the view, wallet filters and amount visibility. Tap the month or the income and expense selector inside the chart to change them.
 - Without a selected participant, category analytics remembers the wallet selection and distribution bars for each workspace on this device. Closing the filter by touch no longer highlights the menu button.
 - For periods up to 31 days, the balance chart keeps dates horizontal and shows the full date in the tooltip.
