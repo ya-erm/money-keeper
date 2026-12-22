@@ -525,9 +525,6 @@
   .circular .item {
     padding: 0.38rem 0;
   }
-  .circular .item + .item:not(.selected) {
-    border-top: 1px solid var(--border-color);
-  }
   .circular .item.editable {
     display: grid;
     grid-template-columns: 2.55rem minmax(0, 1fr);
