@@ -165,7 +165,7 @@ test('the category list folds around the selected row and expands in place', asy
   const rows = list.locator('li');
   const selected = list.locator('li[data-id=cafe] button[aria-expanded]');
   await expect(rows).toHaveCount(5);
-  const height = () => list.evaluate((node) => node.offsetHeight);
+  const height = () => list.evaluate((node) => Math.round(node.getBoundingClientRect().height));
   const expanded = await height();
   const toggle = () =>
     selected.evaluate(async (button) => {
