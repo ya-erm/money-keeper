@@ -124,17 +124,14 @@
     title={$translate('settings.import_export')}
     href={route('settings.import_export')}
   />
-</ListGroup>
-
-{#if userIsLoggedIn}
-  <ListGroup title={$translate('settings.integrations')}>
+  {#if userIsLoggedIn}
     <ListLinkItem
       icon="mdi:key-outline"
       title={$translate('settings.api_tokens')}
       href={route('settings.api_tokens')}
     />
-  </ListGroup>
-{/if}
+  {/if}
+</ListGroup>
 
 <ListGroup title={$translate('settings.about')}>
   <ListLinkItem icon="mdi:history" title={$translate('settings.changelog')} href={route('settings.changelog')} />

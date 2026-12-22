@@ -3,6 +3,8 @@
   import Checkbox from '@ya-erm/svelte-ui/Checkbox';
   import Modal from '@ya-erm/svelte-ui/Modal';
   import { showErrorToast } from '@ya-erm/svelte-ui/toasts';
+  import { settingsService } from '#lib/data/index.js';
+  import { handleError } from '#lib/utils/index.js';
   import type { CategoryWalletFilter } from '#lib/data/interfaces.js';
   import Icon from '@ya-erm/svelte-ui/Icon';
   import { route } from '#lib/routes.js';
@@ -32,6 +34,10 @@
   function closeMenu() {
     menuOpen = false;
     trigger.focus({ preventScroll: true });
+  }
+  function selectView(ring: boolean) {
+    closeMenu();
+    settingsService.updateSettings({ categoryAnalyticsCircular: ring }).catch(handleError);
   }
   function dismiss(event: Event) {
     if (menuOpen && event.target instanceof Node && !actions.contains(event.target)) menuOpen = false;
@@ -98,7 +104,7 @@
       <a
         href={route(ring ? 'analytics.categories.chart' : 'analytics.categories')}
         aria-current={circular === ring ? 'page' : undefined}
-        on:click={closeMenu}
+        on:click={() => selectView(ring)}
       >
         {#if ring}
           <svg

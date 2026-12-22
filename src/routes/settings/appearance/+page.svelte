@@ -1,6 +1,10 @@
 <script lang="ts">
   import Icon from '@ya-erm/svelte-ui/Icon';
   import { categoriesStore, memberSettingsStore, settingsService, settingsStore } from '#lib/data/index.js';
+  import { walletsStore } from '#lib/data/wallets.js';
+  import { getWalletColor } from '#lib/wallets/color.js';
+  import { unallocatedWalletColor } from '#lib/wallets/distribution.js';
+  import OperationWalletRing from '#lib/wallets/OperationWalletRing.svelte';
   import { categoryIconColorsStore } from '#lib/categoryAppearance.js';
   import { translate } from '#lib/translate/index.js';
   import HeaderBackButton from '#lib/ui/layout/HeaderBackButton.svelte';
@@ -10,6 +14,23 @@
   import { handleError } from '#lib/utils/index.js';
 
   $: preview = $categoriesStore.filter((item) => item.type === 'OUT').slice(0, 4);
+  $: walletColors = [...new Set($walletsStore.filter((wallet) => !wallet.archived).map(getWalletColor))];
+  $: first = walletColors[0] ?? '#247fc1';
+  $: second = walletColors[1] ?? (walletColors.length ? unallocatedWalletColor : '#148059');
+  $: third = walletColors[2] ?? second;
+  $: examples = [
+    [{ color: first, percent: 100 }],
+    [
+      { color: first, percent: 50 },
+      { color: second, percent: 50 },
+    ],
+    [{ color: second, percent: 100 }],
+    [
+      { color: third, percent: 75 },
+      { color: first, percent: 25 },
+    ],
+  ];
+  const sampleIcons = ['mdi:cart-outline', 'mdi:home-outline', 'mdi:car', 'mdi:coffee-outline'];
 </script>
 
 <Layout title={$translate('settings.appearance')} leftSlot={HeaderBackButton}>
@@ -41,6 +62,18 @@
         onChange={(showOperationWalletColors) =>
           settingsService.updateSettings({ showOperationWalletColors }).catch(handleError)}
       />
+      <li class="preview" aria-hidden="true" data-testId="WalletOutlinePreview">
+        {#each examples as segments, i (i)}
+          {@const category = preview[i]}
+          {@const colors = category && $categoryIconColorsStore?.get(category.id)}
+          <span style:background-color={colors?.backgroundColor}>
+            {#if $settingsStore.showOperationWalletColors ?? true}
+              <OperationWalletRing {segments} />
+            {/if}
+            <Icon name={category?.icon || sampleIcons[i]} color={colors?.iconColor} size={1.5} />
+          </span>
+        {/each}
+      </li>
     </ListGroup>
   {/if}
 </Layout>
@@ -51,7 +84,8 @@
     justify-content: space-evenly;
     padding: 1rem 0;
   }
-  .preview span {
+  .preview > span {
+    position: relative;
     display: grid;
     place-items: center;
     width: 3rem;

@@ -79,3 +79,36 @@ test('settings show the selected participant, with one or two columns of wallets
     await page.screenshot({ path: testInfo.outputPath(`wallet-settings-${width}.png`), animations: 'disabled' });
   }
 });
+
+test('API tokens are the last account setting for signed-in users only', async ({ page }, info) => {
+  await page.route('**/api/v2/journal/get-updates', (route) => route.fulfill({ json: { journal: [] } }));
+  await page.goto('/settings', { waitUntil: 'networkidle' });
+  await expect(page.getByRole('link', { name: 'Войти', exact: true })).toBeVisible();
+  const tokens = page.locator('a[href="/settings/api-tokens"]');
+  await expect(tokens).toHaveCount(0);
+  await page.evaluate(async () => {
+    const db = await new Promise<IDBDatabase>((resolve, reject) => {
+      const open = indexedDB.open('mk-2');
+      open.onsuccess = () => resolve(open.result);
+      open.onerror = () => reject(open.error);
+    });
+    const owner = 'settings-demo';
+    const tx = db.transaction(['members', 'globalSettings', 'memberSettings'], 'readwrite');
+    tx.objectStore('members').put({ uuid: owner, login: 'demo', publicKey: '', privateKey: '' });
+    tx.objectStore('globalSettings').put({ id: 'global', selectedMember: owner });
+    tx.objectStore('memberSettings').put({ owner, syncNumber: 0, encryption: 'none', currency: 'EUR' });
+    await new Promise<void>((resolve, reject) => {
+      tx.oncomplete = () => resolve();
+      tx.onabort = () => reject(tx.error);
+    });
+    db.close();
+  });
+  await page.reload({ waitUntil: 'networkidle' });
+  const account = page.locator('.list-group').filter({ has: page.getByText('Аккаунт', { exact: true }) });
+  await expect(tokens).toHaveCount(1);
+  await expect(account.locator('li:last-child a')).toHaveAttribute('href', '/settings/api-tokens');
+  await expect(account.locator('li:nth-last-child(2) a')).toHaveAttribute('href', '/settings/import-export');
+  await expect(page.getByText('Интеграции', { exact: true })).toHaveCount(0);
+  await account.evaluate((element) => element.scrollIntoView({ block: 'center' }));
+  await page.screenshot({ path: info.outputPath('account-tokens-390.png'), animations: 'disabled' });
+});

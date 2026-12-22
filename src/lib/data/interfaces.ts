@@ -16,6 +16,8 @@ export type GlobalSettings = {
   selectedMember?: string | null;
   hideBalances?: boolean;
   showCategoryColors?: boolean;
+  accountAnalyticsCircular?: boolean;
+  categoryAnalyticsCircular?: boolean;
   showOperationWalletColors?: boolean;
   selectedParticipants?: Record<string, string>;
 };

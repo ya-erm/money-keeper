@@ -29,7 +29,8 @@
   let name = category?.name ?? '';
   let icon = category?.icon ?? null;
   let showColors = false;
-  let color = categoryColor(category?.color);
+  let colorDraft: string | null = categoryColor(category?.color) ?? null;
+  $: color = categoryColor(colorDraft ?? undefined);
   $: automatic = automaticCategoryColor($categoriesStore, category?.id);
   $: previewColor = color ?? automatic;
 
@@ -113,17 +114,34 @@
       </datalist>
     </div>
     <div class="w-full">
-      <button type="button" class="color-row" aria-expanded={showColors} on:click={() => (showColors = !showColors)}>
-        {$translate('categories.color')}
-        <span class="sample" style:background-color={previewColor}></span>
-      </button>
+      <Input
+        v2
+        label={$translate('categories.color')}
+        name="category-color-code"
+        pattern={'#[0-9a-fA-F]{6}'}
+        maxlength={7}
+        bind:value={() => colorDraft ?? automatic, (value) => (colorDraft = value)}
+      >
+        <button
+          slot="end"
+          type="button"
+          class="color-picker"
+          aria-label={$translate('categories.colors')}
+          aria-expanded={showColors}
+          on:click={() => (showColors = !showColors)}
+        >
+          <span class="sample" style:background-color={previewColor}></span>
+        </button>
+      </Input>
       {#if showColors}
-        <CategoryColorPalette
-          {color}
-          {automatic}
-          icon={icon || suggestedIcon || 'mdi:folder-outline'}
-          onChange={(value) => (color = value)}
-        />
+        <div class="mt-1">
+          <CategoryColorPalette
+            {color}
+            {automatic}
+            icon={icon || suggestedIcon || 'mdi:folder-outline'}
+            onChange={(value) => (colorDraft = value ?? null)}
+          />
+        </div>
       {/if}
     </div>
     <div class="w-full grid-col-2 gap-1">
@@ -153,26 +171,22 @@
 </Modal>
 
 <style>
-  .color-row {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    min-height: 2.75rem;
-    width: 100%;
+  .color-picker {
+    display: grid;
+    place-items: center;
+    width: 2.75rem;
+    height: 2.5rem;
+    border-radius: 0.75rem;
     padding: 0;
     border: 0;
     background: transparent;
-    color: inherit;
     cursor: pointer;
-    font: inherit;
-  }
-  .color-row[aria-expanded='true'] {
-    margin-bottom: 0.5rem;
   }
   .sample {
-    width: 1.85rem;
-    height: 1.85rem;
+    width: 1.5rem;
+    height: 1.5rem;
     border-radius: 50%;
-    box-shadow: inset 0 0 0 1px #8884;
+    outline: 1px solid var(--secondary-text-color);
+    outline-offset: 1px;
   }
 </style>

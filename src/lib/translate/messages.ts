@@ -570,7 +570,6 @@ export type Messages =
   | 'settings.category_colors'
   | 'settings.appearance'
   | 'settings.account'
-  | 'settings.integrations'
   | 'settings.common'
   | 'settings.language'
   | 'settings.select_language'
