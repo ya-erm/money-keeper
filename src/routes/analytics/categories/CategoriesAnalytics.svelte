@@ -1,4 +1,6 @@
 <script lang="ts">
+  import { cubicInOut } from 'svelte/easing';
+  import { slide } from 'svelte/transition';
   import dayjs, { type Dayjs } from 'dayjs';
   import { automaticCategoryColor, categoryColor, categoryForeground } from '#lib/categoryColor.js';
   import { categoryIconColorsStore } from '#lib/categoryAppearance.js';
@@ -239,10 +241,25 @@
       iconColor: categoryForeground(color),
     };
   });
-  $: visibleGroups = !circular ? groups : selectedGroup ? [selectedGroup] : chartGroups;
-  const choose = (id: string | null) => {
+  let list: HTMLUListElement;
+  const reducedMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  function foldRow(node: HTMLElement) {
+    if (!circular || reducedMotion()) return { duration: 0 };
+    const { css, ...options } = slide(node, { duration: 300, easing: cubicInOut });
+    // Fade the contents before the row becomes too short to fit its text.
+    return { ...options, css: (t: number, u: number) => `${css?.(t, u)}; opacity: ${t * t}` };
+  }
+
+  function choose(id: string | null) {
+    if (circular && id && !selectedGroup) {
+      const page = list.closest('.page');
+      if (page && list.getBoundingClientRect().top < page.getBoundingClientRect().top) {
+        list.scrollIntoView({ block: 'start', behavior: reducedMotion() ? 'instant' : 'smooth' });
+      }
+    }
     selectedCategoryId = id;
-  };
+  }
 </script>
 
 <div
@@ -299,73 +316,76 @@
   {/if}
 
   <div class="summary-by-categories">
-    <ul class="list">
-      {#each visibleGroups as group (group.categoryId)}
-        {@const color = circular
-          ? (categoryColor(group.category?.color) ?? automaticCategoryColor(categories, group.categoryId))
-          : $categoryIconColorsStore?.get(group.categoryId)?.backgroundColor}
-        {@const editable = circular && editableIds.has(group.categoryId)}
-        <li
-          class="item"
-          class:editable
-          class:selected={selectedCategoryId === group.categoryId}
-          data-id={group.categoryId}
-        >
-          {#if editable && color}
-            <button
-              type="button"
-              class="edit-color"
-              aria-label={`${$translate('categories.color')} · ${group.category?.name}`}
-              aria-haspopup="dialog"
-              on:click={() => (colorId = group.categoryId)}
-            >
-              <span class="badge" style:background-color={color} style:color={categoryForeground(color)}>
-                <Icon name={group.category?.icon || 'mdi:folder-outline'} size={1.25} />
-              </span>
-            </button>
-          {/if}
-          <button
-            on:click={() => (selectedCategoryId = selectedCategoryId !== group.categoryId ? group.categoryId : null)}
-            aria-expanded={selectedCategoryId === group.categoryId}
+    <ul class="list" bind:this={list}>
+      {#each circular ? chartGroups : groups as group (group.categoryId)}
+        {#if !circular || !selectedGroup || selectedGroup.categoryId === group.categoryId}
+          {@const color = circular
+            ? (categoryColor(group.category?.color) ?? automaticCategoryColor(categories, group.categoryId))
+            : $categoryIconColorsStore?.get(group.categoryId)?.backgroundColor}
+          {@const editable = circular && editableIds.has(group.categoryId)}
+          <li
+            transition:foldRow
+            class="item"
+            class:editable
+            class:selected={selectedCategoryId === group.categoryId}
+            data-id={group.categoryId}
           >
-            <div class="category">
-              {#if !editable}
-                {#if color}
-                  <span class="badge" style:background-color={color} style:color={categoryForeground(color)}>
-                    <Icon name={group.category?.icon || 'mdi:folder-outline'} size={1.25} />
-                  </span>
-                {:else}
-                  <Icon name={group.category?.icon || 'mdi:folder-outline'} />
-                {/if}
-              {/if}
-              <span
-                >{group.categoryId === debtGroupId
-                  ? $translate('system.category.debt_out')
-                  : (group.category?.name ?? group.categoryId)}</span
+            {#if editable && color}
+              <button
+                type="button"
+                class="edit-color"
+                aria-label={`${$translate('categories.color')} · ${group.category?.name}`}
+                aria-haspopup="dialog"
+                on:click={() => (colorId = group.categoryId)}
               >
-            </div>
-            <div class="category-values">
-              <span class="amount">
-                {#if amountHidden(group.hasHiddenBalanceAccount)}
-                  <HiddenMoney currency={mainCurrency} />
-                {:else}
-                  {formatMoney(group.sum, { currency: mainCurrency })}
+                <span class="badge" style:background-color={color} style:color={categoryForeground(color)}>
+                  <Icon name={group.category?.icon || 'mdi:folder-outline'} size={1.25} />
+                </span>
+              </button>
+            {/if}
+            <button
+              on:click={() => choose(selectedCategoryId === group.categoryId ? null : group.categoryId)}
+              aria-expanded={selectedCategoryId === group.categoryId}
+            >
+              <div class="category">
+                {#if !editable}
+                  {#if color}
+                    <span class="badge" style:background-color={color} style:color={categoryForeground(color)}>
+                      <Icon name={group.category?.icon || 'mdi:folder-outline'} size={1.25} />
+                    </span>
+                  {:else}
+                    <Icon name={group.category?.icon || 'mdi:folder-outline'} />
+                  {/if}
                 {/if}
-              </span>
-              <span class="percentage">{formatPercent(getGroupPercentage(group, incomingTotal, outgoingTotal))}</span>
-            </div>
-          </button>
-          {#if showDistribution && group.distribution.length}
-            {@const label = group.distribution
-              .map(({ name, percent }) => `${name} ${formatPercent(percent)}`)
-              .join(', ')}
-            <div class="wallet-distribution" role="img" aria-label={label} title={label}>
-              {#each group.distribution as segment (segment.id)}
-                <span style:width={`${segment.percent}%`} style:background={segment.color}></span>
-              {/each}
-            </div>
-          {/if}
-        </li>
+                <span
+                  >{group.categoryId === debtGroupId
+                    ? $translate('system.category.debt_out')
+                    : (group.category?.name ?? group.categoryId)}</span
+                >
+              </div>
+              <div class="category-values">
+                <span class="amount">
+                  {#if amountHidden(group.hasHiddenBalanceAccount)}
+                    <HiddenMoney currency={mainCurrency} />
+                  {:else}
+                    {formatMoney(group.sum, { currency: mainCurrency })}
+                  {/if}
+                </span>
+                <span class="percentage">{formatPercent(getGroupPercentage(group, incomingTotal, outgoingTotal))}</span>
+              </div>
+            </button>
+            {#if showDistribution && group.distribution.length}
+              {@const label = group.distribution
+                .map(({ name, percent }) => `${name} ${formatPercent(percent)}`)
+                .join(', ')}
+              <div class="wallet-distribution" role="img" aria-label={label} title={label}>
+                {#each group.distribution as segment (segment.id)}
+                  <span style:width={`${segment.percent}%`} style:background={segment.color}></span>
+                {/each}
+              </div>
+            {/if}
+          </li>
+        {/if}
       {/each}
     </ul>
     {#if !circular}
@@ -497,7 +517,7 @@
   .circular .item {
     padding: 0.38rem 0;
   }
-  .circular .item + .item {
+  .circular .item + .item:not(.selected) {
     border-top: 1px solid var(--border-color);
   }
   .circular .item.editable {

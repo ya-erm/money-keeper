@@ -158,6 +158,49 @@ test('category slices, detail, wallet selection and month gestures match the lis
   await button(page, 'Предыдущий месяц').click();
   await expect(ring).toContainText('110 USD');
 });
+test('the category list folds around the selected row and expands in place', async ({ page }, info) => {
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await openPathAsync(page, '/analytics/categories/chart');
+  const list = page.locator('.summary-by-categories .list');
+  const rows = list.locator('li');
+  const selected = list.locator('li[data-id=cafe] button[aria-expanded]');
+  await expect(rows).toHaveCount(5);
+  const height = () => list.evaluate((node) => node.offsetHeight);
+  const expanded = await height();
+  const toggle = () =>
+    selected.evaluate(async (button) => {
+      const list = button.closest('ul');
+      if (!list || !(button instanceof HTMLButtonElement)) throw new Error('Missing category button');
+      const sizes = [list.offsetHeight];
+      button.click();
+      // Observe the actual row heights, including the first frame after the DOM update.
+      do {
+        await new Promise(requestAnimationFrame);
+        sizes.push(list.offsetHeight);
+      } while (list.getAnimations({ subtree: true }).length && sizes.length < 120);
+      return sizes;
+    });
+  const folding = await toggle();
+  await expect(rows).toHaveCount(1);
+  await expect(selected).toHaveAttribute('aria-expanded', 'true');
+  await expect(page.getByTestId('TransactionListItem')).toHaveCount(1);
+  const collapsed = await height();
+  expect(collapsed).toBeLessThan(expanded / 2);
+  expect(folding.some((value) => value > collapsed + 2 && value < expanded - 2)).toBe(true);
+  await page.screenshot({ path: info.outputPath('folded-390.png'), animations: 'disabled' });
+  const unfolding = await toggle();
+  await expect(rows).toHaveCount(5);
+  await expect.poll(height).toBe(expanded);
+  expect(unfolding.some((value) => value > collapsed + 2 && value < expanded - 2)).toBe(true);
+  await expect(rows).toHaveText([/Продукты/, /Жильё/, /Транспорт/, /Рестораны/, /Товары/]);
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.getByTestId('RingChart').locator('path[data-id=cafe]').press('Enter');
+  await expect(rows).toHaveCount(1);
+  expect(await height()).toBe(collapsed);
+  await selected.press('Enter');
+  expect(await height()).toBe(expanded);
+});
+
 test('month transitions morph sectors, accept rapid reversals and respect reduced motion', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'no-preference' });
   await openPathAsync(page, '/analytics/categories/chart');
