@@ -4,6 +4,10 @@ import { ringShares, ringTransition } from './ringTransition';
 const shares = (values: Record<string, number>) =>
   ringShares(Object.entries(values).map(([id, value]) => ({ id, value, name: id, color: '#123456', hidden: false })));
 
+function share(items: ReturnType<typeof shares>, id: string) {
+  return items.reduce((sum, item) => sum + (item.id === id ? item.value : 0), 0);
+}
+
 it('interpolates shares rather than amounts and keeps the track filled across rank changes', () => {
   const before = shares({ a: 300, b: 200, c: 100 });
   const after = shares({ b: 5, a: 3, d: 2 });
@@ -12,7 +16,9 @@ it('interpolates shares rather than amounts and keeps the track filled across ra
   expect(render(1)).toEqual(after);
   for (const t of [0.1, 0.49, 0.5, 0.51, 0.9]) {
     const slices = render(t);
-    expect(new Set(slices.map((item) => item.id)).size).toBe(slices.length);
+    for (const id of ['a', 'b', 'c', 'd']) {
+      expect(share(slices, id)).toBeCloseTo(share(before, id) * (1 - t) + share(after, id) * t);
+    }
     expect(slices.reduce((sum, item) => sum + item.value, 0)).toBeCloseTo(1);
     expect(slices.every((item) => item.value > 0)).toBe(true);
   }
@@ -29,4 +35,29 @@ it('can reverse a partially drawn empty month without snapping back to a full ci
   expect(reverse(0)).toEqual(partial);
   expect(reverse(1)).toEqual(before);
   expect(ringTransition([], [])(0.5)).toEqual([]);
+});
+
+it('keeps the leading sector between 24% and 32% as smaller categories cross, even on reversal', () => {
+  const september = shares({
+    home: 24,
+    food: 13,
+    health: 11,
+    cafe: 10,
+    shopping: 7,
+    gifts: 7,
+    car: 6,
+    a: 6,
+    b: 6,
+    c: 5,
+    d: 5,
+  });
+  const august = shares({ home: 32, food: 16, car: 14, cafe: 8, health: 7, shopping: 6, c: 5, b: 5, d: 4, a: 3 });
+  const forward = ringTransition(september, august);
+  const reverse = ringTransition(forward(0.5), september);
+  for (let frame = 0; frame <= 60; frame++) {
+    const t = frame / 60;
+    expect(forward(t)[0].value).toBeCloseTo(0.24 + 0.08 * t);
+    expect(reverse(t)[0].value).toBeCloseTo(0.28 - 0.04 * t);
+    expect(share(reverse(t), 'car')).toBeCloseTo(0.1 - 0.04 * t);
+  }
 });

@@ -10,7 +10,7 @@
 - With colored icons enabled, enter a hex color in the category editor or tap the swatch for the palette.
 - API tokens now appear at the end of the Account section in Settings.
 - Preview wallet outlines on operation icons in Settings → Appearance.
-- Category chart slices animate between months unless reduced motion is enabled.
+- Category chart slices change size smoothly even when categories swap places between months. The chart respects reduced motion.
 - Your device remembers the last view you chose for accounts and categories independently.
 - Switch account charts from the header. The outer ring shows groups and the inner ring shows their accounts.
 - Sorting accounts without a selected participant saves the shared order. About and debugging links now share one section in Settings.

@@ -35,6 +35,28 @@
         };
       });
   }
+
+  // Keep one interactive path per category even while its share moves
+  // between two positions. Fade the icon as the larger fragment changes.
+  function animatedArcs(items: Slice[]) {
+    const byId = new Map<string, { largest: ReturnType<typeof arcs>[number]; second: number }>();
+    for (const arc of arcs(items, 1, 96)) {
+      const group = byId.get(arc.item.id);
+      if (!group) {
+        byId.set(arc.item.id, { largest: arc, second: 0 });
+        continue;
+      }
+      const path = group.largest.path + ' ' + arc.path;
+      if (arc.length > group.largest.length) {
+        group.second = group.largest.length;
+        group.largest = arc;
+      } else {
+        group.second = Math.max(group.second, arc.length);
+      }
+      group.largest.path = path;
+    }
+    return Array.from(byId.values(), ({ largest, second }) => ({ ...largest, length: largest.length - second }));
+  }
 </script>
 
 <script lang="ts">
@@ -97,7 +119,7 @@
   $: children = items.flatMap((item) => item.children ?? []);
   $: current = new Map([...items, ...children].filter((item) => item.value > 0).map((item) => [item.id, item]));
   $: slices = animated
-    ? arcs(animated, 1, 96)
+    ? animatedArcs(animated)
     : grouped
       ? [...arcs(items, total, 102), ...arcs(children, total, 73)]
       : arcs(items, total, 96);
