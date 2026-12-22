@@ -61,3 +61,26 @@ it('keeps the leading sector between 24% and 32% as smaller categories cross, ev
     expect(share(reverse(t), 'car')).toBeCloseTo(0.1 - 0.04 * t);
   }
 });
+
+it('keeps undersized icons hidden throughout the transition, including reordered and new slices', () => {
+  const before = shares({ home: 900, hobby: 51, services: 49 });
+  const after = shares({ home: 847, services: 53, new: 52, hobby: 48 });
+  const render = ringTransition(before, after);
+  for (let frame = 0; frame <= 60; frame++) {
+    for (const item of render(frame / 60)) {
+      expect(item.iconOpacity).toBe(item.id === 'home' ? 1 : 0);
+    }
+  }
+});
+
+it('fades icons across the size threshold and reverses from the current opacity', () => {
+  const before = shares({ home: 947, clothes: 53 });
+  const after = shares({ home: 945, clothes: 55 });
+  const render = ringTransition(before, after);
+  expect(render(0)[1].iconOpacity).toBe(0);
+  expect(render(0.5)[1].iconOpacity).toBe(0.5);
+  expect(render(1)[1].iconOpacity).toBe(1);
+  const reverse = ringTransition(render(0.5), before);
+  expect(reverse(0.5)[1].iconOpacity).toBe(0.25);
+  expect(reverse(1)[1].iconOpacity).toBe(0);
+});

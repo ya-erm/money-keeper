@@ -1,4 +1,6 @@
 <script lang="ts" module>
+  import { minIconAngle, ringShares, ringTransition, type RingShare } from './ringTransition';
+
   export type Slice = {
     id: string;
     name: string;
@@ -12,7 +14,7 @@
   };
 
   const point = (angle: number, radius: number) => [120 + radius * Math.sin(angle), 120 - radius * Math.cos(angle)];
-  function arcs(items: Slice[], total: number, radius: number) {
+  function arcs(items: (Slice & { iconOpacity?: number })[], total: number, radius: number) {
     let angle = 0;
     return items
       .filter((item) => item.value > 0)
@@ -31,6 +33,7 @@
           x,
           y,
           length,
+          iconOpacity: item.iconOpacity ?? Number(length > minIconAngle),
           path: `M${from.join(' ')} A${radius} ${radius} 0 ${length - gap > Math.PI ? 1 : 0} ${reverse ? 0 : 1} ${to.join(' ')}`,
         };
       });
@@ -38,7 +41,7 @@
 
   // Keep one interactive path per category even while its share moves
   // between two positions. Fade the icon as the larger fragment changes.
-  function animatedArcs(items: Slice[]) {
+  function animatedArcs(items: RingShare[]) {
     const byId = new Map<string, { largest: ReturnType<typeof arcs>[number]; second: number }>();
     for (const arc of arcs(items, 1, 96)) {
       const group = byId.get(arc.item.id);
@@ -55,14 +58,17 @@
       }
       group.largest.path = path;
     }
-    return Array.from(byId.values(), ({ largest, second }) => ({ ...largest, length: largest.length - second }));
+    return Array.from(byId.values(), ({ largest, second }) => {
+      // Only limit an existing icon as its fragment runs out of space.
+      const room = 1 + (largest.length - second - minIconAngle) / 0.08;
+      return { ...largest, iconOpacity: Math.min(largest.iconOpacity, Math.max(0, room)) };
+    });
   }
 </script>
 
 <script lang="ts">
   import { onDestroy } from 'svelte';
   import { cubicInOut } from 'svelte/easing';
-  import { ringShares, ringTransition } from './ringTransition';
   import Icon from '@ya-erm/svelte-ui/Icon';
   import { getAccountIconForeground } from '#lib/accountIconColor.js';
   import { formatMoney } from '#lib/utils/index.js';
@@ -77,9 +83,9 @@
   export let monthKey: string | null = null;
 
   let lastMonth: string | null = null;
-  let previous: Slice[] = [];
+  let previous: RingShare[] = [];
   let frame: number | undefined;
-  let animated: Slice[] | null = null;
+  let animated: RingShare[] | null = null;
 
   function stopMotion() {
     if (frame !== undefined) cancelAnimationFrame(frame);
@@ -182,12 +188,13 @@
       {/if}
     {/each}
   </svg>
-  {#each slices as { item, x, y, length } (item.id)}
-    {#if (item.icon || item.shortLabel) && length > (animated ? 0.26 : 0.34)}
+  {#each slices as { item, x, y, iconOpacity } (item.id)}
+    {#if (item.icon || item.shortLabel) && iconOpacity > 0}
       <span
         class="symbol"
         class:muted={selected && !related.has(item.id)}
-        style:--visibility={animated ? Math.min(1, (length - 0.26) / 0.08) : 1}
+        data-id={item.id}
+        style:--visibility={iconOpacity}
         style:left={`${x / 2.4}%`}
         style:top={`${y / 2.4}%`}
         aria-hidden="true"
