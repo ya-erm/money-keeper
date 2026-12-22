@@ -113,37 +113,39 @@
         {/each}
       </datalist>
     </div>
-    <div class="w-full">
-      <Input
-        v2
-        label={$translate('categories.color')}
-        name="category-color-code"
-        pattern={'#[0-9a-fA-F]{6}'}
-        maxlength={7}
-        bind:value={() => colorDraft ?? automatic, (value) => (colorDraft = value)}
-      >
-        <button
-          slot="end"
-          type="button"
-          class="color-picker"
-          aria-label={$translate('categories.colors')}
-          aria-expanded={showColors}
-          on:click={() => (showColors = !showColors)}
+    {#if $settingsStore.showCategoryColors}
+      <div class="w-full">
+        <Input
+          v2
+          label={$translate('categories.color')}
+          name="category-color-code"
+          pattern={'#[0-9a-fA-F]{6}'}
+          maxlength={7}
+          bind:value={() => colorDraft ?? automatic, (value) => (colorDraft = value)}
         >
-          <span class="sample" style:background-color={previewColor}></span>
-        </button>
-      </Input>
-      {#if showColors}
-        <div class="mt-1">
-          <CategoryColorPalette
-            {color}
-            {automatic}
-            icon={icon || suggestedIcon || 'mdi:folder-outline'}
-            onChange={(value) => (colorDraft = value ?? null)}
-          />
-        </div>
-      {/if}
-    </div>
+          <button
+            slot="end"
+            type="button"
+            class="color-picker"
+            aria-label={$translate('categories.colors')}
+            aria-expanded={showColors}
+            on:click={() => (showColors = !showColors)}
+          >
+            <span class="sample" style:background-color={previewColor}></span>
+          </button>
+        </Input>
+        {#if showColors}
+          <div class="mt-0.5">
+            <CategoryColorPalette
+              {color}
+              {automatic}
+              icon={icon || suggestedIcon || 'mdi:folder-outline'}
+              onChange={(value) => (colorDraft = value ?? null)}
+            />
+          </div>
+        {/if}
+      </div>
+    {/if}
     <div class="w-full grid-col-2 gap-1">
       {#if !!category && onDelete}
         <Button color="danger" text={$translate('common.delete')} onClick={handleDelete} />

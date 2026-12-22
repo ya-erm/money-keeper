@@ -10,16 +10,6 @@
   $: previewColor = color ?? automatic;
 </script>
 
-<div class="previews">
-  {#each [false, true] as dark (dark)}
-    <div class="preview" class:dark>
-      <span style:background-color={previewColor}>
-        <Icon name={icon} color={categoryForeground(previewColor)} size={1.5} />
-      </span>
-      {$translate(dark ? 'settings.theme.dark' : 'settings.theme.light')}
-    </div>
-  {/each}
-</div>
 <div class="color-heading">
   <label class="picker">
     {$translate('categories.custom_color')}
@@ -47,42 +37,46 @@
     ></button>
   {/each}
 </div>
+<div class="previews">
+  {#each [false, true] as dark (dark)}
+    <div class="preview" class:dark>
+      <span style:background-color={previewColor}>
+        <Icon name={icon} color={categoryForeground(previewColor)} size={1.25} />
+      </span>
+      {$translate(dark ? 'settings.theme.dark' : 'settings.theme.light')}
+    </div>
+  {/each}
+</div>
 
 <style>
   .previews {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    border: 1px solid var(--border-color);
-    border-radius: 0.85rem;
-    overflow: hidden;
+    display: flex;
+    justify-content: space-evenly;
+    margin-top: 0.5rem;
+    padding: 1rem 0 0.375rem;
+    border-top: 1px solid var(--border-color);
   }
   .preview {
     display: flex;
     align-items: center;
-    justify-content: center;
-    gap: 0.5rem;
-    padding: 0.65rem 0;
-    font-size: 0.88rem;
-    background: white;
-    color: #111;
+    gap: 0.75rem;
+    font-size: 0.85rem;
+    color: var(--secondary-text-color);
+    --surface: #fff;
   }
   .preview.dark {
-    background: #121212;
-    color: white;
+    --surface: #121212;
   }
   .preview span {
     display: grid;
     place-items: center;
-    width: 2.5rem;
-    height: 2.5rem;
+    width: 2rem;
+    height: 2rem;
     border-radius: 50%;
-    box-shadow: inset 0 0 0 1px #8883;
-  }
-  @media (max-width: 360px) {
-    .preview {
-      flex-direction: column;
-      gap: 0.25rem;
-    }
+    box-shadow:
+      inset 0 0 0 1px #8883,
+      0 0 0 0.375rem var(--surface),
+      0 0 0 calc(0.375rem + 1px) var(--border-color);
   }
   .color-heading {
     display: flex;
