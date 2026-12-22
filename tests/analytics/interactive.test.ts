@@ -139,7 +139,7 @@ test('category slices, detail, wallet selection and month gestures match the lis
   await button(page, 'Показать суммы').click();
   await menu.click();
   await button(page, 'Фильтр по кошелькам').click();
-  await button(page, 'Снять выбор').click();
+  await button(page, 'Сбросить все').click();
   await page.getByRole('checkbox', { name: 'Личный' }).check();
   await button(page, 'Применить').click();
   await expect(ring).toContainText('110 USD');
@@ -205,7 +205,10 @@ test('wallet distribution survives a return without a participant and only keybo
   await expect(menu).not.toHaveCSS('outline-style', 'none');
 
   await openFilter();
-  await button(page, 'Снять выбор').tap();
+  const clear = button(page, 'Сбросить все');
+  await clear.tap();
+  await expect(clear).toBeDisabled();
+  await expect(distribution).toBeChecked();
   await page.getByRole('checkbox', { name: 'Личный', exact: true }).check();
   await apply.tap();
   await expect(food.locator('.amount')).toHaveText('-110 USD');

@@ -315,7 +315,7 @@ test('a 50/50 purchase shows the selected wallet share, its conversion and the o
   await expect(row.locator('.amount')).toHaveText('-80 EUR');
   await menu.click();
   await filter.click();
-  await page.getByRole('button', { name: 'Снять выбор' }).click();
+  await page.getByRole('button', { name: 'Сбросить все' }).click();
   await page.getByRole('checkbox', { name: 'Поездки' }).check();
   await apply.click();
   await expect(food.locator('.amount')).toHaveText('-50 USD');

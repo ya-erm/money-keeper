@@ -246,7 +246,7 @@ export const ruDict: Dictionary = {
   'analytics.categories.wallets': 'По кошелькам',
   'analytics.categories.no_comment': 'Без комментария',
   'analytics.categories.wallet_filter': 'Фильтр по кошелькам',
-  'analytics.categories.clear_wallet_selection': 'Снять выбор',
+  'analytics.categories.clear_wallet_selection': 'Сбросить все',
   'analytics.categories.wallet_distribution': 'Распределение по кошелькам',
   'analytics.categories.no_wallets_selected': 'Кошельки не выбраны',
   'analytics.accounts.total': 'Всего',
