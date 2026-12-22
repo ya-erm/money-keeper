@@ -1,7 +1,7 @@
 <script lang="ts">
   import { onMount } from 'svelte';
 
-  import { categoriesStore, memberSettingsStore, operationsStore, settingsStore } from '#lib/data/index.js';
+  import { categoriesStore, membersService, memberSettingsStore, operationsStore } from '#lib/data/index.js';
   import type { CategoryWalletFilter } from '#lib/data/interfaces.js';
   import { participantsService, selectedParticipantStore } from '#lib/data/participants.js';
   import { walletsService, walletsStore } from '#lib/data/wallets.js';
@@ -21,14 +21,7 @@
   onMount(resetAnalyticsBalancesVisibility);
 
   let analytics: CategoriesAnalytics;
-  let temporaryFilter: { workspace: string | null | undefined; filter: CategoryWalletFilter } | undefined;
-  $: workspace = $settingsStore.selectedMember;
-  $: participant = $selectedParticipantStore;
-  $: filter = participant
-    ? (participant.categoryWalletFilter ?? initialWalletFilter)
-    : temporaryFilter && temporaryFilter.workspace === workspace
-      ? temporaryFilter.filter
-      : initialWalletFilter;
+  $: filter = $memberSettingsStore?.categoryWalletFilter ?? initialWalletFilter;
   $: walletsEnabled = $memberSettingsStore?.walletsEnabled ?? false;
   $: usedWalletIds = new Set(
     walletsEnabled
@@ -47,10 +40,10 @@
         })
     : [];
   async function onApply(value: CategoryWalletFilter) {
-    if (participant) {
+    if ($selectedParticipantStore) {
       await participantsService.updatePreferences({ categoryWalletFilter: value });
     } else {
-      temporaryFilter = { workspace, filter: value };
+      await membersService.updateSettings({ categoryWalletFilter: value });
     }
   }
 </script>

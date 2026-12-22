@@ -158,6 +158,73 @@ test('category slices, detail, wallet selection and month gestures match the lis
   await button(page, 'Предыдущий месяц').click();
   await expect(ring).toContainText('110 USD');
 });
+test('wallet distribution survives a return without a participant and only keyboard focus gets a ring', async ({
+  page,
+}, info) => {
+  const menu = button(page, 'Настройки аналитики');
+  const filter = page.getByRole('button', { name: /Фильтр по кошелькам/ });
+  const distribution = page.getByRole('checkbox', { name: 'Распределение по кошелькам' });
+  const food = page.locator('li[data-id=food]');
+  const bars = food.locator('.wallet-distribution');
+  const apply = button(page, 'Применить');
+  const openFilter = async () => {
+    await menu.tap();
+    await filter.tap();
+    await expect(distribution).toBeVisible();
+  };
+
+  await openPathAsync(page, '/analytics/categories');
+  await menu.tap();
+  await page.getByRole('link', { name: 'Круговая диаграмма' }).tap();
+  await expect(page.getByTestId('RingChart')).toBeVisible();
+  await openFilter();
+  await distribution.check();
+  await apply.tap();
+  await expect(bars).toBeVisible();
+  await expect(menu).toHaveCSS('outline-style', 'none');
+  await page.screenshot({ path: info.outputPath('wallet-applied-390.png'), animations: 'disabled' });
+
+  await page.locator('.navigation-back-button a').tap();
+  await page.getByRole('link', { name: 'По категориям', exact: true }).tap();
+  await expect(bars).toBeVisible();
+  await page.reload();
+  await expect(bars).toBeVisible();
+  await openFilter();
+  await expect(distribution).toBeChecked();
+  await page.screenshot({ path: info.outputPath('wallet-restored-390.png'), animations: 'disabled' });
+  await distribution.uncheck();
+  await button(page, 'Отмена').tap();
+  await expect(bars).toBeVisible();
+  await expect(menu).toHaveCSS('outline-style', 'none');
+
+  await menu.press('Enter');
+  await filter.press('Enter');
+  await expect(distribution).toBeChecked();
+  await page.keyboard.press('Escape');
+  await expect(menu).toBeFocused();
+  await expect(menu).not.toHaveCSS('outline-style', 'none');
+
+  await openFilter();
+  await button(page, 'Снять выбор').tap();
+  await page.getByRole('checkbox', { name: 'Личный', exact: true }).check();
+  await apply.tap();
+  await expect(food.locator('.amount')).toHaveText('-110 USD');
+  await openPathAsync(page, '/analytics/categories');
+  await expect(food.locator('.amount')).toHaveText('-110 USD');
+  await expect(bars).toHaveCount(0);
+  await openFilter();
+  await expect(distribution).toBeChecked();
+  await expect(page.getByRole('checkbox', { name: 'Личный', exact: true })).toBeChecked();
+  await button(page, 'Выбрать все').tap();
+  await distribution.uncheck();
+  await apply.tap();
+  await page.reload();
+  await expect(food.locator('.amount')).toHaveText('-400 USD');
+  await expect(bars).toHaveCount(0);
+  await openFilter();
+  await expect(distribution).not.toBeChecked();
+});
+
 test('the category list folds around the selected row and expands in place', async ({ page }, info) => {
   await page.emulateMedia({ reducedMotion: 'no-preference' });
   await openPathAsync(page, '/analytics/categories/chart');

@@ -29,6 +29,8 @@
   $: if (!walletsEnabled) opened = false;
 
   let menuOpen = false;
+  // Native dialogs restore focus to the trigger even after a tap in WebKit.
+  let pointerInput = false;
   let actions: HTMLDivElement;
   let trigger: HTMLButtonElement;
   function closeMenu() {
@@ -68,9 +70,13 @@
 </script>
 
 <svelte:window
-  on:pointerdown={dismiss}
+  on:pointerdown={(event) => {
+    pointerInput = true;
+    dismiss(event);
+  }}
   on:focusin={dismiss}
   on:keydown={(event) => {
+    pointerInput = false;
     if (menuOpen && event.key === 'Escape') closeMenu();
   }}
 />
@@ -79,6 +85,7 @@
   <button
     type="button"
     class="trigger"
+    class:pointer-input={pointerInput}
     aria-label={$translate('analytics.menu')}
     aria-expanded={menuOpen}
     aria-controls="category-actions"
@@ -224,6 +231,9 @@
     width: 3.5rem;
     height: 3.5rem;
     color: var(--active-color);
+  }
+  .trigger.pointer-input:focus {
+    outline: none;
   }
   .filter-dot {
     position: absolute;

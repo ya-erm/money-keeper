@@ -43,6 +43,7 @@ export type MemberSettings = {
   lastDebtCurrency?: string | null;
   favoriteTimeZones?: string[];
   groupingId?: string | null;
+  categoryWalletFilter?: CategoryWalletFilter;
   automaticGroupColors?: Record<string, string>;
   knownPlaces?: KnownPlace[];
   autoDetectLocation?: boolean;
