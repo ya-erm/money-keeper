@@ -158,6 +158,43 @@ test('category slices, detail, wallet selection and month gestures match the lis
   await button(page, 'Предыдущий месяц').click();
   await expect(ring).toContainText('110 USD');
 });
+test('month transitions morph sectors, accept rapid reversals and respect reduced motion', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await openPathAsync(page, '/analytics/categories/chart');
+  const ring = page.getByTestId('RingChart');
+  const next = button(page, 'Следующий месяц');
+  const previous = button(page, 'Предыдущий месяц');
+  const food = ring.locator('path[data-id=food]');
+  const original = await food.getAttribute('d');
+  // Count actual SVG updates without depending on the browser frame rate.
+  await food.evaluate((path) => {
+    const observer = new MutationObserver(() => {
+      path.setAttribute('data-frames', String(Number(path.getAttribute('data-frames')) + 1));
+    });
+    observer.observe(path, { attributes: true, attributeFilter: ['d'] });
+  });
+  await previous.click();
+  await expect(ring).toContainText('840 USD');
+  await expect(ring.locator('path[role=button]')).toHaveCount(1);
+  expect(Number(await food.getAttribute('data-frames'))).toBeGreaterThan(1);
+  await next.click();
+  await expect(ring).toContainText('920 USD');
+  await expect(food).toHaveAttribute('d', String(original));
+  await next.click();
+  await expect(page.getByText('Нет операций за этот период')).toBeVisible();
+  await previous.click();
+  await expect(ring).toContainText('920 USD');
+  await expect(ring).not.toHaveClass(/animating/);
+  await expect(food).toHaveAttribute('d', String(original));
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await next.click();
+  await expect(page.getByText('Нет операций за этот период')).toBeVisible();
+  await expect(ring).not.toHaveClass(/animating/);
+  await expect(ring.locator('path[role=button]')).toHaveCount(0);
+  await previous.click();
+  await expect(food).toHaveAttribute('d', String(original));
+});
+
 test('the period inside the chart opens the custom interval and restores month navigation', async ({ page }, info) => {
   await openPathAsync(page, '/analytics/categories/chart');
   const ring = page.getByTestId('RingChart');
@@ -425,19 +462,25 @@ test('category colors are saved, shared across analytics and resettable', async 
   await code.fill('#12abCD');
   await expect(colors.locator('.sample')).toHaveCSS('background-color', 'rgb(18, 171, 205)');
   await colors.click();
-  const previews = editor.locator('.colors + .previews .preview');
-  await expect(previews).toHaveCount(2);
-  const [light, dark] = await previews.evaluateAll((items) => items.map((item) => item.getBoundingClientRect()));
-  expect(light.top).toBe(dark.top);
-  expect(light.height).toBeLessThanOrEqual(36);
-  expect(light.right).toBeLessThan(dark.left);
+  await expect(editor.locator('.previews')).toHaveCount(0);
+  const alignment = await editor.evaluate((form) => {
+    const swatch = form.querySelector('.swatch');
+    const header = form.querySelector('.color-heading');
+    if (!swatch || !header) throw new Error('Missing palette');
+    const inset = (swatch.getBoundingClientRect().width - parseFloat(getComputedStyle(swatch, '::before').width)) / 2;
+    const rect = header.getBoundingClientRect();
+    const left = header.querySelector('.picker')?.getBoundingClientRect().left ?? 0;
+    const right = header.querySelector('.auto')?.getBoundingClientRect().right ?? 0;
+    return [left - rect.left - inset, rect.right - right - inset];
+  });
+  expect(alignment.every((delta) => Math.abs(delta) < 1)).toBe(true);
   await editor.locator('button[aria-label="#df5576"]').click();
   await expect(code).toHaveValue('#df5576');
   await expect(editor.locator('.swatch')).toHaveCount(24);
-  await expect(editor.locator('.preview > span').first()).toHaveCSS('background-color', 'rgb(223, 85, 118)');
+  await expect(colors.locator('.sample')).toHaveCSS('background-color', 'rgb(223, 85, 118)');
   await page.screenshot({ path: info.outputPath('color-390.png'), animations: 'disabled' });
   await editor.locator('input[type=color]').fill('#ffe36a');
-  await expect(editor.locator('.preview > span').first()).toHaveCSS('background-color', 'rgb(255, 227, 106)');
+  await expect(colors.locator('.sample')).toHaveCSS('background-color', 'rgb(255, 227, 106)');
   await save.click();
   await expect(editor).toHaveCount(0);
   await openPathAsync(page, '/settings/appearance');
@@ -501,9 +544,7 @@ test('category colors are saved, shared across analytics and resettable', async 
   await expect(button(page, 'Спорт').locator('.circle')).toHaveCSS('background-color', 'rgb(134, 102, 216)');
 });
 
-test('chart colors open from badges and the menu, preview both themes and keep the selected slice', async ({
-  page,
-}, info) => {
+test('chart colors open from badges and the menu and keep the selected slice', async ({ page }, info) => {
   await openPathAsync(page, '/analytics/categories/chart');
   const chart = page.getByTestId('RingChart');
   const dialog = page.getByRole('dialog', { name: 'Цвета категорий' });
@@ -515,7 +556,8 @@ test('chart colors open from badges and the menu, preview both themes and keep t
   const selector = dialog.getByRole('combobox');
   await expect(selector).toHaveValue('home');
   await dialog.locator('[aria-label="#328bd8"]').click();
-  await expect(dialog.locator('.preview.dark span').first()).toHaveCSS('background-color', 'rgb(50, 139, 216)');
+  await expect(dialog.locator('.previews')).toHaveCount(0);
+  await expect(dialog.locator('input[type=color]')).toHaveValue('#328bd8');
   await page.waitForTimeout(330);
   await page.screenshot({ path: info.outputPath('chart-palette-390.png'), animations: 'disabled' });
   await button(page, 'Отмена').click();

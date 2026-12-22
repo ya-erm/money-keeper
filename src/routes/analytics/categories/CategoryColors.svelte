@@ -57,7 +57,6 @@
       </select>
       <fieldset disabled={saving}>
         <CategoryColorPalette
-          icon={current.icon || 'mdi:folder-outline'}
           color={Object.hasOwn(changes, currentId) ? changes[currentId] : categoryColor(current.color)}
           automatic={automaticCategoryColor($categoriesStore, currentId)}
           onChange={(value) => (changes = { ...changes, [currentId]: value })}

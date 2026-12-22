@@ -7,9 +7,10 @@
 - Choose from 24 category colors with white icons or pick a custom shade. The chart always uses colors. Turn on colored category icons in Settings → Appearance to use them in lists and forms. Amounts and percentages share one line, and chart grids align with calendar months.
 - Explore spending and income on a separate category chart. Swipe between months and tap a slice to see the underlying transactions.
 - The category menu brings together the view, wallet filters and amount visibility. Tap the month or the income and expense selector inside the chart to change them.
-- With colored icons enabled, enter a hex color in the category editor or tap the swatch for the palette. Light and dark previews appear below the colors.
+- With colored icons enabled, enter a hex color in the category editor or tap the swatch for the palette.
 - API tokens now appear at the end of the Account section in Settings.
 - Preview wallet outlines on operation icons in Settings → Appearance.
+- Category chart slices animate between months unless reduced motion is enabled.
 - Your device remembers the last view you chose for accounts and categories independently.
 - Switch account charts from the header. The outer ring shows groups and the inner ring shows their accounts.
 - Sorting accounts without a selected participant saves the shared order. About and debugging links now share one section in Settings.

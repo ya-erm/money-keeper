@@ -18,7 +18,7 @@
       .filter((item) => item.value > 0)
       .map((item) => {
         const length = (item.value / total) * Math.PI * 2;
-        const gap = item.value === total ? 0.00001 : Math.min(0.026, length * 0.15);
+        const gap = Math.min(0.026, length * 0.15, Math.max(0.00001, (2 * Math.PI - length) * 0.15));
         const start = point(angle + gap / 2, radius);
         const end = point(angle + length - gap / 2, radius);
         const [x, y] = point(angle + length / 2, radius);
@@ -38,6 +38,9 @@
 </script>
 
 <script lang="ts">
+  import { onDestroy } from 'svelte';
+  import { cubicInOut } from 'svelte/easing';
+  import { ringShares, ringTransition } from './ringTransition';
   import Icon from '@ya-erm/svelte-ui/Icon';
   import { getAccountIconForeground } from '#lib/accountIconColor.js';
   import { formatMoney } from '#lib/utils/index.js';
@@ -49,11 +52,56 @@
   export let selectedId: string | null;
   export let onSelect: (id: string | null) => void;
 
+  export let monthKey: string | null = null;
+
+  let lastMonth: string | null = null;
+  let previous: Slice[] = [];
+  let frame: number | undefined;
+  let animated: Slice[] | null = null;
+
+  function stopMotion() {
+    if (frame !== undefined) cancelAnimationFrame(frame);
+    frame = undefined;
+  }
+  onDestroy(stopMotion);
+
+  function updateMonth(key: string | null, next: Slice[]) {
+    stopMotion();
+    const changed = key && lastMonth && key !== lastMonth;
+    lastMonth = key;
+    const source = animated ?? previous;
+    previous = key ? ringShares(next) : [];
+    if (!changed || typeof window === 'undefined' || window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      animated = null;
+      return;
+    }
+    const interpolate = ringTransition(source, previous);
+    const start = performance.now();
+    animated = source;
+    function draw(now: number) {
+      const t = Math.max(0, (now - start) / 360);
+      if (t >= 1) {
+        animated = null;
+        frame = undefined;
+        return;
+      }
+      animated = interpolate(cubicInOut(t));
+      frame = requestAnimationFrame(draw);
+    }
+    frame = requestAnimationFrame(draw);
+  }
+
+  $: updateMonth(monthKey, items);
   $: total = items.reduce((sum, item) => sum + Math.max(0, item.value), 0);
   $: grouped = items.some((item) => item.children);
   $: children = items.flatMap((item) => item.children ?? []);
-  $: slices = grouped ? [...arcs(items, total, 102), ...arcs(children, total, 73)] : arcs(items, total, 96);
-  $: selected = slices.find(({ item }) => item.id === selectedId)?.item;
+  $: current = new Map([...items, ...children].filter((item) => item.value > 0).map((item) => [item.id, item]));
+  $: slices = animated
+    ? arcs(animated, 1, 96)
+    : grouped
+      ? [...arcs(items, total, 102), ...arcs(children, total, 73)]
+      : arcs(items, total, 96);
+  $: selected = selectedId === null ? undefined : current.get(selectedId);
   $: related = new Set([
     selected?.id,
     ...(selected?.children?.map((child) => child.id) ?? []),
@@ -61,10 +109,12 @@
   ]);
   $: hidden = selected?.hidden ?? items.some((item) => item.hidden);
   $: amount = formatMoney(selected?.value ?? total, { currency });
-  const toggle = (id: string) => onSelect(selectedId === id ? null : id);
+  function toggle(id: string) {
+    if (current.has(id)) onSelect(selectedId === id ? null : id);
+  }
 </script>
 
-<div class="ring" class:grouped data-testId="RingChart">
+<div class="ring" class:grouped class:animating={!!animated} data-testId="RingChart">
   <svg viewBox="0 0 240 240" role="group" aria-label={label}>
     {#if grouped}
       <circle cx="120" cy="120" r="102" stroke="var(--border-color)" stroke-width="26" fill="none" />
@@ -73,6 +123,7 @@
       <circle cx="120" cy="120" r="96" stroke="var(--border-color)" stroke-width={total ? 37 : 34} fill="none" />
     {/if}
     {#each slices as { item, path, length }, index (item.id)}
+      {@const target = current.get(item.id)}
       <path
         id={item.children ? `group-arc-${index}` : undefined}
         data-layer={item.children ? 'group' : grouped ? 'account' : undefined}
@@ -80,9 +131,12 @@
         fill="none"
         stroke={item.color}
         role="button"
-        tabindex="0"
+        tabindex={target ? 0 : -1}
+        aria-hidden={!target}
         class:muted={selected && !related.has(item.id)}
-        aria-label={`${item.name} · ${formatMoney((item.value / total) * 100, { maxPrecision: 1 })}%`}
+        aria-label={target
+          ? `${target.name} · ${formatMoney((target.value / total) * 100, { maxPrecision: 1 })}%`
+          : undefined}
         aria-pressed={selectedId === item.id}
         data-id={item.id}
         on:click={() => toggle(item.id)}
@@ -107,10 +161,11 @@
     {/each}
   </svg>
   {#each slices as { item, x, y, length } (item.id)}
-    {#if (item.icon || item.shortLabel) && length > 0.34}
+    {#if (item.icon || item.shortLabel) && length > (animated ? 0.26 : 0.34)}
       <span
         class="symbol"
         class:muted={selected && !related.has(item.id)}
+        style:--visibility={animated ? Math.min(1, (length - 0.26) / 0.08) : 1}
         style:left={`${x / 2.4}%`}
         style:top={`${y / 2.4}%`}
         aria-hidden="true"
@@ -187,6 +242,12 @@
   }
   .muted {
     opacity: 0.36;
+  }
+  path[aria-hidden='true'] {
+    pointer-events: none;
+  }
+  .animating .symbol {
+    opacity: var(--visibility);
   }
   .symbol {
     font-weight: 500;

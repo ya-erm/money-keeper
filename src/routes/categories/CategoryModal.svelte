@@ -136,12 +136,7 @@
         </Input>
         {#if showColors}
           <div class="mt-0.5">
-            <CategoryColorPalette
-              {color}
-              {automatic}
-              icon={icon || suggestedIcon || 'mdi:folder-outline'}
-              onChange={(value) => (colorDraft = value ?? null)}
-            />
+            <CategoryColorPalette {color} {automatic} onChange={(value) => (colorDraft = value ?? null)} />
           </div>
         {/if}
       </div>

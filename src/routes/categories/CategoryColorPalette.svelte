@@ -1,9 +1,7 @@
 <script lang="ts">
-  import Icon from '@ya-erm/svelte-ui/Icon';
-  import { categoryForeground, categoryPalette } from '#lib/categoryColor.js';
+  import { categoryPalette } from '#lib/categoryColor.js';
   import { translate } from '#lib/translate/index.js';
 
-  export let icon: string;
   export let color: string | undefined;
   export let automatic: string;
   export let onChange: (value: string | undefined) => void;
@@ -37,48 +35,15 @@
     ></button>
   {/each}
 </div>
-<div class="previews">
-  {#each [false, true] as dark (dark)}
-    <div class="preview" class:dark>
-      <span style:background-color={previewColor}>
-        <Icon name={icon} color={categoryForeground(previewColor)} size={1.25} />
-      </span>
-      {$translate(dark ? 'settings.theme.dark' : 'settings.theme.light')}
-    </div>
-  {/each}
-</div>
 
 <style>
-  .previews {
-    display: flex;
-    justify-content: space-evenly;
-    margin-top: 0.5rem;
-    padding: 1rem 0 0.375rem;
-    border-top: 1px solid var(--border-color);
-  }
-  .preview {
-    display: flex;
-    align-items: center;
-    gap: 0.75rem;
-    font-size: 0.85rem;
-    color: var(--secondary-text-color);
-    --surface: #fff;
-  }
-  .preview.dark {
-    --surface: #121212;
-  }
-  .preview span {
-    display: grid;
-    place-items: center;
-    width: 2rem;
-    height: 2rem;
-    border-radius: 50%;
-    box-shadow:
-      inset 0 0 0 1px #8883,
-      0 0 0 0.375rem var(--surface),
-      0 0 0 calc(0.375rem + 1px) var(--border-color);
+  .color-heading,
+  .colors {
+    --swatch-size: 1.85rem;
   }
   .color-heading {
+    /* Match the inset of the centered circles in the six-column grid. */
+    padding-inline: calc((100% / 6 - var(--swatch-size)) / 2);
     display: flex;
     justify-content: space-between;
     align-items: center;
@@ -114,7 +79,7 @@
   .swatch::before,
   .picker::before {
     content: '';
-    width: 1.85rem;
+    width: var(--swatch-size);
     aspect-ratio: 1;
     border-radius: 50%;
     background: var(--swatch);

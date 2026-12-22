@@ -258,6 +258,7 @@
     <MonthSelect {startDate} {endDate} onChange={handleDateChange} let:open>
       <RingChart
         items={slices}
+        monthKey={custom ? null : month.format('YYYY-MM')}
         label={$translate(direction === 'OUT' ? 'categories.outgoings' : 'categories.incomings')}
         currency={mainCurrency}
         selectedId={selectedGroup?.categoryId ?? null}
