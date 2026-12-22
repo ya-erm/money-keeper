@@ -8,6 +8,7 @@
 - Explore spending and income on a separate category chart. Swipe between months and tap a slice to see the underlying transactions.
 - The category menu brings together the view, wallet filters and amount visibility. Tap the month or the income and expense selector inside the chart to change them.
 - Without a selected participant, category analytics remembers the wallet selection and distribution bars for each workspace on this device. Closing the filter by touch no longer highlights the menu button.
+- For periods up to 31 days, the balance chart keeps dates horizontal and shows the full date in the tooltip.
 - With colored icons enabled, enter a hex color in the category editor or tap the swatch for the palette.
 - API tokens now appear at the end of the Account section in Settings.
 - Preview wallet outlines on operation icons in Settings → Appearance.

@@ -64,7 +64,21 @@ describe('analytics periods', () => {
     expect(ticks.autoSkip).toBe(false);
     const lines = buckets(range, 'day').filter((_, i) => ticks.callback?.(i) !== null);
     expect(lines.map((date) => date.format('YYYY-MM-DD'))).toEqual(['2024-01-01', '2024-02-01', '2024-03-01']);
-    expect(calendarTicks(day, 'day').maxTicksLimit).toBe(7);
+  });
+  it('keeps short daily labels horizontal and inside both edges of the plot', () => {
+    const range = preset(1, dayjs('2026-12-22'), true);
+    const ticks = calendarTicks(range, 'day');
+    expect(ticks.align).toBe('inner');
+    expect(ticks.maxRotation).toBe(0);
+    expect(ticks.autoSkip).toBe(false);
+    expect(
+      buckets(range, 'day')
+        .map((_, i) => ticks.callback?.(i))
+        .filter(Boolean),
+    ).toEqual(['01.12', '06.12', '12.12', '17.12', '22.12']);
+    expect(calendarTicks(day, 'day').callback?.(0)).toBe('29.02');
+    const crossing = calendarTicks({ start: dayjs('2024-12-31'), end: dayjs('2025-01-02') }, 'day');
+    expect([0, 1, 2].map((i) => crossing.callback?.(i))).toEqual(['31.12', '01.01', '02.01']);
   });
   it('retains all 24 monthly grid lines while thinning labels', () => {
     const ticks = calendarTicks(preset(24, date), 'month');

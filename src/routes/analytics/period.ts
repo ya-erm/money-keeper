@@ -46,8 +46,20 @@ export function calendarTicks(period: Period, unit: 'day' | 'month' | 'year') {
       },
     };
   }
-  if (unit === 'day' && period.end.diff(first, 'day') < 31) {
-    return { maxTicksLimit: 7, maxRotation: 40 };
+  const lastDay = period.end.diff(first, 'day');
+  if (unit === 'day' && lastDay < 31) {
+    // Both endpoints stay visible. Round from each edge to leave room for inward-facing labels.
+    const quarter = Math.round(lastDay / 4);
+    const days = new Set([0, quarter, Math.round(lastDay / 2), lastDay - quarter, lastDay]);
+    return {
+      autoSkip: false,
+      align: 'inner' as const,
+      maxRotation: 0,
+      callback(value: number | string) {
+        const index = Number(value);
+        return days.has(index) ? first.add(index, 'day').format('DD.MM') : null;
+      },
+    };
   }
   return {
     autoSkip: false,

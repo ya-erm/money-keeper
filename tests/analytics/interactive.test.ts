@@ -706,6 +706,20 @@ test('chart colors open from badges and the menu and keep the selected slice', a
   await expect(sector).toHaveAttribute('stroke', String(original));
 });
 
+test('one-month balance uses the full width for horizontal dates', async ({ page }, info) => {
+  await page.clock.setSystemTime('2024-02-22T10:15:00Z');
+  await openPathAsync(page, '/analytics/balance');
+  const picker = page.getByTestId('PeriodPicker');
+  await picker.click();
+  await button(page, '1 мес.').click();
+  await button(page, 'Применить').click();
+  await expect(picker).toHaveText('1 мес.');
+  await expect(page.locator('.modal-background')).toHaveCount(0);
+  await page.screenshot({ path: info.outputPath('one-month-390.png'), animations: 'disabled' });
+  await button(page, 'Скрыть суммы').click();
+  await page.screenshot({ path: info.outputPath('one-month-hidden-390.png'), animations: 'disabled' });
+});
+
 test('multi-year balance keeps the first horizontal month label inside the plot', async ({ page }, info) => {
   await openPathAsync(page, '/analytics/balance');
   await button(page, 'Скрыть суммы').click();
