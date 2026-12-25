@@ -179,6 +179,7 @@ export const enDict: Dictionary = {
   'accounts.at_maturity': 'At maturity',
   'accounts.term_income': 'Interest for the term',
   'accounts.monthly_income': 'Monthly average',
+  'accounts.annualized_income': 'Annualized interest',
   'accounts.annual_income': 'Annual interest',
   'accounts.estimate_note': 'Assumes a constant balance and rate, without compounding or tax.',
   'accounts.estimate_term': 'To estimate interest, enter the term in months or both dates in the deposit settings.',

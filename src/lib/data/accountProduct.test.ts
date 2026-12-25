@@ -40,9 +40,25 @@ describe('simple interest estimates', () => {
     });
   });
 
+  it('shows comparable monthly and annual interest regardless of the deposit term', () => {
+    for (const termMonths of [6, 12, 18]) {
+      expect(estimateInterest({ ...deposit, termMonths }, 120000)).toMatchObject({
+        monthly: 1200,
+        annual: 14400,
+        interest: 1200 * termMonths,
+      });
+    }
+  });
+
   it('counts exact calendar days for an irregular term, overriding a stale month count', () => {
     const product = { ...deposit, openedOn: '2024-02-28', maturesOn: '2024-03-01', termMonths: 1 };
-    expect(estimateInterest(product, 36500)).toMatchObject({ days: 2, interest: 24, total: 36524 });
+    expect(estimateInterest(product, 36500)).toMatchObject({
+      days: 2,
+      interest: 24,
+      total: 36524,
+      monthly: 365,
+      annual: 4380,
+    });
   });
 
   it('does not invent a deposit term or forecast invalid dates and missing rates', () => {

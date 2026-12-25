@@ -33,10 +33,11 @@
         {#if estimate.type === 'deposit'}
           <dt>{$translate('accounts.term_income')}</dt>
           <dd>{formatMoney(estimate.interest, { currency, withSign: true })}</dd>
-        {:else}
-          <dt>{$translate('accounts.annual_income')}</dt>
-          <dd>{formatMoney(estimate.annual, { currency })}</dd>
+          <dt>{$translate('accounts.monthly_income')}</dt>
+          <dd>{formatMoney(estimate.monthly, { currency })}</dd>
         {/if}
+        <dt>{$translate(estimate.type === 'deposit' ? 'accounts.annualized_income' : 'accounts.annual_income')}</dt>
+        <dd>{formatMoney(estimate.annual, { currency })}</dd>
       </dl>
       <p>
         {#if estimate.type === 'deposit' && estimate.days}

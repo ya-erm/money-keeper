@@ -144,6 +144,7 @@ export type Messages =
   | 'accounts.at_maturity'
   | 'accounts.term_income'
   | 'accounts.monthly_income'
+  | 'accounts.annualized_income'
   | 'accounts.annual_income'
   | 'accounts.estimate_note'
   | 'accounts.estimate_term'

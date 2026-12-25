@@ -4,7 +4,7 @@
 
 ### Added
 
-- Tap the rate on an account card to estimate the balance at deposit maturity or monthly and yearly interest on savings. Estimates stay hidden while the balance is hidden.
+- Tap the rate on an account card to estimate monthly and yearly interest on deposits and savings. Deposits also show interest for the term and the balance at maturity. Estimates stay hidden while the balance is hidden.
 
 ## 2.46.0 - 2026-12-20
 

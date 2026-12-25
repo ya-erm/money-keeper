@@ -69,7 +69,8 @@ export function estimateInterest(product: AccountProduct, balance: number) {
   if (rate == null || !Number.isFinite(rate) || rate < 0 || !Number.isFinite(balance)) return;
   const annual = (Math.max(0, balance) * rate) / 100;
   if (!Number.isFinite(annual)) return;
-  if (product.type === 'savings') return { type: product.type, annual, monthly: annual / 12 };
+  const monthly = annual / 12;
+  if (product.type === 'savings') return { type: product.type, annual, monthly };
 
   const { openedOn, maturesOn, termMonths } = product;
   let months = termMonths;
@@ -88,5 +89,5 @@ export function estimateInterest(product: AccountProduct, balance: number) {
   const interest = annual * years;
   const total = balance + interest;
   if (!Number.isFinite(total)) return;
-  return { type: product.type, interest, total, months, days };
+  return { type: product.type, interest, total, months, days, monthly, annual };
 }

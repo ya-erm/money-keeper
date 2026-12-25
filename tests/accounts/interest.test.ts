@@ -54,7 +54,13 @@ test('interest estimates on account cards use the visible balance and never expo
   await capture('deposit-card-390');
   await button('На полгода').click();
   await expect(dialog.locator('strong')).toHaveText('127 200 RUB');
-  await expect(dialog.locator('dd')).toHaveText(['120 000 RUB', '+7 200 RUB']);
+  await expect(dialog.locator('dt')).toHaveText([
+    'Текущая сумма',
+    'Проценты за срок',
+    'В среднем за месяц',
+    'В пересчёте на год',
+  ]);
+  await expect(dialog.locator('dd')).toHaveText(['120 000 RUB', '+7 200 RUB', '1 200 RUB', '14 400 RUB']);
   await expect(dialog).toContainText('01.01.2024 – 01.07.2024');
   await capture('deposit-390');
   await dialog.getByRole('button', { name: 'Закрыть' }).click();

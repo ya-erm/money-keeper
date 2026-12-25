@@ -180,6 +180,7 @@ export const ruDict: Dictionary = {
   'accounts.at_maturity': 'К концу срока',
   'accounts.term_income': 'Проценты за срок',
   'accounts.monthly_income': 'В среднем за месяц',
+  'accounts.annualized_income': 'В пересчёте на год',
   'accounts.annual_income': 'Доход за год',
   'accounts.estimate_note': 'При неизменном остатке и ставке, без капитализации и налогов.',
   'accounts.estimate_term': 'Для расчёта укажите срок в месяцах или обе даты в настройках вклада.',
