@@ -39,12 +39,9 @@
         <dt>{$translate(estimate.type === 'deposit' ? 'accounts.annualized_income' : 'accounts.annual_income')}</dt>
         <dd>{formatMoney(estimate.annual, { currency })}</dd>
       </dl>
-      <p>
-        {#if estimate.type === 'deposit' && estimate.days}
-          {$translate('accounts.estimate_days', { values: { days: estimate.days } })}
-        {/if}
-        {$translate('accounts.estimate_note')}
-      </p>
+      {#if estimate.type === 'deposit' && estimate.days}
+        <p>{$translate('accounts.estimate_days', { values: { days: estimate.days } })}</p>
+      {/if}
     {/if}
     <Button text={$translate('common.close')} onClick={onClose} />
   </div>

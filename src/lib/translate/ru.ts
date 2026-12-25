@@ -182,7 +182,6 @@ export const ruDict: Dictionary = {
   'accounts.monthly_income': 'В среднем за месяц',
   'accounts.annualized_income': 'В пересчёте на год',
   'accounts.annual_income': 'Доход за год',
-  'accounts.estimate_note': 'При неизменном остатке и ставке, без капитализации и налогов.',
   'accounts.estimate_term': 'Для расчёта укажите срок в месяцах или обе даты в настройках вклада.',
   'accounts.estimate_days': 'Срок — {days} дн., в году принято 365 дней.',
   'accounts.term': 'Срок, мес.',
