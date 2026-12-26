@@ -10,6 +10,7 @@ export type ExpenseCategoryPreview = {
   name: string;
   color?: string;
   amount: number;
+  missingRate?: boolean;
   percentage: number;
 };
 
@@ -53,6 +54,7 @@ export function getExpenseCategoriesPreview(
       name: transaction.category.name,
       color: transaction.category.color,
       amount: (current?.amount ?? 0) + amount,
+      ...((current?.missingRate || (ownAmount !== 0 && amount === 0)) && { missingRate: true }),
     });
   }
 

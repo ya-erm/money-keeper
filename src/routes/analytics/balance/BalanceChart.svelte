@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { conversionRates } from '#lib/currencies/conversionRates.js';
   import dayjs from 'dayjs';
   import PeriodPicker from '../PeriodPicker.svelte';
   import { preset, bucketUnit, calendarTicks } from '../period';
@@ -7,31 +8,18 @@
   import Button from '@ya-erm/svelte-ui/Button';
   import Icon from '@ya-erm/svelte-ui/Icon';
 
-  import {
-    accountsStore,
-    currencyRatesStore,
-    memberSettingsStore,
-    operationsStore,
-    settingsStore,
-  } from '#lib/data/index.js';
+  import { accountsStore, memberSettingsStore, operationsStore, settingsStore } from '#lib/data/index.js';
   import { type Account } from '#lib/data/interfaces.js';
   import { translate } from '#lib/translate/index.js';
   import SubScreen from '#lib/ui/layout/SubScreen.svelte';
 
-  import {
-    findRate,
-    formatHiddenMoney,
-    formatMoney,
-    hasHiddenBalanceAccount,
-    isBalanceHidden,
-  } from '#lib/utils/index.js';
+  import { formatHiddenMoney, formatMoney, hasHiddenBalanceAccount, isBalanceHidden } from '#lib/utils/index.js';
 
   import BalanceChartLegend from './BalanceChartLegend.svelte';
   import Chart from './Chart.svelte';
   import { getAccountBalanceChartData } from './chartData';
   import { analyticsBalancesVisibilityMode } from '../store';
 
-  $: currencyRates = $currencyRatesStore ?? [];
   $: accounts = $accountsStore ?? [];
   $: operations = $operationsStore ?? [];
   $: settings = $memberSettingsStore;
@@ -48,9 +36,7 @@
     .sort((a, b) => getAccountOrder(a) - getAccountOrder(b))
     .reverse();
 
-  $: mainCurrency = settings?.currency ?? 'USD';
-
-  $: findRateFn = (currency: string) => findRate(currencyRates, mainCurrency, currency);
+  $: ({ mainCurrency, getRate } = $conversionRates);
 
   let period = preset(12, dayjs(), true);
   $: step = bucketUnit(period, true);
@@ -77,7 +63,7 @@
     startDate: period.start,
     step,
     endDate: period.end,
-    findRateFn,
+    findRateFn: getRate,
   });
 </script>
 

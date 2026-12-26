@@ -1,30 +1,18 @@
 <script lang="ts">
+  import { conversionRates } from '#lib/currencies/conversionRates.js';
   import dayjs from 'dayjs';
   import { localAccountBalancesHidden } from '#lib/accountBalanceVisibility.js';
-  import {
-    accountsStore,
-    currencyRatesStore,
-    memberSettingsStore,
-    operationsStore,
-    settingsStore,
-  } from '#lib/data/index.js';
+  import { accountsStore, operationsStore, settingsStore } from '#lib/data/index.js';
   import { translate } from '#lib/translate/index.js';
-  import { findRate, formatMoney } from '#lib/utils/index.js';
+  import { formatMoney } from '#lib/utils/index.js';
 
   import { getAccountsPreview } from './accountPreview';
 
   const fallbackColors = ['#2997d6', '#23a455', '#f3aa18'];
   const otherColor = '#a8adb4';
 
-  $: mainCurrency = $memberSettingsStore?.currency ?? 'USD';
-  $: preview = getAccountsPreview(
-    $accountsStore,
-    $operationsStore,
-    (currency) => findRate($currencyRatesStore, mainCurrency, currency),
-    dayjs(),
-    3,
-    $localAccountBalancesHidden,
-  );
+  $: ({ mainCurrency, getRate } = $conversionRates);
+  $: preview = getAccountsPreview($accountsStore, $operationsStore, getRate, dayjs(), 3, $localAccountBalancesHidden);
   $: items = [
     ...preview.accounts.map((account, index) => ({
       ...account,

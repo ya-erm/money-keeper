@@ -1,5 +1,24 @@
 # Changelog
 
+## 2.46.3 - 2026-12-26
+
+### Changed
+
+- On the Analytics overview, the exchange rate warning collapses into a button on the left of the header. Tap it to reopen the warning.
+- The account chart now shows just the amount in the center until you select a slice. Removed the note below the chart.
+
+## 2.46.2 - 2026-12-26
+
+### Added
+
+- Collapse the missing exchange rate warning into a round button beside the category chart. Tap it to show the warning and set a rate. The animation respects reduced motion settings.
+
+## 2.46.1 - 2026-12-26
+
+### Fixed
+
+- Analytics now refreshes when exchange rates load. When a rate is missing, category totals show a dash instead of a false zero. You can set the missing rate directly in analytics.
+
 ## 2.46.0 - 2026-12-20
 
 ### Added

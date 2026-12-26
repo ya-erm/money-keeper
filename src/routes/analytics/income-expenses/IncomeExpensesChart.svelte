@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { conversionRates } from '#lib/currencies/conversionRates.js';
   import PeriodPicker from '../PeriodPicker.svelte';
   import { preset, bucketUnit, calendarTicks } from '../period';
   import { incomeSeries, netColor } from './series';
@@ -7,10 +8,10 @@
   import Button from '@ya-erm/svelte-ui/Button';
   import Icon from '@ya-erm/svelte-ui/Icon';
 
-  import { currencyRatesStore, memberSettingsStore, operationsStore, settingsStore } from '#lib/data/index.js';
+  import { operationsStore, settingsStore } from '#lib/data/index.js';
   import { translate } from '#lib/translate/index.js';
   import HiddenMoney from '#lib/ui/HiddenMoney.svelte';
-  import { findRate, formatMoney } from '#lib/utils/index.js';
+  import { formatMoney } from '#lib/utils/index.js';
   import { formatHiddenMoney } from '#lib/utils/formatHiddenMoney.js';
 
   import Chart from '../balance/Chart.svelte';
@@ -41,14 +42,10 @@
   const incomeLineGradient = createLineGradient('rgba(22, 163, 74, 0.28)', 'rgba(22, 163, 74, 0)', '#16a34a');
   const expensesLineGradient = createLineGradient('rgba(220, 38, 38, 0.26)', 'rgba(220, 38, 38, 0)', '#dc2626');
 
-  $: currencyRates = $currencyRatesStore;
-  $: settings = $memberSettingsStore;
   $: operations = $operationsStore;
 
-  $: mainCurrency = settings?.currency ?? 'USD';
+  $: ({ mainCurrency, getRate } = $conversionRates);
   $: balancesHidden = $settingsStore.hideBalances ?? false;
-
-  $: findRateFn = (currency: string) => findRate(currencyRates, mainCurrency, currency);
 
   let period = preset(12);
   const modes = ['line', 'bar', 'net'] as const;
@@ -57,7 +54,7 @@
   $: isLineChart = mode === 'line';
   $: nextLabel = $translate(isLineChart ? 'analytics.bars' : net ? 'analytics.lines' : 'analytics.show_net');
   $: unit = bucketUnit(period);
-  $: stats = incomeSeries(operations, period, findRateFn, $localAccountBalancesHidden);
+  $: stats = incomeSeries(operations, period, getRate, $localAccountBalancesHidden);
   $: differences = stats.map((item) => Number((item.income - item.expenses).toFixed(8)));
   $: balanceDiff = differences.reduce((sum, value) => sum + value, 0);
   function changeChartType() {
