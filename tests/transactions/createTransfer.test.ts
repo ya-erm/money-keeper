@@ -40,7 +40,6 @@ test.describe('Transactions. Create. Transfer', () => {
   });
 
   test('create transfer between imported accounts', async ({ page }) => {
-    await openPathAsync(page);
     await importMockDataAsync(page);
 
     await page.goto('/accounts', { waitUntil: 'networkidle' });

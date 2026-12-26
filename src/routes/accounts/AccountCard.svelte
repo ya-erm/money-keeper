@@ -101,7 +101,13 @@
     {/if}
   </button>
   <div class="flex footer items-center w-full">
-    {#if account.product}<AccountProductDetails product={account.product} />{/if}
+    {#if account.product}
+      <AccountProductDetails
+        product={account.product}
+        balance={balancesHidden ? null : balance}
+        currency={account.currency}
+      />
+    {/if}
   </div>
 </div>
 

@@ -73,20 +73,6 @@
             on:input={(e) => (draft.avatarColor = e.currentTarget.value)}
           /></label
         >
-        <div class="options">
-          <button
-            type="button"
-            aria-pressed={!draft.avatarColor}
-            data-testId="ParticipantAutomaticColor"
-            on:click={() => (draft.avatarColor = undefined)}>{$translate('wallets.avatar_auto_color')}</button
-          >
-          <button
-            type="button"
-            aria-pressed={draft.avatarColor === 'transparent'}
-            data-testId="AvatarTransparent"
-            on:click={() => (draft.avatarColor = 'transparent')}>{$translate('wallets.avatar_transparent')}</button
-          >
-        </div>
       </div>
     </div>
     <CategoryIcons
@@ -119,8 +105,7 @@
   .colors {
     width: 100%;
   }
-  label,
-  .options {
+  label {
     display: flex;
     align-items: center;
     justify-content: space-between;
@@ -144,23 +129,5 @@
     border: none;
     background: none;
     cursor: pointer;
-  }
-  button {
-    color: var(--active-color);
-    background: none;
-    border: 1px solid var(--border-color);
-    border-radius: 0.7rem;
-    min-height: 2.5rem;
-    flex: 1;
-    font: inherit;
-    font-size: 0.9rem;
-    cursor: pointer;
-  }
-  button[aria-pressed='true'] {
-    border-color: var(--active-color);
-    background: var(--header-background-color);
-  }
-  .options {
-    margin-top: 0.5rem;
   }
 </style>

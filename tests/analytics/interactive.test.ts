@@ -1,5 +1,5 @@
 import { expect, test } from '@tests/fixtures';
-import { importMockDataAsync, openPathAsync } from '@tests/helpers';
+import { seedGuest, openPathAsync } from '@tests/helpers';
 import type { Page } from '@playwright/test';
 
 test.use({ locale: 'ru-RU', viewport: { width: 390, height: 844 }, hasTouch: true });
@@ -69,9 +69,32 @@ test.beforeEach(async ({ page }) => {
   page.on('pageerror', (error) => {
     throw error;
   });
-  await importMockDataAsync(page, data);
+  await seedGuest(page, data);
 });
 const button = (page: Page, name: string) => page.getByRole('button', { name, exact: true });
+
+// The switch updates before the asynchronous IndexedDB write. Wait for persistence before navigating.
+async function expectSavedSetting(
+  page: Page,
+  key: 'showCategoryColors' | 'showOperationWalletColors',
+  enabled: boolean,
+) {
+  await expect
+    .poll(() =>
+      page.evaluate(async (key) => {
+        const modulePath = '/src/lib/data/useDB.ts';
+        const { useDB } = await import(modulePath);
+        const db = await useDB();
+        try {
+          return (await db.get('globalSettings', 'global'))?.[key];
+        } finally {
+          db.close();
+        }
+      }, key),
+    )
+    .toBe(enabled);
+}
+
 test('category slices, detail, wallet selection and month gestures match the list', async ({ page }, info) => {
   await openPathAsync(page, '/analytics/categories');
   const menu = button(page, 'Настройки аналитики');
@@ -170,7 +193,12 @@ test('wallet distribution survives a return without a participant and only keybo
   const distribution = page.getByRole('checkbox', { name: 'Распределение по кошелькам' });
   const food = page.locator('li[data-id=food]');
   const bars = food.locator('.wallet-distribution');
-  const apply = button(page, 'Применить');
+  const applyFilter = async () => {
+    const apply = button(page, 'Применить');
+    await apply.tap();
+    // The list updates optimistically. The dialog closes after the filter is saved.
+    await expect(apply).toBeHidden();
+  };
   const openFilter = async () => {
     await menu.tap();
     await filter.tap();
@@ -185,12 +213,12 @@ test('wallet distribution survives a return without a participant and only keybo
   await openFilter();
   await expect(distribution).toBeChecked();
   await distribution.uncheck();
-  await apply.tap();
+  await applyFilter();
   await expect(bars).toHaveCount(0);
   const originalHeight = await food.evaluate((row) => row.getBoundingClientRect().height);
   await openFilter();
   await distribution.check();
-  await apply.tap();
+  await applyFilter();
   await expect(bars).toBeVisible();
   const gap = await bars.evaluate((bar) => {
     const name = bar.closest('li')?.querySelector('.category > span:last-child');
@@ -213,10 +241,13 @@ test('wallet distribution survives a return without a participant and only keybo
   await page.screenshot({ path: info.outputPath('wallet-restored-390.png'), animations: 'disabled' });
   await distribution.uncheck();
   await button(page, 'Отмена').tap();
+  // Finish closing the previous dialog before reopening it from the keyboard.
+  await expect(page.locator('.modal-background')).toHaveCount(0);
   await expect(bars).toBeVisible();
   await expect(menu).toHaveCSS('outline-style', 'none');
 
   await menu.press('Enter');
+  await expect(filter).toBeVisible();
   await filter.press('Enter');
   await expect(distribution).toBeChecked();
   await page.keyboard.press('Escape');
@@ -229,7 +260,7 @@ test('wallet distribution survives a return without a participant and only keybo
   await expect(clear).toBeDisabled();
   await expect(distribution).toBeChecked();
   await page.getByRole('checkbox', { name: 'Личный', exact: true }).check();
-  await apply.tap();
+  await applyFilter();
   await expect(food.locator('.amount')).toHaveText('-110 USD');
   await openPathAsync(page, '/analytics/categories');
   await expect(food.locator('.amount')).toHaveText('-110 USD');
@@ -239,7 +270,7 @@ test('wallet distribution survives a return without a participant and only keybo
   await expect(page.getByRole('checkbox', { name: 'Личный', exact: true })).toBeChecked();
   await button(page, 'Выбрать все').tap();
   await distribution.uncheck();
-  await apply.tap();
+  await applyFilter();
   await page.reload();
   await expect(food.locator('.amount')).toHaveText('-400 USD');
   await expect(bars).toHaveCount(0);
@@ -423,6 +454,7 @@ test('wallet outline preview uses wallet colors and follows both appearance swit
   await page.screenshot({ path: info.outputPath('wallet-preview-390.png'), animations: 'disabled' });
   await toggle.click();
   await expect(rings).toHaveCount(0);
+  await expectSavedSetting(page, 'showOperationWalletColors', false);
   await page.reload();
   await expect(preview).toBeVisible();
   await expect(rings).toHaveCount(0);
@@ -471,7 +503,7 @@ test('account chart follows the grouping and returns to the original bar', async
 test('account chart with an overdraft keeps only the amount and leaves the full total in the table', async ({
   page,
 }, info) => {
-  await importMockDataAsync(
+  await seedGuest(
     page,
     JSON.stringify({
       accounts: [{ id: 'overdraft', name: 'Кредитная карта', currency: 'USD' }],
@@ -505,23 +537,19 @@ for (const path of ['balance', 'income-expenses'])
       await expect(chart).toHaveAttribute('data-mode', 'line');
       await button(page, 'Показать столбики').click();
       await expect(chart).toHaveAttribute('data-mode', 'bar');
-      await page.waitForTimeout(1100);
-      await page.screenshot({ path: info.outputPath('comparison-390.png'), animations: 'disabled' });
+      await expect(page.locator('canvas')).toBeVisible();
       await button(page, 'Показать результат').click();
       await expect(chart).toHaveAttribute('data-mode', 'net');
-      await page.waitForTimeout(1100);
-      await page.screenshot({ path: info.outputPath('result-390.png'), animations: 'disabled' });
+      await expect(page.locator('canvas')).toBeVisible();
       await button(page, 'Скрыть суммы').click();
       await button(page, 'Показать линии').click();
       await expect(chart).toHaveAttribute('data-mode', 'line');
       await expect(page.locator('.summary')).toContainText('******');
       await button(page, 'Показать суммы').click();
-      await page.waitForTimeout(1100);
-      await page.screenshot({ path: info.outputPath('lines-390.png'), animations: 'disabled' });
+      await expect(page.locator('canvas')).toBeVisible();
     }
     if (path === 'balance') {
-      await page.waitForTimeout(1050);
-      await page.screenshot({ path: info.outputPath('monthly-390.png'), animations: 'disabled' });
+      await expect(page.locator('canvas')).toBeVisible();
     }
     await picker.click();
     const dialog = page.getByRole('dialog', { name: 'Период' });
@@ -555,8 +583,6 @@ for (const path of ['balance', 'income-expenses'])
     await apply.click();
     await expect(picker).toContainText('19.10.2023 – 02.02.2024');
     await expect(page.locator('canvas')).toBeVisible();
-    await page.waitForTimeout(1050);
-    await page.screenshot({ path: info.outputPath(path + '-390.png'), animations: 'disabled' });
     await picker.click();
     await button(page, '6 мес.').click();
     await apply.click();
@@ -605,24 +631,7 @@ test('category colors are saved, shared across analytics and resettable', async 
   const toggle = button(page, 'Цветные значки категорий');
   const toggleColors = async (enabled: boolean) => {
     await toggle.click();
-    // A hard navigation can interrupt the IndexedDB write after the switch already changed.
-    await expect
-      .poll(() =>
-        page.evaluate(async () => {
-          const db = await new Promise<IDBDatabase>((resolve, reject) => {
-            const request = indexedDB.open('mk-2');
-            request.onsuccess = () => resolve(request.result);
-            request.onerror = () => reject(request.error);
-          });
-          const read = db.transaction('globalSettings').objectStore('globalSettings').get('global');
-          db.close();
-          return new Promise<boolean>((resolve, reject) => {
-            read.onsuccess = () => resolve(read.result?.showCategoryColors);
-            read.onerror = () => reject(read.error);
-          });
-        }),
-      )
-      .toBe(enabled);
+    await expectSavedSetting(page, 'showCategoryColors', enabled);
   };
   await openPathAsync(page, '/settings/appearance');
   await toggleColors(true);
@@ -636,7 +645,6 @@ test('category colors are saved, shared across analytics and resettable', async 
   await expect(code).toHaveValue(String(automatic));
   await expect(colors).toHaveAttribute('aria-expanded', 'false');
   await expect(editor.locator('.swatch')).toHaveCount(0);
-  await page.waitForTimeout(330);
   await page.screenshot({ path: info.outputPath('compact-color-390.png'), animations: 'disabled' });
   await code.fill('#12');
   await save.click();
@@ -673,7 +681,6 @@ test('category colors are saved, shared across analytics and resettable', async 
   await expect(editor).toBeVisible();
   await expect(code).toHaveCount(0);
   await expect(colors).toHaveCount(0);
-  await page.waitForTimeout(330);
   await page.screenshot({ path: info.outputPath('category-neutral-390.png'), animations: 'disabled' });
   await save.click();
   await expect(editor).toHaveCount(0);
@@ -740,7 +747,6 @@ test('chart colors open from badges and the menu and keep the selected slice', a
   await dialog.locator('[aria-label="#328bd8"]').click();
   await expect(dialog.locator('.previews')).toHaveCount(0);
   await expect(dialog.locator('input[type=color]')).toHaveValue('#328bd8');
-  await page.waitForTimeout(330);
   await page.screenshot({ path: info.outputPath('chart-palette-390.png'), animations: 'disabled' });
   await button(page, 'Отмена').click();
   await expect(dialog).toHaveCount(0);
@@ -768,7 +774,6 @@ test('chart colors open from badges and the menu and keep the selected slice', a
   await expect(badge).toHaveCSS('color', 'rgb(255, 255, 255)');
   await badge.click();
   await expect(dialog.locator('.auto')).toBeVisible();
-  await page.waitForTimeout(330);
   await page.screenshot({ path: info.outputPath('palette-dark-390.png'), animations: 'disabled' });
   await dialog.locator('.auto').click();
   await button(page, 'Сохранить').click();
@@ -797,6 +802,6 @@ test('multi-year balance keeps the first horizontal month label inside the plot'
   await page.locator('input[name=to]').fill('2026-12-21');
   await button(page, 'Применить').click();
   await expect(page.getByTestId('PeriodPicker')).toContainText('01.01.2023');
-  await page.waitForTimeout(1100);
+  await expect(page.locator('canvas')).toBeVisible();
   await page.screenshot({ path: info.outputPath('long-period-390.png'), animations: 'disabled' });
 });

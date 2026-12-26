@@ -1,6 +1,6 @@
 import type { Page } from '@playwright/test';
 import { test, expect } from '@tests/fixtures';
-import { importMockDataAsync, selectCurrency } from '@tests/helpers';
+import { seedGuest, importMockDataAsync, selectCurrency } from '@tests/helpers';
 
 test.use({ locale: 'ru-RU', actionTimeout: 10000 });
 test.setTimeout(90000);
@@ -50,11 +50,8 @@ async function seed(page: Page, variant: 'normal' | 'empty' | 'archived' | 'dele
     data.accounts[1].deleted = true;
     data.walletTransfers[0].unallocatedAccountId = 'b';
   }
-  await importMockDataAsync(page, JSON.stringify(data));
-  await page.goto('/settings/participants', { waitUntil: 'networkidle' });
-  await page.getByTestId('ParticipantPicker').selectOption('alex');
-  await expect(page.getByTestId('ParticipantPicker')).toBeEnabled();
-  await page.goto('/wallets', { waitUntil: 'networkidle' });
+  await seedGuest(page, JSON.stringify(data), 'alex');
+  await page.goto('/wallets');
 }
 
 async function openOverview(page: Page) {

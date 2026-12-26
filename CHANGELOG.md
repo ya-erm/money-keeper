@@ -1,9 +1,21 @@
 # Changelog
 
-## 2.48.1 - 2026-12-26
+## 2.48.2 - 2026-12-26
 
-- Participants and debt contacts can choose initials, an icon or a photo with a custom, automatic or transparent background. Photos are cropped to 512 × 512 and stored privately as WebP at quality 95.
+- Participants and debt contacts can choose initials, an icon or a photo with a custom background. Photos are cropped to 512 × 512 and stored privately as WebP at quality 95.
 - Preview avatar colors and initials in the picker and drag or zoom a photo before applying the circular crop.
+
+## 2.47.3 - 2026-12-26
+
+### Added
+
+- Tap the rate on an account card to estimate monthly and yearly interest on deposits and savings. Deposits show the term above the balance at maturity. Estimates stay hidden while the balance is hidden.
+
+## 2.46.5 - 2026-12-26
+
+### Fixed
+
+- Serbian NIS fuel receipts now populate purchase items when a tax label wraps across printed lines. Fractional quantities, prices and totals are preserved and checked against the receipt amount.
 
 ## 2.46.4 - 2026-12-26
 

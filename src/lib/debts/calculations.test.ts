@@ -35,6 +35,25 @@ const payment = (changes: Partial<TransactionViewModel> = {}): TransactionViewMo
 });
 
 describe('debt accounting', () => {
+  for (const direction of ['IN', 'OUT'] as const) {
+    it.each(['manual', 'transaction'])('reverses a balance with one %s overpayment (' + direction + ')', (method) => {
+      const sign = direction === 'IN' ? 1 : -1;
+      const base = { contactId: 'anna', currency: 'EUR', date: '2026-11-01' };
+      const loan = { ...base, id: 'loan', amount: sign * 92 };
+      const repayment = payment({
+        amount: 150,
+        category: { id: 'return', name: 'Return', type: direction },
+        debt: { kind: 'repayment', shares: [{ contactId: 'anna', amount: 150 }] },
+      });
+      const entries =
+        method === 'manual'
+          ? debtEntries([], [loan, { ...base, id: 'return', kind: 'repayment', amount: -sign * 150 }])
+          : debtEntries([repayment], [loan]);
+      expect(entries.filter((entry) => entry.kind === 'repayment')).toHaveLength(1);
+      expect(contactBalances(entries, 'anna')).toEqual({ EUR: -sign * 58 });
+    });
+  }
+
   it('records a EUR debt paid in RSD and calculates personal expenses using the recorded exchange amounts', () => {
     const operation = payment({
       amount: 238,

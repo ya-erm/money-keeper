@@ -1,5 +1,5 @@
 import { test, expect } from '@tests/fixtures';
-import { importMockDataAsync, moveSortItemUp, selectCurrency } from '@tests/helpers';
+import { seedGuest, importMockDataAsync, moveSortItemUp, selectCurrency } from '@tests/helpers';
 import { fileURLToPath } from 'node:url';
 
 test.use({ locale: 'ru-RU' });
@@ -61,10 +61,7 @@ test.beforeEach(async ({ page }) => {
     throw error;
   });
   await page.clock.setSystemTime('2026-11-22T12:00:00Z');
-  await importMockDataAsync(page, backup);
-  await page.goto('/settings/participants');
-  await page.getByTestId('ParticipantPicker').selectOption('alex');
-  await expect(page.getByTestId('ParticipantPicker')).toBeEnabled();
+  await seedGuest(page, backup, 'alex');
   await page.goto('/wallets');
 });
 

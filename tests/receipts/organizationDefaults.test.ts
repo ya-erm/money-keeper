@@ -3,7 +3,7 @@ import type { Page, Route } from '@playwright/test';
 import type { Category, Transaction, WithOwner } from '#lib/data/interfaces.js';
 import type { ReceiptDetails } from '#lib/receipts/serbianReceipt.js';
 import { expect, test } from '@tests/fixtures';
-import { importMockDataAsync, openPathAsync } from '@tests/helpers';
+import { seedGuest, importMockDataAsync, openPathAsync } from '@tests/helpers';
 import { mockData } from '@tests/mock';
 
 const receiptUrl = readFileSync(
@@ -53,7 +53,7 @@ async function seed(
   data.categories.push(...extraCategories);
   if (deletedCategory)
     data.categories.push({ id: 'deleted-category', name: 'Old category', type: 'OUT', deleted: true });
-  await importMockDataAsync(page, JSON.stringify(data));
+  await seedGuest(page, JSON.stringify(data));
 }
 
 async function openReadyPath(page: Page, path: string) {
@@ -119,7 +119,6 @@ test.beforeEach(async ({ page }) => {
     }
   });
   await page.route('**/api/receipts/serbia', (route) => route.fulfill({ json: details() }));
-  await openPathAsync(page);
 });
 
 test('remembers the organization separately through save, reload, edit and JSON export/import', async ({ page }) => {

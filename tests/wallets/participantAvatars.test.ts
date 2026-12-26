@@ -64,7 +64,7 @@ test('saves participant avatar color and icon through reload and JSON export/imp
   await page.screenshot({ path: testInfo.outputPath('participant-avatar-list-390px.png') });
 });
 
-test('new participants can choose a custom icon and restore initials and automatic color', async ({ page }) => {
+test('new participants can choose a custom icon and restore initials while keeping their color', async ({ page }) => {
   await seed(page);
   await page.goto('/settings/participants/create', { waitUntil: 'networkidle' });
   await page.locator('[name=participant-name]').fill('Jane Doe');
@@ -82,7 +82,7 @@ test('new participants can choose a custom icon and restore initials and automat
   await page.getByTestId('ParticipantIconPicker').getByRole('button', { name: 'Recommended', exact: true }).click();
   await page.getByTestId('ParticipantIconPicker').locator('[data-testid=IconChoice][data-id=none]').click();
   await expect(picker.locator('[data-id=none]')).toHaveText('JD');
-  await page.getByTestId('ParticipantAutomaticColor').click();
+  await expect(picker.getByRole('button', { name: /Automatic color|No background/ })).toHaveCount(0);
   await page.getByTestId('ApplyAvatar').click();
   await expect(page.getByTestId('ParticipantAvatar')).toHaveText('JD');
   await expect(page.getByTestId('ParticipantAvatar')).not.toHaveAttribute('data-icon');
@@ -94,7 +94,7 @@ test('new participants can choose a custom icon and restore initials and automat
   const data = await exportData(page);
   const saved = data.participants.find((item: { name: string }) => item.name === 'Jane Doe');
   expect(saved).toBeDefined();
-  expect(saved).not.toHaveProperty('avatarColor');
+  expect(saved.avatarColor).toBe('#000000');
   expect(saved).not.toHaveProperty('avatarIcon');
 });
 

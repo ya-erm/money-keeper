@@ -3,7 +3,7 @@ import type { Page } from '@playwright/test';
 import type { Transaction } from '#lib/data/interfaces.js';
 import type { ReceiptDetails } from '#lib/receipts/serbianReceipt.js';
 import { expect, test } from '@tests/fixtures';
-import { importMockDataAsync } from '@tests/helpers';
+import { seedGuest, importMockDataAsync } from '@tests/helpers';
 import { mockData } from '@tests/mock';
 
 const receiptUrl = readFileSync(
@@ -45,7 +45,7 @@ async function seed(page: Page, operations: Transaction[] = []) {
   data.accounts.push({ id: 'receipt-account', name: 'T_RSD', currency: 'RSD' });
   data.operations = operations;
   data.knownPlaces = [place, otherPlace];
-  await importMockDataAsync(page, JSON.stringify(data));
+  await seedGuest(page, JSON.stringify(data));
 }
 
 async function openForm(page: Page, id?: string) {
