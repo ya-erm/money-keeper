@@ -47,6 +47,32 @@ test('explains missing rates and recalculates existing purchases after correctin
   await expect(page.getByRole('region', { name: 'По комментариям' })).not.toContainText('0 RSD');
   await page.screenshot({ path: info.outputPath('missing-rate-390.png'), animations: 'disabled' });
 
+  const collapse = page.getByRole('button', { name: 'Свернуть предупреждение о курсах валют' });
+  const expand = page.getByRole('button', { name: 'Развернуть предупреждение о курсах валют' });
+  const notice = page.locator('.notice');
+  const row = page.locator('li[data-id=food]');
+  const rowTop = () => row.evaluate((el) => el.getBoundingClientRect().top);
+  const start = await rowTop();
+  const height = await notice.evaluate((el) => el.getBoundingClientRect().height);
+  await collapse.click();
+  await expect(expand).toHaveAttribute('aria-expanded', 'false');
+  await expect(warning).toHaveCount(0);
+  await expect(notice).toHaveCSS('height', '0px');
+  const circle = await expand.boundingBox();
+  const chart = await page.getByTestId('RingChart').boundingBox();
+  if (!circle || !chart) throw new Error('Missing rate button or chart');
+  expect(circle.width).toBe(44);
+  expect(circle.height).toBe(44);
+  expect(circle.x + circle.width).toBeLessThan(chart.x);
+  expect(circle.y + circle.height).toBeLessThanOrEqual(chart.y + chart.height);
+  expect(await rowTop()).toBeCloseTo(start - height, 0);
+  await page.screenshot({ path: info.outputPath('collapsed-rate-390.png'), animations: 'disabled' });
+  await expand.click();
+  await expect(collapse).toHaveAttribute('aria-expanded', 'true');
+  await expect(warning).toBeVisible();
+  await expect.poll(rowTop).toBeCloseTo(start, 0);
+  await expect(row.locator('button[aria-expanded]')).toHaveAttribute('aria-expanded', 'true');
+
   await openPathAsync(page, '/accounts');
   await page.getByTestId('AccountCard').getByRole('button', { name: 'Дополнительные опции' }).click();
   await page.locator('.modal').getByText('Редактировать', { exact: true }).click();
@@ -89,11 +115,18 @@ test('recalculates the open report when the online rate arrives', async ({ page 
 });
 
 test('accepts a manual rate offline without losing the selected category', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.route('https://open.er-api.com/v6/latest/USD', (route) => route.abort());
   await importMockDataAsync(page, purchases('EUR'));
   await openPathAsync(page, '/analytics/categories/chart');
   const category = page.locator('li[data-id=food]').getByRole('button', { name: /^Продукты/ });
   await category.click();
+  const toggle = page.getByRole('button', { name: /предупреждение о курсах валют/ });
+  await toggle.press('Enter');
+  await expect(toggle).toHaveAttribute('aria-expanded', 'false');
+  await expect(toggle).toBeFocused();
+  expect(await page.locator('.notice').evaluate((node) => node.getAnimations({ subtree: true }).length)).toBe(0);
+  await toggle.press('Space');
   await page.getByRole('button', { name: /EUR → USD/ }).click();
   const modal = page.locator('.modal');
   await expect(modal.getByTestId('CurrencyField')).toHaveText(['EUR', 'USD']);
@@ -103,6 +136,7 @@ test('accepts a manual rate offline without losing the selected category', async
   await expect(save).toBeDisabled();
   await input.fill('1.25');
   await save.click();
+  await expect(toggle).toHaveCount(0);
   await expect(category).toContainText(/-2\s300\sUSD\s*100%/);
   await expect(page.getByRole('region', { name: 'По комментариям' })).toContainText(/-812\.50\sUSD/);
   await openPathAsync(page, '/analytics');

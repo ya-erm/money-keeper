@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.46.2 - 2026-12-26
+
+### Added
+
+- Collapse the missing exchange rate warning into a round button beside the category chart. Tap it to show the warning and set a rate. The animation respects reduced motion settings.
+
 ## 2.46.1 - 2026-12-26
 
 ### Fixed

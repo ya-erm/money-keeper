@@ -190,6 +190,8 @@ export type Messages =
   | 'analytics.title'
   | 'analytics.missing_rates'
   | 'analytics.set_rate'
+  | 'analytics.collapse_rates'
+  | 'analytics.expand_rates'
   | 'analytics.cards.categories'
   | 'analytics.cards.accounts'
   | 'analytics.cards.balance'

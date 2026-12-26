@@ -226,6 +226,8 @@ export const enDict: Dictionary = {
   'analytics.missing_rates':
     'Totals exclude transactions with missing rates. Check the account currency or set a rate.',
   'analytics.set_rate': 'Set rate',
+  'analytics.collapse_rates': 'Collapse exchange rate warning',
+  'analytics.expand_rates': 'Expand exchange rate warning',
   'analytics.cards.categories': 'By category',
   'analytics.cards.accounts': 'Account list',
   'analytics.cards.balance': 'Total balance',

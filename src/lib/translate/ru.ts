@@ -226,6 +226,8 @@ export const ruDict: Dictionary = {
   'analytics.title': 'Аналитика',
   'analytics.missing_rates': 'Операции без курса не входят в итоги. Проверьте валюту счёта или укажите курс.',
   'analytics.set_rate': 'Указать курс',
+  'analytics.collapse_rates': 'Свернуть предупреждение о курсах валют',
+  'analytics.expand_rates': 'Развернуть предупреждение о курсах валют',
   'analytics.cards.categories': 'По категориям',
   'analytics.cards.accounts': 'Список счетов',
   'analytics.cards.balance': 'Общий баланс',

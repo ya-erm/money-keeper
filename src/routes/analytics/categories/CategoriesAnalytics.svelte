@@ -307,6 +307,7 @@
   {/if}
 
   <MissingRates
+    floating={circular}
     currencies={filteredTransactions
       .filter((t) => (!circular || t.category.type === direction) && missingRate(t.id))
       .map((t) => t.account.currency)}
