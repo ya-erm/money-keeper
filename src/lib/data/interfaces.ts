@@ -1,5 +1,6 @@
 import type { DBSchema } from 'idb';
 
+import type { AccountProduct } from './accountProduct';
 import type { Snapshot } from './snapshot';
 
 export type WithOwner<T> = T & { owner: string };
@@ -14,6 +15,10 @@ export type GlobalSettings = {
   id: 'global';
   selectedMember?: string | null;
   hideBalances?: boolean;
+  showCategoryColors?: boolean;
+  accountAnalyticsCircular?: boolean;
+  categoryAnalyticsCircular?: boolean;
+  showOperationWalletColors?: boolean;
   selectedParticipants?: Record<string, string>;
 };
 
@@ -38,6 +43,8 @@ export type MemberSettings = {
   lastDebtCurrency?: string | null;
   favoriteTimeZones?: string[];
   groupingId?: string | null;
+  categoryWalletFilter?: CategoryWalletFilter;
+  automaticGroupColors?: Record<string, string>;
   knownPlaces?: KnownPlace[];
   autoDetectLocation?: boolean;
 };
@@ -92,6 +99,7 @@ export type Category = {
   name: string;
   type: CategoryType;
   icon?: string | null;
+  color?: string;
   system?: boolean;
   deleted?: boolean;
 };
@@ -107,10 +115,17 @@ export type Account = {
   archived?: boolean;
   hideBalance?: boolean;
   showReceiptScanButton?: boolean;
+  product?: AccountProduct;
 };
 
 export type AccountViewModel = Account & {
   tags: Tag[];
+};
+
+export type CategoryWalletFilter = {
+  /** null includes all wallets, including wallets added after the selection was saved. */
+  selectedIds: string[] | null;
+  showDistribution: boolean;
 };
 
 /** A profile within the existing workspace, independent of authentication. */
@@ -123,6 +138,8 @@ export type Participant = {
   avatarId?: string;
   accountsOrder?: string[];
   walletsOrder?: string[];
+  categoryWalletFilter?: CategoryWalletFilter;
+  automaticGroupColors?: Record<string, string>;
   /** @deprecated Retained for older backups; participant visibility is no longer applied. */
   hiddenAccountIds?: string[];
   /** @deprecated Retained for older backups; participant visibility is no longer applied. */
@@ -133,9 +150,17 @@ export type Participant = {
   deleted?: boolean;
 };
 
+export type WalletSavingsGoal = {
+  amount: number;
+  currency: string;
+  targetDate: string;
+};
+
 /** A multi-currency envelope, independent of where the money is held. */
 export type VirtualWallet = {
+  goal?: WalletSavingsGoal;
   icon?: string;
+  color?: string;
   id: string;
   name: string;
   participantId?: string;
@@ -145,8 +170,19 @@ export type VirtualWallet = {
 
 export type WalletAllocation = { shares: { walletId: string; amount: number }[] };
 
-/** No bank movement. An absent endpoint denotes the unallocated balance. */
+/** No bank movement. For ordinary transfers a missing endpoint denotes unallocated funds. */
 export type WalletTransfer = {
+  /** A conversion stores both amounts together and has no ordinary transfer endpoints. */
+  conversion?: {
+    walletId: string;
+    currency: string;
+    amount: number;
+    /** Unallocated funds increase on the source account and decrease on the target. Missing on older entries. */
+    sourceAccountId?: string;
+    targetAccountId?: string;
+  };
+  /** Attribution of a move into/out of unallocated funds; never a bank transaction. */
+  unallocatedAccountId?: string;
   id: string;
   currency: string;
   fromWalletId?: string;
@@ -203,7 +239,7 @@ export type PurchaseItem = {
 /** A privately managed contact, independent of workspace members and authentication. */
 export type ContactGrammaticalForm = 'masculine' | 'feminine' | 'neuter' | 'plural';
 
-export type DebtContact = {
+export type DebtContact = Pick<Participant, 'avatarColor' | 'avatarIcon' | 'avatarId'> & {
   id: string;
   name: string;
   createdAt?: string;

@@ -38,7 +38,13 @@ describe('reduceJournal', () => {
     ).toEqual([reset]);
   });
   it('preserves contacts, manual debts and embedded payment portions through compaction and old backups', () => {
-    const debtContact = { id: 'anna', name: 'Anna', grammaticalForm: 'feminine' as const };
+    const debtContact = {
+      id: 'anna',
+      name: 'Anna',
+      grammaticalForm: 'feminine' as const,
+      avatarColor: 'transparent',
+      avatarId: 'c03cd2f9-25df-46a6-953c-c23e7c147d11',
+    };
     const debtRecord = { id: 'old-debt', contactId: 'anna', amount: -20, currency: 'EUR', date: '2026-11-01' };
     const operation = transaction({
       debt: { kind: 'expense', shares: [{ contactId: 'anna', amount: 1, currency: 'EUR' }], personalAmount: 50 },
@@ -61,6 +67,28 @@ describe('reduceJournal', () => {
     });
     expect(deleted.debtContacts).toHaveLength(1);
   });
+  it('keeps deposit terms through compaction and drops them when the account type changes', () => {
+    const deposit: Account = {
+      ...account,
+      product: {
+        type: 'deposit',
+        annualRate: 7.25,
+        openedOn: '2026-01-31',
+        termMonths: 1,
+        maturesOn: '2026-02-28',
+        autoRenew: true,
+      },
+    };
+    const legacy = { ...account, id: 'legacy' };
+    const snapshot = reduceJournal([
+      { order: 1, data: { account: deposit } },
+      { order: 2, data: { account: legacy } },
+    ]);
+    const backup = { order: 2, data: { snapshot: JSON.parse(JSON.stringify(snapshot)) } };
+    expect(reduceJournal([backup]).accounts).toEqual([deposit, legacy]);
+    expect(reduceJournal([backup, { order: 3, data: { account } }]).accounts).toEqual([account, legacy]);
+  });
+
   it('preserves per-account QR scan preferences through journal updates, compaction and JSON backups', () => {
     const enabled = { ...account, showReceiptScanButton: true };
     const legacy = { ...account, id: 'legacy-account' };

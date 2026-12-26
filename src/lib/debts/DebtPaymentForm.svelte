@@ -1,4 +1,6 @@
 <script lang="ts">
+  import ParticipantAvatar from '#lib/wallets/ParticipantAvatar.svelte';
+  import CurrencyIcon from '#lib/currencies/CurrencyIcon.svelte';
   import dayjs from 'dayjs';
   import { v4 as uuid } from 'uuid';
   import Button from '@ya-erm/svelte-ui/Button';
@@ -24,6 +26,7 @@
   import TransactionListItem from '../../routes/transactions/TransactionListItem.svelte';
   import DebtOperationPicker from './DebtOperationPicker.svelte';
   import DebtCurrencyModal from './DebtCurrencyModal.svelte';
+  import { isCurrencyCode } from '#lib/currencies/codes.js';
 
   export let contact: DebtContact | null = null;
   export let repayment = false;
@@ -39,7 +42,6 @@
       $debtEntriesStore[0]?.currency ||
       $memberSettingsStore?.currency ||
       'EUR');
-  $: currency = currency.trim().toUpperCase();
   let amount = record
     ? String(Math.abs(record.amount))
     : repayment && contact
@@ -145,7 +147,7 @@
     if (saving) return;
     error = '';
     const value = Number(amount);
-    if (!/^[A-Z]{3}$/.test(currency)) {
+    if (!isCurrencyCode(currency)) {
       error = $translate('debts.invalid');
       return;
     }
@@ -260,17 +262,10 @@
         disabled={!!record}
         data-testId="PaymentContact"
       >
-        <span class="avatar" aria-hidden="true"
-          >{contact
-            ? contact.name
-                .trim()
-                .split(/\s+/)
-                .slice(0, 2)
-                .map((part) => part.charAt(0))
-                .join('')
-                .toLocaleUpperCase()
-            : '+'}</span
-        >
+        {#if contact}<ParticipantAvatar participant={contact} size={2.5} />{:else}<span
+            class="avatar"
+            aria-hidden="true">+</span
+          >{/if}
         <span class="person-name">{contact?.name ?? $translate('debts.select_contact')}</span>
         {#if !record}<span class="chevron" aria-hidden="true"><Icon name="mdi:chevron-right" size={1.25} /></span>{/if}
       </button>
@@ -319,7 +314,10 @@
           aria-label={`${$translate('accounts.currency')}: ${currency}`}
           on:click={() => (selectingCurrency = true)}
         >
-          <span>{currency}</span>{#if !record}<Icon name="mdi:chevron-down" size={1.1} />{/if}
+          <span class="flex items-center gap-0.25"><CurrencyIcon code={currency} />{currency}</span>{#if !record}<Icon
+              name="mdi:chevron-down"
+              size={1.1}
+            />{/if}
         </button>
       </div>
     </div>

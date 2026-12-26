@@ -26,12 +26,11 @@ class ParticipantsService extends BaseService<Participant> {
 }
 export const participantsService = new ParticipantsService();
 export const participantsStore = participantsService.$participants;
+export const activeParticipantsStore = derived(participantsStore, (items) => items.filter((item) => !item.archived));
 export const selectedParticipantStore = derived(
-  [participantsStore, settingsStore],
+  [activeParticipantsStore, settingsStore],
   ([items, settings]) =>
-    items.find(
-      (item) => item.id === settings.selectedParticipants?.[settings.selectedMember ?? 'guest'] && !item.archived,
-    ) ?? null,
+    items.find((item) => item.id === settings.selectedParticipants?.[settings.selectedMember ?? 'guest']) ?? null,
 );
 
 /** Keep participant names available on historical savings and wallet ownership. */

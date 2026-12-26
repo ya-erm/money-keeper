@@ -1,10 +1,12 @@
 <script lang="ts">
+  import WalletIcon from './WalletIcon.svelte';
   import Icon from '@ya-erm/svelte-ui/Icon';
   import Input from '@ya-erm/svelte-ui/Input';
   import InputLabel from '@ya-erm/svelte-ui/InputLabel';
   import type { VirtualWallet } from '#lib/data/interfaces.js';
   import { walletsStore, walletsService } from '#lib/data/wallets.js';
-  import { participantHistoryStore, selectedParticipantStore } from '#lib/data/participants.js';
+  import { walletOwnerName } from './owners.js';
+  import { selectedParticipantStore } from '#lib/data/participants.js';
   import { translate } from '#lib/translate/index.js';
   import SubScreen from '#lib/ui/layout/SubScreen.svelte';
   import WalletListItem from './WalletListItem.svelte';
@@ -28,7 +30,6 @@
     $walletsStore.find((wallet) => wallet.id === walletId) ??
     walletsService.deletedItems.find((wallet) => wallet.id === walletId) ??
     (walletId === null ? { id: '', name: $translate('wallets.select_wallet') } : unallocated);
-  $: names = new Map($participantHistoryStore.map((person) => [person.id, person.name]));
   $: choices = [
     ...(allowUnallocated ? [unallocated] : []),
     ...orderedItems(
@@ -40,9 +41,7 @@
       $selectedParticipantStore?.walletsOrder,
     ),
   ].filter((wallet) =>
-    `${wallet.name} ${names.get(wallet.participantId ?? '') ?? ''}`
-      .toLocaleLowerCase()
-      .includes(search.toLocaleLowerCase()),
+    `${wallet.name} ${$walletOwnerName(wallet)}`.toLocaleLowerCase().includes(search.toLocaleLowerCase()),
   );
   function choose(id: string) {
     walletId = id;
@@ -65,7 +64,7 @@
         selecting = true;
       }}
     >
-      <Icon name={selected.icon || 'mdi:wallet-outline'} size={1.15} /><span>{selected.name}</span><Icon
+      <WalletIcon wallet={selected} size={1.15} padding={0.2} /><span>{selected.name}</span><Icon
         name="mdi:chevron-down"
         size={0.9}
       />
@@ -74,7 +73,6 @@
     <WalletListItem
       wallet={selected}
       placeholder={walletId === null}
-      ownerName={walletId ? (names.get(selected.participantId ?? '') ?? $translate('wallets.shared')) : ''}
       balances={$walletOverviewStore.get(walletId ?? '') ?? []}
       {disabled}
       ariaLabel={`${label}: ${selected.name}`}
@@ -96,15 +94,17 @@
 >
   <div class="choices">
     <Input bind:value={search} placeholder={$translate('common.search')} clearable />
-    {#each choices as wallet (wallet.id)}
-      <WalletListItem
-        {wallet}
-        ownerName={wallet.id ? (names.get(wallet.participantId ?? '') ?? $translate('wallets.shared')) : ''}
-        balances={$walletOverviewStore.get(wallet.id) ?? []}
-        onClick={() => choose(wallet.id)}
-      />
-    {/each}
-    {#if !choices.length}<p>{$translate('wallets.no_wallets')}</p>{/if}
+    {#if choices.length}
+      <div class="flex-col card-gap">
+        {#each choices as wallet (wallet.id)}
+          <WalletListItem
+            {wallet}
+            balances={$walletOverviewStore.get(wallet.id) ?? []}
+            onClick={() => choose(wallet.id)}
+          />
+        {/each}
+      </div>
+    {:else}<p>{$translate('wallets.no_wallets')}</p>{/if}
   </div>
 </SubScreen>
 
@@ -142,9 +142,9 @@
     flex-shrink: 0;
   }
   .choices {
+    gap: 1rem;
     display: flex;
     flex-direction: column;
-    gap: 1rem;
     padding: 1rem;
   }
   p {

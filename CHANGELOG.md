@@ -1,10 +1,240 @@
 # Changelog
 
-## 2.37.4 - 2026-11-26
+## 2.48.0 - 2026-12-26
+
+- Participants and debt contacts can choose initials, an icon or a photo with a custom, automatic or transparent background. Photos are cropped to 512 × 512 and stored privately as WebP at quality 95.
+
+## 2.46.4 - 2026-12-26
+
+### Fixed
+
+- Operation titles and place names use the space up to the amounts. The arrow between names takes less room when space is tight, and wallet shares stay visible.
+
+## 2.46.3 - 2026-12-26
+
+### Changed
+
+- On the Analytics overview, the exchange rate warning collapses into a button on the left of the header. Tap it to reopen the warning.
+- The account chart now shows just the amount in the center until you select a slice. Removed the note below the chart.
+
+## 2.46.2 - 2026-12-26
 
 ### Added
 
-- Participants can choose an avatar color, icon, or photo with a live preview. The icon picker includes No icon for initials, and the color picker includes Automatic color. Photos are cropped to 512 × 512 px and converted to WebP at quality 95 before storage in a private S3 bucket. Avatar preferences are included in synchronization and JSON backups; custom colors use a contrasting icon/text color.
+- Collapse the missing exchange rate warning into a round button beside the category chart. Tap it to show the warning and set a rate. The animation respects reduced motion settings.
+
+## 2.46.1 - 2026-12-26
+
+### Fixed
+
+- Analytics now refreshes when exchange rates load. When a rate is missing, category totals show a dash instead of a false zero. You can set the missing rate directly in analytics.
+
+## 2.46.0 - 2026-12-20
+
+### Added
+
+- Choose from 24 category colors with white icons or pick a custom shade. The chart always uses colors. Turn on colored category icons in Settings → Appearance to use them in lists and forms. Amounts and percentages share one line, and chart grids align with calendar months.
+- Explore spending and income on a separate category chart. Swipe between months and tap a slice to see the underlying transactions. Wallet distribution bars sit just below the category names without making the rows taller.
+- The category menu brings together the view, wallet filters and amount visibility. Tap the month or the income and expense selector inside the chart to change them.
+- Without a selected participant, category analytics remembers the wallet selection and distribution bars for each workspace on this device. Closing the filter by touch no longer highlights the menu button.
+- For periods up to 31 days, the balance chart keeps dates horizontal and shows the full date in the tooltip.
+- With colored icons enabled, enter a hex color in the category editor or tap the swatch for the palette.
+- API tokens now appear at the end of the Account section in Settings.
+- Preview wallet outlines on operation icons in Settings → Appearance.
+- Category chart slices change size smoothly even when categories swap places between months. Icons stay hidden on small slices during the transition. The list collapses to the selected category and expands on a second tap. Both transitions respect reduced motion.
+- Category and account analytics open with a ring chart by default. When wallets are enabled, category rows show wallet shares automatically. Saved preferences still apply.
+- Switch account charts from the header. The outer ring shows groups and the inner ring shows their accounts.
+- Sorting accounts without a selected participant saves the shared order. About and debugging links now share one section in Settings.
+- Select custom dates for balance and income/expense charts. Long periods use horizontal month and year labels. One button cycles through comparison lines, paired bars and net income bars.
+
+## 2.45.2 - 2026-12-20
+
+### Fixed
+
+- Shared payments now use the available space for the location name before shortening it. Tags stay close to the preceding text.
+
+## 2.45.1 - 2026-12-19
+
+### Changed
+
+- Archiving an account now requires confirmation. You can save edits to an archived account without restoring it.
+- The account name label sits above the input. The archive status now appears above the Delete and Restore buttons.
+- Account cards show the account type below the name, before tags. Interest rates and deposit terms stay at the bottom.
+- Confirmation dialogs now place Cancel on the left and the action on the right.
+
+## 2.45.0 - 2026-12-19
+
+### Added
+
+- Group accounts in analytics automatically by currency or account type. Accounts without a type remain visible in their own group. Choose a personal color for each currency and account type.
+- In the manual editor, search accounts and assign each one to a single group. Filter unassigned accounts to see which ones still need a group. Each account shows its balance in its own currency.
+
+## 2.44.0 - 2026-12-19
+
+### Added
+
+- Choose from eight account types with distinct icons and record the annual interest rate on a savings account or term deposit. Deposits also support opening and maturity dates, a term in months and automatic renewal. These details appear on the account card and do not change balances or create transactions.
+- The account editor opens full screen on phones. Save from the header or the full-width button at the bottom. The account list shows a shorter rate label.
+
+### Changed
+
+- Set a consistent 10 px gap between account, debt, wallet, participant, exchange rate, saved place and analytics cards. The Participants setting now uses an outline icon.
+- Account icons keep a contrasting color against their background when switching themes.
+
+## 2.43.4 - 2026-12-19
+
+### Changed
+
+- The main settings page now shows the name of the selected participant.
+- Wallet settings show two columns on desktop and one on mobile, including archived wallets.
+
+## 2.43.3 - 2026-12-19
+
+### Fixed
+
+- Category analytics show the amount counted toward the category alongside the full payment. Debts and repayments with no personal share stay visible with a zero amount, including in categories that total zero.
+- When filtering categories by wallet, each operation shows the selected wallets’ share and lists the full payment separately if the amounts differ.
+
+## 2.43.2 - 2026-12-18
+
+### Changed
+
+- The exchange rate list now shows currency icons in group headings and next to both currency codes on each card.
+
+## 2.43.1 - 2026-12-15
+
+### Changed
+
+- When there are no active participants, wallet cards and lists hide owner labels and icons, and the wallet form hides the owner field. Existing assignments are preserved.
+
+## 2.43.0 - 2026-12-15
+
+### Added
+
+- Convert currencies within a wallet in one entry. Use saved rates to cover a negative balance or enter both amounts manually. Account balances, income and expenses stay unchanged.
+- Use Reallocate on the wallet card to open the form. Switch between reallocation and conversion when creating or editing an entry.
+- Swap the source and destination on wallet reallocations and bank transfers. Amounts and wallet shares stay with their accounts.
+
+### Changed
+
+- Wallets now outline operation icons in wallet colors by default. Turning off outlines in wallet settings keeps them off even when you re-enable wallets.
+- Wallet history shows Virtual transfer or Virtual conversion below the wallet or currency pair. Comments appear on a separate line.
+- Reallocations to or from unallocated funds require a matching account. Conversions require one account per currency, so both changes appear in the account breakdown. No account is needed between two wallets.
+
+## 2.42.0 - 2026-12-15
+
+### Added
+
+- One searchable currency picker for accounts, exchange rates, operations, debts, wallets, and participant settings. It includes a currency directory, custom codes, and the five most recent selections.
+- The currency picker fills the screen on phones and shows circular flags in the directory.
+
+### Changed
+
+- The currency picker lists current currencies and displays their names in regular weight with an initial capital. Precious metals and accounting units are excluded from the list.
+- Cryptocurrencies have a separate tab. Currency fields show the selected currency icon, and search has a magnifying glass.
+- The picker uses the same title and search styles as other screens. Built-in cryptocurrencies have distinct logos. The back and add buttons are in the header. Exchange-rate fields display their icons in larger circles, with the Material Icons exchange symbol in empty fields.
+
+### Fixed
+
+- Account forms use readable text colors in dark mode.
+- The account form stays hidden behind the currency picker while the mobile keyboard is open.
+- Opening the main currency picker and returning to the form no longer draws a focus ring around the heading or modal.
+
+## 2.41.0 - 2026-12-13
+
+### Added
+
+- Category analytics can filter by wallet shares, including unallocated amounts, and show each category's wallet distribution as a colored bar.
+- Wallet settings let you choose the color used in category analytics. Distribution bars appear when multiple wallet options are selected.
+- Category analytics remembers each participant’s wallet selection and distribution setting. Wallet icons use their configured background color, with a live preview in the create and edit forms.
+- Wallet settings can enable proportional wallet-colored outlines around category icons in operation lists.
+- Selecting a category in analytics shows a collapsible breakdown of its amounts and percentages by wallet.
+
+### Changed
+
+- Wallet settings show wallet cards in one column on mobile.
+- Category breakdown headings are bold, with even spacing when collapsed.
+
+## 2.40.3 - 2026-12-10
+
+### Fixed
+
+- The system color swatch in the account form has a visible outline, including when its color is white.
+
+## 2.40.2 - 2026-12-09
+
+### Changed
+
+- Account forms default to a white icon background. Both creating and editing an account put the icon beside the outlined name field, with currency on the next row.
+
+## 2.40.1 - 2026-12-09
+
+### Changed
+
+- The new account form places the icon to the left of the name field, with currency on the next row.
+- Category forms also place the icon to the left of the name field.
+- The account form previews the selected background color on the icon as the color changes.
+
+## 2.40.0 - 2026-12-09
+
+### Added
+
+- Accounts have a dedicated icon picker with 130 built-in suggestions and a custom icon name field with a live preview and a link to Iconify.
+
+## 2.39.2 - 2026-12-09
+
+### Fixed
+
+- The QR scan button updates immediately when the account setting is saved. Creating an account on the accounts screen opens its card and shows the button if enabled.
+
+## 2.39.1 - 2026-12-02
+
+### Fixed
+
+- Active recurring operations show their next date again, with a warning when it is in the past. Completed recurring operations keep the next date hidden.
+
+## 2.39.0 - 2026-12-02
+
+### Added
+
+- API tokens can have an optional name. Set it when creating a token or rename an existing token in settings.
+
+## 2.38.1 - 2026-12-01
+
+### Fixed
+
+- Added consistent spacing around operation metadata separators between places, debt details and shared-wallet participants.
+
+## 2.38.0 - 2026-12-01
+
+### Added
+
+- Unallocated funds have a dedicated computed wallet card with expandable currency/account breakdowns. New allocations track the selected real account; older transfers remain explicitly unattributed until clarified.
+
+- Wallets can have an optional savings goal with an amount, currency and target date. Cards show progress using current balances in all currencies and saved exchange rates, including cross rates; missing rates are shown explicitly. Goals sync with wallets and are included in JSON backups. Hidden balances also hide goal amounts and progress.
+
+### Fixed
+
+- Wallet owner captions distinguish personal and shared wallets with person and shared-participants icons aligned slightly above the text.
+
+- Savings wallets also show a piggy-bank indicator without a background or border over their selected icon on cards and in wallet selectors. The target date is right-aligned with a concise “by” caption.
+
+- Wallet cards keep the same fixed height as account cards, including savings goals and the unallocated card; savings progress uses a compact layout.
+
+- Fixed query-only navigation updates when swiping wallet cards and prevented card scrolling from interrupting a link navigation.
+
+## 2.37.5 - 2026-11-29
+
+### Fixed
+
+- Receipt item loading continues after Fill operation and updates the draft or saved operation when it finishes. Late details preserve non-empty comments, manual item edits and accounting fields, and do not update deleted operations or operations using another receipt.
+
+## 2.37.3 - 2026-11-26
+
+### Added
+
+- Settings offer Light, Dark and System themes. System follows device changes immediately, including the startup screen; existing explicit light/dark preferences are preserved.
+- Theme and language selection share the same dialog with selection marks and Cancel / Accept actions. Theme options show text without pictograms. Pending theme changes apply only after acceptance.
 
 ## 2.37.2 - 2026-11-26
 

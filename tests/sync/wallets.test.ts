@@ -1,6 +1,6 @@
 import type { BrowserContext, Route } from '@playwright/test';
 import { test, expect } from '@tests/fixtures';
-import { moveSortItemUp } from '@tests/helpers';
+import { moveSortItemUp, selectCurrency } from '@tests/helpers';
 
 test('two devices synchronize wallet payments, savings and personal preferences while keeping independent active participants', async ({
   browser,
@@ -16,7 +16,7 @@ test('two devices synchronize wallet payments, savings and personal preferences 
     virtualWallets: [
       { id: 'a', name: 'Алексей', participantId: 'alex' },
       { id: 'b', name: 'Мария', participantId: 'maria' },
-      { id: 'holiday', name: 'Отпуск' },
+      { id: 'holiday', name: 'Отпуск', goal: { amount: 10000, currency: 'RSD', targetDate: '2027-07-01' } },
     ],
     walletTransfers: [],
     categories: [{ id: 'out', name: 'Покупка', type: 'OUT' }],
@@ -90,7 +90,7 @@ test('two devices synchronize wallet payments, savings and personal preferences 
     await source.goto('/settings', { waitUntil: 'networkidle' });
     await source.getByRole('button', { name: /Основная валюта/ }).click();
     await expect(source.getByTestId('MainCurrencyParticipant')).toHaveText('Алексей');
-    await source.getByTestId('MainCurrencyForm').locator('input[name=currency]').fill('eur');
+    await selectCurrency(source, 'EUR', source.getByTestId('MainCurrencyForm').getByTestId('CurrencyField'));
     await source.getByTestId('MainCurrencyForm').getByRole('button', { name: 'Сохранить', exact: true }).click();
     await expect(source.getByTestId('MainCurrencyForm')).toHaveCount(0);
     await source.goto('/accounts/list');
@@ -107,6 +107,10 @@ test('two devices synchronize wallet payments, savings and personal preferences 
       const path = '/src/lib/data/index.ts';
       const data = await import(path);
       await data.walletsService.save({ ...data.walletsService.getById('a'), icon: 'ion:people' });
+      await data.walletsService.save({
+        ...data.walletsService.getById('holiday'),
+        goal: { amount: 20000, currency: 'RSD', targetDate: '2027-08-01' },
+      });
       await data.operationsService.save({
         id: 'shared',
         accountId: 'card',
@@ -129,6 +133,21 @@ test('two devices synchronize wallet payments, savings and personal preferences 
         date: '2026-11-21T10:00:00Z',
         contributorParticipantId: 'alex',
       });
+      await data.walletTransfersService.save({
+        id: 'funding',
+        toWalletId: 'a',
+        currency: 'RSD',
+        amount: 100,
+        date: '2026-11-21T10:00:00Z',
+        unallocatedAccountId: 'card',
+      });
+      await data.walletTransfersService.save({
+        id: 'conversion',
+        currency: 'EUR',
+        amount: 10,
+        conversion: { walletId: 'b', currency: 'RSD', amount: 1200, sourceAccountId: 'eur', targetAccountId: 'card' },
+        date: '2026-11-21T11:00:00Z',
+      });
       await data.journalService.uploadQueue();
     });
     await target.evaluate(async () => {
@@ -144,9 +163,31 @@ test('two devices synchronize wallet payments, savings and personal preferences 
       target.getByTestId('WalletCard').filter({ hasText: 'Алексей' }).locator('svg.iconify--ion'),
     ).toHaveCount(1);
     await expect(target.getByTestId('WalletCard').filter({ hasText: 'Отпуск' })).toContainText('2\u00a0000');
+    await expect(
+      target.getByTestId('WalletCard').filter({ hasText: 'Отпуск' }).getByTestId('WalletGoalPercent'),
+    ).toHaveText('10%');
+    await expect(target.getByTestId('WalletCard').filter({ hasText: 'Отпуск' }).locator('time')).toHaveAttribute(
+      'datetime',
+      '2027-08-01',
+    );
     await target.goto('/wallets?wallet=holiday');
     await expect(target.getByTestId('WalletContribution')).toContainText('Алексей');
     await target.screenshot({ path: testInfo.outputPath('shared-savings-second-device-390.png'), fullPage: true });
+    await target.goto('/wallets?unallocated=1');
+    const unallocatedRsd = target.locator('[data-testid=UnallocatedCurrency][data-currency=RSD]');
+    await unallocatedRsd.locator('summary').click();
+    await expect(unallocatedRsd.locator('[data-account-id=card]')).toContainText('-1 300');
+    await expect(unallocatedRsd.getByTestId('UnallocatedUnattributed')).toHaveCount(0);
+    const unallocatedEur = target.locator('[data-testid=UnallocatedCurrency][data-currency=EUR]');
+    await unallocatedEur.locator('summary').click();
+    await expect(unallocatedEur.locator('[data-account-id=eur]')).toContainText('10 EUR');
+    await expect(unallocatedEur.getByTestId('UnallocatedUnattributed')).toHaveCount(0);
+    await target.goto('/wallets?wallet=b');
+    const conversion = target.getByTestId('WalletHistoryEntry').filter({ hasText: 'Виртуальная конвертация' });
+    await expect(conversion).toHaveCount(1);
+    await expect(conversion).toContainText('-10 EUR');
+    await expect(conversion).toContainText('+1 200 RSD');
+    expect(rows.filter((row) => JSON.parse(row.data).walletTransfer?.id === 'conversion')).toHaveLength(1);
     await target.goto('/settings/participants');
     await target.getByTestId('ParticipantPicker').selectOption('alex');
     await expect(target.getByTestId('ParticipantPicker')).toBeEnabled();

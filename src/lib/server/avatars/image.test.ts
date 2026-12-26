@@ -47,3 +47,15 @@ describe('avatar conversion', () => {
     expect(cancelled).toBe(true);
   });
 });
+
+it('preserves transparency so the selected background shows through', async () => {
+  const input = await sharp({
+    create: { width: 512, height: 512, channels: 4, background: { r: 0, g: 100, b: 200, alpha: 0.5 } },
+  })
+    .png()
+    .toBuffer();
+  const pixels = await sharp(await convertAvatar(input))
+    .raw()
+    .toBuffer();
+  expect(pixels[3]).toBe(128);
+});

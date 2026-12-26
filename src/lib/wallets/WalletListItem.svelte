@@ -1,11 +1,14 @@
 <script lang="ts">
+  import WalletOwner from './WalletOwner.svelte';
+  import { walletOwnerName } from './owners.js';
+  import WalletIcon from './WalletIcon.svelte';
   import Icon from '@ya-erm/svelte-ui/Icon';
   import type { VirtualWallet } from '#lib/data/interfaces.js';
   import { settingsStore } from '#lib/data/settings.js';
   import { formatDebtMoney } from '#lib/debts/formatMoney.js';
   import HiddenMoney from '#lib/ui/HiddenMoney.svelte';
   export let wallet: VirtualWallet;
-  export let ownerName: string;
+  $: ownerName = $walletOwnerName(wallet);
   export let balances: { currency: string; amount: number }[];
   export let draggable = false;
   export let placeholder = false;
@@ -28,9 +31,11 @@
   }}
 >
   <span class="drag-zone" class:collapsed={!draggable}><Icon name="mdi:drag" /></span>
-  <span class="wallet-icon"><Icon name={wallet.icon || 'mdi:wallet-outline'} padding={0.5} /></span>
+  <span class="wallet-icon"><WalletIcon {wallet} padding={0.5} /></span>
   <span class="identity"
-    ><span>{wallet.name}</span>{#if ownerName}<small>{ownerName}</small>{/if}</span
+    ><span>{wallet.name}</span>{#if ownerName}<small
+        ><WalletOwner personal={!!wallet.participantId} name={ownerName} /></small
+      >{/if}</span
   >
   {#if !placeholder}<span class="balances">
       {#each shown as balance (balance.currency)}<span
@@ -87,6 +92,7 @@
     flex-shrink: 0;
   }
   .identity {
+    line-height: 1.2;
     display: flex;
     flex-direction: column;
     gap: 0.25rem;
@@ -100,6 +106,7 @@
     white-space: nowrap;
   }
   small {
+    display: flex;
     color: var(--secondary-text-color);
     font-size: 0.85rem;
   }

@@ -110,7 +110,7 @@
         if (!current) throw new Error('Participant is no longer available');
         await participantsService.save({ ...current, accountsOrder });
       } else {
-        await membersService.saveAccountsOrder(accountsOrder);
+        await membersService.saveSharedAccountsOrder(accountsOrder);
       }
       await sortExit.finish();
     } catch {
@@ -133,7 +133,7 @@
     <SortingToolbar
       sorting={sortable}
       {busy}
-      participantName={$selectedParticipantStore?.name ?? ''}
+      participantName={$selectedParticipantStore?.name ?? $translate('accounts.shared_order')}
       padded
       onSave={saveAccountsOrder}
       onCancel={restoreAccountsOrder}
@@ -164,7 +164,7 @@
   {/if}
 
   <ul
-    class="flex-col gap-1 px-1"
+    class="flex-col card-gap px-1"
     data-testId="AccountSortList"
     use:dndzone={{
       items: sortedAccounts,
@@ -206,7 +206,7 @@
           </div>
         </SpoilerToggle>
       </div>
-      <ul class="flex-col gap-1 pt-1 px-1">
+      <ul class="flex-col card-gap pt-1 px-1">
         {#each archivedAccounts as account (account.id)}
           <li animate:flip={{ duration: flipDurationMs }}>
             <AccountListItem

@@ -15,6 +15,8 @@
   export let icons: string[] = Object.values(categoryIcons).flat();
   export let allowEmpty = false;
   export let selectionEnabled = true;
+  export let fallbackIcon = 'mdi:folder-outline';
+  export let manualLabel: string | undefined = undefined;
 
   const tabs = [
     { id: 'recommended', title: $translate('icons.recommended') },
@@ -40,6 +42,7 @@
         <GridCircleItem
           icon={item}
           dataId={item}
+          label={item}
           testId="IconChoice"
           text=""
           onClick={() => onSelect(item)}
@@ -51,16 +54,23 @@
   {#if selectedTab.id === 'custom'}
     <div class="w-full flex-col gap-1">
       <div class="w-full flex gap-1 items-center">
-        <Input name="icon" bind:value={icon} placeholder="mdi:folder-outline">
-          <a slot="end" href="https://icon-sets.iconify.design/" target="_blank" rel="noopener noreferrer">
+        <Input name="icon" label={manualLabel} bind:value={icon} placeholder={fallbackIcon}>
+          <a
+            slot="end"
+            href="https://icon-sets.iconify.design/"
+            target="_blank"
+            rel="noopener noreferrer"
+            aria-label={$translate('icons.browse_iconify')}
+          >
             <Icon name="mdi:open-in-new" padding={0.5} />
           </a>
         </Input>
-        <div class="flex-col gap-0.5">
-          <GridCircleItem icon={icon || 'mdi:folder-outline'} />
+        <div class="flex-col gap-0.5" role="img" aria-label={$translate('icons.preview')}>
+          <GridCircleItem icon={icon?.trim() || fallbackIcon} />
         </div>
       </div>
       <Button onClick={() => onSelect(icon)}>{$translate('common.continue')}</Button>
+      <slot name="custom-help" />
     </div>
   {/if}
 </div>

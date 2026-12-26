@@ -4,6 +4,7 @@
   import { participantAvatarAppearance } from './participantAvatar';
   import { participantAvatarUrl } from './avatarImage';
   export let participant: Pick<Participant, 'id' | 'name' | 'avatarColor' | 'avatarIcon' | 'avatarId'>;
+  export let size = 3;
   export let preview: string | undefined = undefined;
   let failed: string | undefined;
   $: photo = preview ?? participantAvatarUrl(participant.avatarId);
@@ -16,6 +17,7 @@
 
 <span
   class="avatar"
+  style:--avatar-size={size + 'rem'}
   style:--avatar-background={appearance.background}
   style:--avatar-color={appearance.foreground}
   aria-hidden="true"
@@ -29,8 +31,8 @@
 
 <style>
   .avatar {
-    width: 3rem;
-    height: 3rem;
+    width: var(--avatar-size);
+    height: var(--avatar-size);
     border-radius: 50%;
     display: inline-flex;
     align-items: center;

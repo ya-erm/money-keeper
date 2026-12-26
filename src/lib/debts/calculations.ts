@@ -6,6 +6,7 @@ import type {
   Transaction,
   TransactionViewModel,
 } from '../data/interfaces';
+import { isCurrencyCode } from '../currencies/codes';
 
 export function currencyPrecision(currency: string): number {
   // Some CLDR versions format RSD as whole dinars. Accounting still uses 100 para.
@@ -96,7 +97,7 @@ export function validateDebt(
     if (ids.has(share.contactId)) return 'duplicate';
     ids.add(share.contactId);
     const shareCurrency = share.currency ?? currency;
-    if (!/^[A-Z]{3}$/.test(shareCurrency) || !isValidMoney(share.amount, shareCurrency) || share.amount <= 0)
+    if (!isCurrencyCode(shareCurrency) || !isValidMoney(share.amount, shareCurrency) || share.amount <= 0)
       return 'invalid';
     sum += shareInAccountCurrency(share, transaction, currency) ?? 0;
   }

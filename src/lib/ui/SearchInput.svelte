@@ -4,13 +4,16 @@
 
   export let value = '';
   export let name = 'search';
+  export let label: string | null = null;
+
+  $: searchLabel = label ?? $translate('common.search');
 </script>
 
 <Input
   bind:value
   {name}
-  placeholder={$translate('common.search')}
-  aria-label={$translate('common.search')}
+  placeholder={searchLabel}
+  aria-label={searchLabel}
   inputmode="search"
   clearable
   translate={$translate}

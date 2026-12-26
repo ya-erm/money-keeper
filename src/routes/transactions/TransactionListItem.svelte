@@ -1,9 +1,13 @@
 <script lang="ts">
+  import { categoryIconColorsStore } from '#lib/categoryAppearance.js';
   import Iconify from '@iconify/svelte';
   import Icon from '@ya-erm/svelte-ui/Icon';
 
-  import { memberSettingsStore } from '#lib/data/index.js';
+  import { memberSettingsStore, settingsStore } from '#lib/data/index.js';
   import { debtContactsStore } from '#lib/data/debtContacts.js';
+  import { walletHistoryByIdStore } from '#lib/data/wallets.js';
+  import OperationWalletRing from '#lib/wallets/OperationWalletRing.svelte';
+  import { operationWalletDistribution } from '#lib/wallets/distribution.js';
   import { allocationPercentages } from '#lib/wallets/percentages.js';
   import { personalAmount } from '#lib/debts/calculations.js';
   import { formatDebtMoney } from '#lib/debts/formatMoney.js';
@@ -23,17 +27,32 @@
   export let onClick: ((transaction: TransactionViewModel) => void) | null = null;
   export let onLongPress: ((transaction: TransactionViewModel) => void) | null = null;
   export let selected: boolean = false;
-  /** Wallet history projects its share without changing the stored bank operation. */
+  /** Wallet history and category analytics can show a share of the original payment. */
   export let amountOverride: number | null = null;
+  export let categoryShare: { sum: number; currency: string } | undefined = undefined;
   export let linkedAmountOverride: number | null = null;
   const metadataSeparator = ' · ';
 
+  $: categoryColors = $categoryIconColorsStore?.get(transaction.category.id);
   $: incoming = transaction.category.type === 'IN';
   $: outgoing = transaction.category.type === 'OUT';
+  $: zeroShare = !!categoryShare && amountOverride === 0;
   $: isTransfer = !!transaction.linkedTransaction;
   $: percentages = allocationPercentages(transaction.walletAllocation);
   $: sharedWalletOperation = percentages.length > 1;
   $: allocationRatio = percentages.join('/');
+  $: walletSegments =
+    $memberSettingsStore?.walletsEnabled && $settingsStore.showOperationWalletColors && transaction.walletAllocation
+      ? operationWalletDistribution(
+          transaction.amount,
+          transaction.walletAllocation,
+          $walletHistoryByIdStore,
+          $translate('wallets.unallocated'),
+        )
+      : [];
+  $: walletRingLabel = walletSegments
+    .map(({ name, percent }) => `${name} ${formatMoney(percent, { maxPrecision: 1 })}%`)
+    .join(', ');
   $: hasLocation =
     transaction.locationLat != null &&
     transaction.locationLng != null &&
@@ -84,10 +103,22 @@
     tabindex={!onClick ? -1 : undefined}
     on:click={() => onClick?.(transaction)}
     use:longPress={() => onLongPress?.(transaction)}
-    class="flex gap-0.5 items-center justify-between"
+    class="items-center"
   >
-    <div class="icon flex-center" class:deleted={transaction.category.deleted}>
-      <Icon name={transaction.category.icon || 'mdi:folder-outline'} size={1.75} padding={0.75} />
+    <div
+      class="icon flex-center"
+      class:deleted={transaction.category.deleted}
+      style:background-color={categoryColors?.backgroundColor}
+    >
+      {#if walletSegments.length}
+        <OperationWalletRing segments={walletSegments} label={walletRingLabel} />
+      {/if}
+      <Icon
+        name={transaction.category.icon || 'mdi:folder-outline'}
+        color={categoryColors?.iconColor}
+        size={1.75}
+        padding={0.75}
+      />
       <div class="operation-icons" class:combined={combinedLocationAndItems}>
         {#if transaction.repeating}
           <div class="repeating-icon" data-testId="RepeatingOperationIcon">
@@ -128,8 +159,8 @@
         </div>
       {/if}
     </div>
-    <div class="text flex-col flex-grow items-start">
-      <div class="header flex items-center">
+    <div class="text flex-col items-start">
+      <div class="header items-center" class:paired={isTransfer || !hideAccount}>
         {#if isTransfer}
           <span class="source" class:deleted={source.deleted}>{source.name}</span>
           <Icon name="mdi:chevron-right" size={1.25} />
@@ -158,8 +189,8 @@
       {#if knownPlace?.name || transaction.debt || sharedWalletOperation || transaction.tags?.length}
         <div class="metadata" class:shared={sharedWalletOperation} data-testId="OperationMetadata">
           {#if knownPlace?.name}<span class="place-name" data-testId="OperationPlaceName">{knownPlace.name}</span
-            >{/if}{#if knownPlace?.name && (transaction.debt || sharedWalletOperation)}
-            {metadataSeparator}
+            >{/if}{#if knownPlace?.name && transaction.debt}
+            <span class="metadata-separator">·</span>
           {/if}
           {#if transaction.debt}<span class="debt-info" data-testId="TransactionDebtInfo">
               <span class="debt-symbol" data-testId="TransactionDebtIcon" aria-hidden="true"
@@ -169,15 +200,14 @@
                 >{transaction.debt.shares
                   .map((share) => $debtContactsStore.find((contact) => contact.id === share.contactId)?.name ?? '…')
                   .join(', ')}
-                {#if outgoing && personalAmount(transaction) > 0}{metadataSeparator}{$translate('debts.me')}: {formatDebtMoney(
-                    personalAmount(transaction),
-                    {
-                      currency: transaction.account.currency,
-                    },
-                  )}{/if}</span
+                {#if outgoing && !categoryShare && personalAmount(transaction) > 0}{metadataSeparator}{$translate(
+                    'debts.me',
+                  )}: {formatDebtMoney(personalAmount(transaction), {
+                    currency: transaction.account.currency,
+                  })}{/if}</span
               >
             </span>{/if}{#if transaction.debt && sharedWalletOperation}
-            {metadataSeparator}
+            <span class="metadata-separator">·</span>
           {/if}
           {#if sharedWalletOperation}<span
               class="participants-symbol"
@@ -188,7 +218,6 @@
               ><Icon name="ion:people-outline" size={1} /><span>{allocationRatio}</span></span
             >{/if}
           {#if transaction.tags?.length}
-            {#if knownPlace?.name || transaction.debt || sharedWalletOperation}&nbsp;{/if}
             <span class="tags">
               {#each transaction.tags as tag (tag.id)}
                 <span class="tag" class:deleted={tag.deleted}>#{tag.name}</span>
@@ -204,8 +233,12 @@
           {formatMoney(transaction.anotherCurrencyAmount, { currency: transaction.anotherCurrency ?? undefined })}
         </span>
       {/if}
-      <span class="amount" class:incoming class:outgoing>
-        <span>{incoming ? '+' : outgoing ? '-' : ''}{formatMoney(amountOverride ?? transaction.amount)}</span>
+      <span class="amount" class:incoming={incoming && !zeroShare} class:outgoing={outgoing && !zeroShare}>
+        <span
+          >{zeroShare ? '' : incoming ? '+' : outgoing ? '-' : ''}{formatMoney(
+            amountOverride ?? transaction.amount,
+          )}</span
+        >
         <span class="small-text">{transaction.account.currency}</span>
       </span>
       {#if linkedAmountOverride !== null && transaction.linkedTransaction}
@@ -221,17 +254,22 @@
           <span class="small-text">{transaction.linkedTransaction.account.currency}</span>
         </span>
       {/if}
+      {#if categoryShare && categoryShare.currency !== transaction.account.currency && categoryShare.sum !== 0}
+        <span class="other-money-value">
+          {formatMoney(Math.abs(categoryShare.sum), { currency: categoryShare.currency })}
+        </span>
+      {:else if currencyRate && !zeroShare}
+        <span class="other-money-value">
+          {formatMoney((amountOverride ?? transaction.amount) * rate, { currency: otherCurrency })}
+        </span>
+      {/if}
       {#if amountOverride !== null && amountOverride !== transaction.amount && !transaction.linkedTransaction}<span
-          class="other-money-value"
-          >{$translate('wallets.total_payment')}: {formatMoney(transaction.amount, {
+          class="other-money-value wallet-payment-total"
+          ><span>{$translate('wallets.total_payment')}:</span>
+          {formatMoney(transaction.amount, {
             currency: transaction.account.currency,
           })}</span
         >{/if}
-      {#if currencyRate}
-        <span class="other-money-value">
-          {formatMoney(transaction.amount * rate, { currency: otherCurrency })}
-        </span>
-      {/if}
     </div>
   </button>
 </li>
@@ -241,6 +279,10 @@
     list-style: none;
   }
   button {
+    /* Reserve only the widest unbreakable amount or label, never their combined width. */
+    display: grid;
+    grid-template-columns: max-content minmax(0, 1fr) min-content;
+    column-gap: 0.25rem;
     padding: 0;
     font-size: 1rem;
     border-radius: 1rem;
@@ -270,13 +312,21 @@
     }
   }
   .header {
+    display: grid;
+    max-width: 100%;
     font-weight: 500;
+  }
+  .header.paired {
+    /* Tighten the space around the chevron before truncating either name. */
+    grid-template-columns: auto minmax(0.625rem, 1fr) auto;
+    justify-items: center;
   }
   .deleted {
     opacity: 0.5;
     text-decoration: line-through;
   }
   .icon {
+    margin-inline-end: 0.25rem;
     border-radius: 100%;
     background-color: var(--header-background-color);
     position: relative;
@@ -337,6 +387,10 @@
   .small-text {
     font-size: 0.9rem;
   }
+  .metadata-separator {
+    margin-inline: 0.25em;
+    flex-shrink: 0;
+  }
   .debt-symbol,
   .participants-symbol {
     display: inline-flex;
@@ -358,8 +412,7 @@
     min-width: 0;
   }
   .metadata.shared .place-name {
-    flex-shrink: 0;
-    max-width: 40%;
+    min-width: 0;
   }
   .metadata.shared .debt-info,
   .metadata.shared .tags {
@@ -372,6 +425,10 @@
   }
   .metadata.shared .tags {
     flex: 0 2 auto;
+  }
+  .place-name + .participants-symbol,
+  .metadata.shared > span + .tags {
+    margin-inline-start: 0.25em;
   }
   .participants-symbol {
     align-items: center;
@@ -399,6 +456,12 @@
     opacity: 0.8;
     font-size: 0.75rem;
     color: var(--secondary-text-color);
+  }
+  .wallet-payment-total {
+    align-self: stretch;
+  }
+  .wallet-payment-total > span {
+    white-space: nowrap;
   }
   .incoming {
     color: var(--green-color);

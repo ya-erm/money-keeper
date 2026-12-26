@@ -113,3 +113,44 @@ test('back from icon selection preserves the draft and leaving without Save keep
   expect(data.participants.find((item: { id: string }) => item.id === 'alex')).toMatchObject(profile);
   expect(data.participants.find((item: { id: string }) => item.id === 'alex')).not.toHaveProperty('avatarColor');
 });
+
+test('transparent photo preview retains alpha and stays local until save', async ({ page }) => {
+  await seed(page);
+  await page.goto('/settings/participants/edit?id=alex', { waitUntil: 'networkidle' });
+  const uploads: string[] = [];
+  page.on('request', (req) => {
+    if (req.method() === 'POST' && req.url().endsWith('/api/v2/avatars')) uploads.push(req.url());
+  });
+  const png = await page.evaluate(() => {
+    const canvas = document.createElement('canvas');
+    canvas.width = 900;
+    canvas.height = 600;
+    canvas.getContext('2d')!.fillRect(300, 150, 300, 300);
+    return canvas.toDataURL().split(',')[1];
+  });
+  await page.getByTestId('ParticipantIconButton').click();
+  await page
+    .getByTestId('ParticipantPhotoInput')
+    .setInputFiles({ name: 'square.png', mimeType: 'image/png', buffer: Buffer.from(png, 'base64') });
+  await pickColor(page, '#2563eb');
+  const img = page.getByTestId('ParticipantAvatar').locator('img');
+  await expect(img).toBeVisible();
+  expect(
+    await img.evaluate(async (el: HTMLImageElement) => {
+      await el.decode();
+      const canvas = document.createElement('canvas');
+      canvas.width = canvas.height = 512;
+      const ctx = canvas.getContext('2d')!;
+      ctx.drawImage(el, 0, 0);
+      return [
+        el.naturalWidth,
+        el.naturalHeight,
+        ctx.getImageData(0, 0, 1, 1).data[3],
+        ctx.getImageData(256, 256, 1, 1).data[3],
+      ];
+    }),
+  ).toEqual([512, 512, 0, 255]);
+  await pickIcon(page);
+  await expect(img).toHaveCount(0);
+  expect(uploads).toEqual([]);
+});

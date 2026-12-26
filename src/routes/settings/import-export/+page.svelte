@@ -1,4 +1,5 @@
 <script lang="ts">
+  import ConfirmationActions from '#lib/ui/ConfirmationActions.svelte';
   import { participantHistoryStore } from '#lib/data/participants.js';
   import dayjs from 'dayjs';
   import { onMount } from 'svelte';
@@ -400,7 +401,7 @@
         <span>{$translate('settings.known_places')}: <b>{v2.knownPlaces?.length ?? 0}</b></span>
         <span>{$translate('wallets.participants')}: <b>{v2.participants?.length ?? 0}</b></span>
         <span>{$translate('wallets.title')}: <b>{v2.virtualWallets?.length ?? 0}</b></span>
-        <span>{$translate('wallets.internal')}: <b>{v2.walletTransfers?.length ?? 0}</b></span>
+        <span>{$translate('wallets.transfer_count')}: <b>{v2.walletTransfers?.length ?? 0}</b></span>
       </p>
 
       <Button data-testId="AddToJournalButton" disabled={uploading} class="w-full" onClick={addToJournal}>
@@ -439,7 +440,7 @@
       <span>{$translate('settings.known_places')}: <b>{current.knownPlaces?.length ?? 0}</b></span>
       <span>{$translate('wallets.participants')}: <b>{current.participants.length}</b></span>
       <span>{$translate('wallets.title')}: <b>{current.virtualWallets.length}</b></span>
-      <span>{$translate('wallets.internal')}: <b>{current.walletTransfers.length}</b></span>
+      <span>{$translate('wallets.transfer_count')}: <b>{current.walletTransfers.length}</b></span>
     </p>
     <a href={URL.createObjectURL(currentJsonFile)} download={`export-${dayjs().format('YYYY-MM-DD')}.json`}>
       <Button class="w-full">{$translate('import_export.save')}</Button>
@@ -479,10 +480,11 @@
 <Modal bind:opened={compactModalOpened} header={$translate('import_export.compact')} width={25}>
   <div class="flex-col gap-1">
     <p class="m-0">{$translate('import_export.compact_confirm')}</p>
-    <Button onClick={compactJournal} disabled={$compacting} testId="CompactJournalConfirmButton">
-      {$translate($compacting ? 'common.loading' : 'import_export.compact')}
-    </Button>
-    <Button color="white" bordered onClick={() => (compactModalOpened = false)}>{$translate('common.cancel')}</Button>
+    <ConfirmationActions onCancel={() => (compactModalOpened = false)} disabled={$compacting}>
+      <Button onClick={compactJournal} disabled={$compacting} testId="CompactJournalConfirmButton">
+        {$translate($compacting ? 'common.loading' : 'import_export.compact')}
+      </Button>
+    </ConfirmationActions>
   </div>
 </Modal>
 

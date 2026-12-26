@@ -1,5 +1,5 @@
 <script lang="ts">
-  import '../../static/styles.css';
+  import '../styles.css';
   import { afterNavigate } from '$app/navigation';
 
   import { browser, dev } from '$app/env';
@@ -7,6 +7,7 @@
   import { inject } from '@vercel/analytics';
 
   import '#lib/icons.js';
+  import '#lib/accountIcons.js';
   import '#lib/translate/index.js';
 
   import Toasts from '@ya-erm/svelte-ui/toasts/Toasts';

@@ -3,10 +3,11 @@
   import { onMount } from 'svelte';
   import { SvelteURLSearchParams } from 'svelte/reactivity';
   import { page } from '#lib/page.js';
-  import { accountsStore, categoriesStore, operationsStore, settingsStore } from '#lib/data/index.js';
+  import { accountsStore, categoriesStore, operationsStore } from '#lib/data/index.js';
   import { accountsService } from '#lib/data/accounts.js';
-  import { participantsService, participantsStore, selectedParticipantStore } from '#lib/data/participants.js';
+  import { selectedParticipantStore } from '#lib/data/participants.js';
   import { membersService, memberSettingsStore } from '#lib/data/members.js';
+  import { settingsService, settingsStore } from '#lib/data/settings.js';
   import { walletsStore, walletTransfersStore } from '#lib/data/wallets.js';
   import {
     SYSTEM_CATEGORY_TRANSFER_IN,
@@ -17,12 +18,10 @@
   import { translate } from '#lib/translate/index.js';
   import Layout from '#lib/ui/layout/Layout.svelte';
   import HeaderBackButton from '#lib/ui/layout/HeaderBackButton.svelte';
-  import HiddenMoney from '#lib/ui/HiddenMoney.svelte';
-  import { formatDebtMoney } from '#lib/debts/formatMoney.js';
-  import { fromMinor, toMinor } from '#lib/debts/calculations.js';
   import { showErrorToast } from '@ya-erm/svelte-ui/toasts';
+  import { walletOverviewStore } from './overview.js';
   import WalletOverviewCard from './WalletOverviewCard.svelte';
-  import { orderedItems, walletBalance, walletEntries } from '#lib/wallets/calculations.js';
+  import { orderedItems, walletCurrencies, walletBalance, walletEntries } from '#lib/wallets/calculations.js';
 
   let busy = false;
   $: participant = $selectedParticipantStore;
@@ -43,51 +42,11 @@
       walletEntries(wallet, $operationsStore, allCategories, allAccounts, $walletTransfersStore),
     ]),
   );
-  $: currencySet = Array.from(
-    new Set([
-      ...allAccounts.map((account) => account.currency),
-      ...$walletTransfersStore.map((transfer) => transfer.currency),
-    ]),
-  ).sort();
+  $: currencySet = walletCurrencies(allAccounts, $walletTransfersStore).sort();
   $: currencies = currencySet.length ? currencySet : ['RSD'];
-  $: realBalances = new Map(
-    currencies.map((currency) => [
-      currency,
-      fromMinor(
-        $operationsStore
-          .filter((operation) => operation.account.currency === currency && Date.parse(operation.date) <= Date.now())
-          .reduce(
-            (sum, operation) => sum + toMinor(operation.amount * (operation.category.type === 'IN' ? 1 : -1), currency),
-            0,
-          ),
-        currency,
-      ),
-    ]),
-  );
-  $: unallocated = currencies.map((currency) => ({
-    currency,
-    amount: fromMinor(
-      toMinor(realBalances.get(currency) ?? 0, currency) -
-        $walletsStore.reduce(
-          (sum, wallet) => sum + toMinor(balance(wallet.id, currency, entriesByWallet), currency),
-          0,
-        ),
-      currency,
-    ),
-  }));
 
   function balance(id: string, currency: string, source = entriesByWallet) {
     return walletBalance(source.get(id) ?? [], currency);
-  }
-  function personName(id: string) {
-    return (
-      $participantsStore.find((item) => item.id === id)?.name ??
-      participantsService.deletedItems.find((item) => item.id === id)?.name ??
-      '…'
-    );
-  }
-  function money(value: number, currency: string, signed = false) {
-    return formatDebtMoney(value, { currency, withSign: signed });
   }
   async function run(work: () => Promise<void>) {
     if (busy) return;
@@ -135,43 +94,44 @@
       {/if}
 
       <p class="hint" id="wallets-budget-hint">{$translate('wallets.budget_hint')}</p>
+      {#if $memberSettingsStore?.walletsEnabled}
+        <label class="visibility">
+          <input
+            type="checkbox"
+            checked={$settingsStore.showOperationWalletColors}
+            disabled={busy}
+            on:change={(event) => {
+              const showOperationWalletColors = event.currentTarget.checked;
+              void run(() => settingsService.updateSettings({ showOperationWalletColors }));
+            }}
+          />{$translate('wallets.show_operation_colors')}
+        </label>
+      {/if}
     </div>
     <div class="section-heading">
       <h2>{$translate('wallets.title')}</h2>
       <a class="create-wallet" href="/wallets/create?from=settings">{$translate('wallets.new')}</a>
     </div>
     {#if !$walletsStore.length}<p>{$translate('wallets.empty')}</p>{/if}
-    <div class="wallet-grid" data-testId="ActiveWallets">
+    <div class="wallet-grid card-gap" data-testId="ActiveWallets">
       {#each ordered.filter((wallet) => !wallet.archived) as wallet (wallet.id)}
         <WalletOverviewCard
           {wallet}
-          ownerName={wallet.participantId ? personName(wallet.participantId) : $translate('wallets.shared')}
           balances={currencies.map((currency) => ({ currency, amount: balance(wallet.id, currency) }))}
         />
       {/each}
+      <WalletOverviewCard
+        unallocated
+        wallet={{ id: '', name: $translate('wallets.unallocated') }}
+        balances={$walletOverviewStore.get('') ?? []}
+      />
     </div>
-    <section class="unallocated">
-      <h2>{$translate('wallets.unallocated')}</h2>
-      {#each unallocated as value (value.currency)}<div class="row">
-          <span>{value.currency}</span><strong data-testId="UnallocatedBalance"
-            >{#if $settingsStore.hideBalances}<HiddenMoney currency={value.currency} />{:else}{money(
-                value.amount,
-                value.currency,
-              )}{/if}</strong
-          >
-        </div>{/each}<button
-        type="button"
-        on:click={() => goto('/wallets/transfer?from=settings')}
-        disabled={!$walletsStore.length}>{$translate('wallets.transfer')}</button
-      >
-    </section>
     {#if ordered.some((wallet) => wallet.archived)}<details data-testId="ArchivedWallets">
         <summary>{$translate('wallets.archived')}</summary>
-        <div class="wallet-grid">
+        <div class="wallet-grid card-gap">
           {#each ordered.filter((wallet) => wallet.archived) as wallet (wallet.id)}
             <WalletOverviewCard
               {wallet}
-              ownerName={wallet.participantId ? personName(wallet.participantId) : $translate('wallets.shared')}
               balances={currencies.map((currency) => ({ currency, amount: balance(wallet.id, currency) }))}
             />
           {/each}
@@ -198,20 +158,6 @@
   p {
     margin: 0;
   }
-  button {
-    font: inherit;
-    min-height: 2.75rem;
-    padding: 0.6rem 0.8rem;
-    border: 1px solid var(--border-color);
-    border-radius: 0.75rem;
-    background: var(--header-background-color);
-    color: var(--primary-text-color);
-    cursor: pointer;
-  }
-  button:disabled {
-    opacity: 0.4;
-    cursor: default;
-  }
 
   input {
     box-sizing: border-box;
@@ -232,8 +178,7 @@
     line-height: 1.4;
     overflow-wrap: anywhere;
   }
-  .section-heading,
-  .row {
+  .section-heading {
     display: flex;
     align-items: center;
     justify-content: space-between;
@@ -242,17 +187,12 @@
   }
   .wallet-grid {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(145px, 1fr));
-    gap: 0.75rem;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
-  .unallocated {
-    display: flex;
-    flex-direction: column;
-    gap: 1rem;
-  }
-  .unallocated {
-    border-top: 1px solid var(--border-color);
-    padding-top: 1rem;
+  @media (max-width: 767px) {
+    .wallet-grid {
+      grid-template-columns: minmax(0, 1fr);
+    }
   }
   .wallet-toggle {
     display: flex;

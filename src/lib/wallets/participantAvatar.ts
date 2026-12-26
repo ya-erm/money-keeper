@@ -1,6 +1,7 @@
 import type { Participant } from '#lib/data/interfaces.js';
 
 export function normalizeAvatarColor(value?: string | null): string | undefined {
+  if (value === 'transparent') return value;
   return typeof value === 'string' && /^#[\da-f]{6}$/i.test(value) ? value.toLowerCase() : undefined;
 }
 
@@ -31,6 +32,7 @@ export function defaultAvatarColor(id: string): string {
 
 export function participantAvatarAppearance(participant: Pick<Participant, 'id' | 'avatarColor'>) {
   const custom = normalizeAvatarColor(participant.avatarColor);
+  if (custom === 'transparent') return { background: custom, foreground: 'var(--primary-text-color)' };
   if (!custom) return { background: defaultAvatarColor(participant.id), foreground: '#243040' };
   const [red, green, blue] = [1, 3, 5].map((start) => {
     const channel = parseInt(custom.slice(start, start + 2), 16) / 255;

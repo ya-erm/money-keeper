@@ -2,7 +2,10 @@
   import Icon from '@ya-erm/svelte-ui/Icon';
 
   export let icon: string;
+  export let backgroundColor: string | undefined = undefined;
+  export let iconColor: string | undefined = undefined;
   export let text: string | null = null;
+  export let label: string | undefined = undefined;
   export let onClick: (() => void) | null = null;
   export let selected: boolean = false;
   export let testId: string | undefined = undefined;
@@ -17,13 +20,14 @@
   class:dashed
   data-testId={testId}
   data-id={dataId}
+  aria-label={label}
   disabled={!onClick}
   class="grid-item w-full flex-col flex-center gap-0.5"
   type="button"
 >
-  <div class="circle">
+  <div class="circle" style:background-color={backgroundColor}>
     <div class="circle-icon">
-      <Icon name={icon} size={2} />
+      <Icon name={icon} size={2} color={iconColor} />
     </div>
   </div>
   {#if text}

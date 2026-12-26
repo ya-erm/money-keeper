@@ -1,5 +1,5 @@
 <script lang="ts">
-  import type { Component } from 'svelte';
+  import { tick, type Component } from 'svelte';
 
   import Portal from '@ya-erm/svelte-ui/Portal';
 
@@ -20,6 +20,11 @@
   export let width: string = '40rem';
   /** Disable when the caller already opens this screen through route navigation. */
   export let manageHistory = true;
+  export let focusOnOpen = false;
+
+  function focusScreen(element: HTMLElement, enabled: boolean) {
+    if (enabled) void tick().then(() => element.focus({ preventScroll: true }));
+  }
 
   const handleKeydown = (e: KeyboardEvent) => {
     if (e.key === 'Escape') {
@@ -34,8 +39,10 @@
   <div
     class="sub-screen"
     style:--panel-width={width}
+    tabindex="-1"
     on:keydown={handleKeydown}
     use:subScreenHistory={manageHistory ? onBack : null}
+    use:focusScreen={focusOnOpen}
   >
     <Layout {title} {onBack} {rightSlot} {rightSlotProps} hideMenu panel>
       <slot />

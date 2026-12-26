@@ -74,7 +74,7 @@
     {#if places.length === 0}
       <p class="empty">{$translate('known_places.empty')}</p>
     {:else}
-      <div class="flex-col gap-0.5">
+      <div class="flex-col card-gap">
         {#each places as place (place.id)}
           <button class="place-card" on:click={() => editPlace(place)} on:keypress={() => {}}>
             <div class="place-details">

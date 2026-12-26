@@ -1,4 +1,6 @@
 <script lang="ts">
+  import ParticipantAvatar from '#lib/wallets/ParticipantAvatar.svelte';
+  import CurrencyIcon from '#lib/currencies/CurrencyIcon.svelte';
   import Button from '@ya-erm/svelte-ui/Button';
   import Input from '@ya-erm/svelte-ui/Input';
   import Icon from '@ya-erm/svelte-ui/Icon';
@@ -76,19 +78,12 @@
   {#if debt}
     {#if changedCurrency}<p class="hint">{$translate('debts.currency_changed')}</p>{/if}
     {#each shares as share, index (share.contactId)}
-      {@const contactName = $debtContactsStore.find((contact) => contact.id === share.contactId)?.name ?? '…'}
+      {@const contact = $debtContactsStore.find((contact) => contact.id === share.contactId)}
       {@const shareCurrency = share.currency ?? currency}
       <div class="share-row" data-testId="DebtShare" data-contact={share.contactId}>
         <span class="contact-person"
-          ><span class="avatar" aria-hidden="true"
-            >{contactName
-              .trim()
-              .split(/\s+/)
-              .slice(0, 2)
-              .map((part) => part.charAt(0))
-              .join('')
-              .toLocaleUpperCase()}</span
-          ><span class="contact-name">{contactName}</span></span
+          >{#if contact}<ParticipantAvatar participant={contact} size={2} />{:else}<span class="avatar">…</span
+            >{/if}<span class="contact-name">{contact?.name ?? '…'}</span></span
         >
         <Input
           type="number"
@@ -106,7 +101,8 @@
             class="currency-button"
             data-testId="DebtShareCurrency"
             aria-label={`${$translate('debts.currency')}: ${shareCurrency}`}
-            on:click={() => (currencyContactId = share.contactId)}>{shareCurrency}</button
+            on:click={() => (currencyContactId = share.contactId)}
+            ><CurrencyIcon code={shareCurrency} size={1} />{shareCurrency}</button
           ></Input
         >
         <Button
@@ -210,6 +206,9 @@
     align-items: center;
   }
   .currency-button {
+    display: flex;
+    align-items: center;
+    gap: 0.25rem;
     align-self: stretch;
     padding: 0 0.65rem;
     border: 0;

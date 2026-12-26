@@ -1,4 +1,4 @@
-import { expect, type Page } from '@playwright/test';
+import { expect, type Locator, type Page } from '@playwright/test';
 
 import { mockData } from './mock';
 
@@ -16,6 +16,14 @@ export async function importMockDataAsync(page: Page, data = mockData) {
   await page.getByTestId('AddToJournalButton').click();
 
   await page.getByTestId('ImportSuccessToast').waitFor({ state: 'visible' });
+}
+
+export async function selectCurrency(page: Page, code: string, field?: Locator) {
+  if (field) await field.click();
+  const picker = page.getByTestId('CurrencyPicker');
+  await picker.locator('input[name=currency-search]').fill(code);
+  await picker.locator(`[data-testid=CurrencyOption][data-code="${code}"]`).click();
+  await expect(picker).not.toBeVisible();
 }
 
 /** Keyboard sorting starts after the toolbar transition has finished moving focusable controls. */

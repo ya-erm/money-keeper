@@ -1,17 +1,18 @@
 <script lang="ts">
+  import { conversionRates } from '#lib/currencies/conversionRates.js';
   import { page } from '#lib/page.js';
 
   import Input from '@ya-erm/svelte-ui/Input';
 
-  import { currencyRatesStore, memberSettingsStore } from '#lib/data/index.js';
+  import CurrencyIcon from '#lib/currencies/CurrencyIcon.svelte';
+  import { currencyRatesStore } from '#lib/data/index.js';
   import type { CurrencyRate } from '#lib/data/interfaces.js';
   import { translate } from '#lib/translate/index.js';
-  import { deleteSearchParam, findRate, getSearchParam, groupByKeyToMap } from '#lib/utils/index.js';
+  import { deleteSearchParam, getSearchParam, groupByKeyToMap } from '#lib/utils/index.js';
 
   import CurrencyRateModal from './CurrencyRateModal.svelte';
 
   $: currencyRates = $currencyRatesStore;
-  $: settings = $memberSettingsStore;
 
   let selectedItem: CurrencyRate | null = null;
   let opened = false;
@@ -42,14 +43,14 @@
   $: currencyKeys = Array.from(currencyRateByCurrency.keys());
   $: currencyKeys.forEach((currency) => {
     currencyRateByCurrency.get(currency)?.sort((a, b) => {
-      const aRate = findRate(currencyRates, settings?.currency ?? undefined, a.cur2);
-      const bRate = findRate(currencyRates, settings?.currency ?? undefined, b.cur2);
+      const aRate = $conversionRates.getRate(a.cur2);
+      const bRate = $conversionRates.getRate(b.cur2);
       return bRate - aRate;
     });
   });
   $: currenciesGroups = currencyKeys.sort((a, b) => {
-    const aRate = findRate(currencyRates, settings?.currency ?? undefined, a);
-    const bRate = findRate(currencyRates, settings?.currency ?? undefined, b);
+    const aRate = $conversionRates.getRate(a);
+    const bRate = $conversionRates.getRate(b);
     return bRate - aRate;
   });
 </script>
@@ -59,11 +60,15 @@
     <Input bind:value={search} icon="mdi:search" placeholder={$translate('common.search')} clearable />
   </div>
   {#each currenciesGroups as currency (currency)}
-    <h4 class="m-0">{currency}</h4>
-    <div class="container">
+    <h4 class="currency m-0"><CurrencyIcon code={currency} />{currency}</h4>
+    <div class="container card-gap">
       {#each currencyRateByCurrency.get(currency) ?? [] as item (item.id)}
         <button class="card" on:click={() => changeCurrencyRate(item)} on:keypress={() => {}}>
-          <b>{item.cur1} / {item.cur2}</b>
+          <b class="pair">
+            <span class="currency"><CurrencyIcon code={item.cur1} size={1} />{item.cur1}</span>
+            /
+            <span class="currency"><CurrencyIcon code={item.cur2} size={1} />{item.cur2}</span>
+          </b>
           <div>1 {item.cur1} = {item.rate} {item.cur2}</div>
           <div>1 {item.cur2} = {(1 / item.rate).toFixed(4)} {item.cur1}</div>
         </button>
@@ -77,8 +82,18 @@
 {/if}
 
 <style>
+  .currency,
+  .pair {
+    display: flex;
+    align-items: center;
+    gap: 0.25rem;
+    overflow-wrap: anywhere;
+  }
+  .pair {
+    justify-content: center;
+    margin-bottom: 0.25rem;
+  }
   .container {
-    gap: 1rem;
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(130px, 1fr));
   }

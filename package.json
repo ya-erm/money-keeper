@@ -1,6 +1,6 @@
 {
   "name": "money-keeper",
-  "version": "2.37.4",
+  "version": "2.48.0",
   "private": true,
   "scripts": {
     "dev": "vite dev",
@@ -18,7 +18,7 @@
     "tsc": "tsc --noemit",
     "eslint": "eslint ./src",
     "format": "prettier --write .",
-    "generate:icons": "node ./pack-icons.js && prettier --write ./src/lib/icons.ts",
+    "generate:icons": "node ./pack-icons.js && prettier --write ./src/lib/icons.ts ./src/lib/accountIcons.ts",
     "generate:prisma": "npx prisma generate",
     "generate": "npm run generate:icons && npm run generate:prisma"
   },
@@ -55,10 +55,11 @@
     "svelte-preprocess": "^6.0.5",
     "tslib": "^2.8.1",
     "typescript": "^6.0.3",
-    "vite": "^8.3.5",
+    "vite": "^8.3.7",
     "vitest": "^5.0.5"
   },
   "dependencies": {
+    "@iconify-json/circle-flags": "1.2.15",
     "@prisma/client": "^6.19.3",
     "@vercel/analytics": "^2.0.1",
     "bcrypt": "^6.0.0",

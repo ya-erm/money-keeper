@@ -1,86 +1,87 @@
 <script lang="ts">
-  import { goto } from '$app/navigation';
-
-  import Button from '@ya-erm/svelte-ui/Button';
   import Icon from '@ya-erm/svelte-ui/Icon';
-
   import type { Grouping } from '#lib/data/interfaces.js';
-  import { route } from '#lib/routes.js';
+  import { translate } from '#lib/translate/index.js';
+  import { uniqueGroups } from './model';
 
   export let grouping: Grouping;
-  export let description = grouping.groups
-    ?.map((group) => `${group.name} (${group.accountIds?.length ?? 0})`)
+  export let selected: boolean;
+  export let onSelect: ((id: string | null) => void) | undefined;
+  export let onEdit: (grouping: Grouping) => void;
+  $: description = uniqueGroups(grouping.groups ?? [])
+    .map((group) => `${group.name} (${group.accountIds.length})`)
     .join(', ');
-
-  // TODO: add sorting
-  export let draggable = false;
-  export let editable = true;
-
-  // TODO: on grouping click
-  // eslint-disable-next-line no-console
-  export let onClick: (grouping: Grouping) => void = () => console.log('onClick', grouping);
-
-  const handleClick = () => {
-    if (draggable) {
-      return;
-    }
-    onClick(grouping);
-  };
 </script>
 
-<button
-  type="button"
-  data-id={grouping.id}
-  aria-label={grouping.name}
-  id={`grouping-list-item ${grouping.id}`}
-  class="flex items-center"
-  class:draggable
-  on:click={handleClick}
->
-  <div class="info flex-col gap-0.25">
-    <div>{grouping.name}</div>
-    <div class="description">{description}</div>
-  </div>
-  {#if editable}
-    <Button
-      appearance="link"
-      underlined={false}
-      onClick={() => goto(route('analytics.accounts.groupings.edit') + '?id=' + grouping.id)}
+<div class="item">
+  <button
+    type="button"
+    aria-label={grouping.name}
+    aria-pressed={onSelect ? selected : undefined}
+    on:click={() => (onSelect ? onSelect(grouping.id) : onEdit(grouping))}
+  >
+    <span class="info">
+      <span class="text-ellipsis">{grouping.name}</span>
+      {#if description}<span class="description">{description}</span>{/if}
+    </span>
+    {#if selected}<Icon name="mdi:check" color="var(--active-color)" size={1.25} />{/if}
+  </button>
+  {#if onSelect}
+    <button
+      class="edit"
+      type="button"
+      aria-label={`${$translate('common.edit')} ${grouping.name}`}
+      on:click={() => onEdit(grouping)}
     >
-      <Icon name="mdi:pencil" />
-    </Button>
+      <Icon name="mdi:pencil" size={1.25} />
+    </button>
   {/if}
-</button>
+</div>
 
 <style>
-  button {
-    padding: 0.5rem 1rem;
-    font-size: 1rem;
-    border-radius: 1rem;
-    background-color: var(--header-background-color);
-    color: var(--primary-text-color);
-    cursor: pointer;
+  .item {
+    display: flex;
+    background: var(--header-background-color);
     border: 1px solid var(--border-color);
-    width: 100%;
-    transition: box-shadow 0.2s ease-in-out;
+    border-radius: 1rem;
     overflow: hidden;
   }
-  @media (hover: hover) {
-    button:hover {
-      box-shadow: 0.25rem 0.25rem 0.5rem 0 rgba(0, 0, 0, 0.1);
-    }
+  button {
+    color: inherit;
+    background: none;
+    border: 0;
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+    min-width: 0;
+    padding: 0.75rem 1rem;
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    flex: 1;
   }
-  button.draggable {
-    cursor: grab;
+  button:focus-visible {
+    outline-offset: -3px;
+  }
+  button:hover {
+    background: var(--hover-background-color);
   }
   .info {
-    flex-grow: 1;
-    align-items: start;
-    overflow: hidden;
+    min-width: 0;
+    flex: 1;
   }
   .description {
+    display: block;
+    color: var(--secondary-text-color);
     font-size: 0.85rem;
     white-space: nowrap;
-    color: var(--secondary-text-color);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    margin-top: 0.25rem;
+  }
+  .edit {
+    color: var(--active-color);
+    flex: none;
+    padding: 0 0.875rem;
   }
 </style>

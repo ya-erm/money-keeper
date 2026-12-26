@@ -33,10 +33,13 @@
         ? 'mdi:eye-off-outline'
         : 'mdi:eye-outline';
 
-  $: label =
-    isPartiallyHidden || (hasHiddenBalances && $analyticsBalancesVisibilityMode !== 'show')
-      ? $translate('privacy.show_balances')
-      : $translate($analyticsBalancesVisibilityMode === 'hide' ? 'privacy.show_balances' : 'privacy.hide_balances');
+  $: label = $translate(
+    hasPartiallyHiddenBalances && $analyticsBalancesVisibilityMode === 'show'
+      ? 'analytics.restore_privacy'
+      : icon === 'mdi:eye-off-outline'
+        ? 'privacy.show_balances'
+        : 'privacy.hide_balances',
+  );
 
   const handleClick = () => {
     if (hasHiddenBalances) {
@@ -58,4 +61,4 @@
   };
 </script>
 
-<HeaderButton {icon} {label} onClick={handleClick} />
+<slot {icon} {label} {handleClick}><HeaderButton {icon} {label} onClick={handleClick} /></slot>

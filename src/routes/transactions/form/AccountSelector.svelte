@@ -3,7 +3,7 @@
   import InputLabel from '@ya-erm/svelte-ui/InputLabel';
 
   import { accountsStore, currencyRatesStore, memberSettingsStore, operationsStore } from '#lib/data/index.js';
-  import type { AccountViewModel } from '#lib/data/interfaces.js';
+  import type { Account, AccountViewModel } from '#lib/data/interfaces.js';
   import { translate } from '#lib/translate/index.js';
   import SubScreen from '#lib/ui/layout/SubScreen.svelte';
   import { calculateBalance, findCurrencyRate, groupBySelector } from '#lib/utils/index.js';
@@ -11,6 +11,8 @@
   import AccountList from '../../accounts/list/AccountList.svelte';
   import AccountListItem from '../../accounts/list/AccountListItem.svelte';
 
+  export let optional = false;
+  export let historicalAccount: Account | null = null;
   export let name = 'accountId';
   export let testId: string = 'AccountSelect';
   export let label: string = $translate('transactions.account');
@@ -22,7 +24,9 @@
   $: currencyRates = $currencyRatesStore;
   $: settings = $memberSettingsStore;
 
-  $: account = accounts.find(({ id }) => id === accountId);
+  $: account =
+    accounts.find(({ id }) => id === accountId) ??
+    (historicalAccount && historicalAccount.id === accountId ? { ...historicalAccount, tags: [] } : undefined);
   $: operationsByAccount = groupBySelector($operationsStore, (t) => t.account.id);
 
   const openPortal = () => {
@@ -36,8 +40,8 @@
 </script>
 
 <label for={`account-list-item ${accountId}`} class="flex-col gap-0.5" data-testId={testId}>
-  <InputLabel text={label} />
-  <input {name} value={accountId} class="hidden" readonly required />
+  <InputLabel text={label} {optional} translate={$translate} />
+  <input {name} value={accountId} class="hidden" readonly required={!optional} />
 
   {#if account}
     <AccountListItem

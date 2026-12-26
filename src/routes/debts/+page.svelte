@@ -1,4 +1,5 @@
 <script lang="ts">
+  import ParticipantAvatar from '#lib/wallets/ParticipantAvatar.svelte';
   import Button from '@ya-erm/svelte-ui/Button';
   import Icon from '@ya-erm/svelte-ui/Icon';
   import SearchInput from '#lib/ui/SearchInput.svelte';
@@ -77,7 +78,7 @@
     rightSlotProps={{ onCreate: () => (creating = true) }}
   >
     <div class="debts-page">
-      <div class="summary" aria-label={$translate('debts.title')}>
+      <div class="summary card-gap" aria-label={$translate('debts.title')}>
         {#each ['in', 'out'] as side (side)}
           <div class="summary-card">
             <span class="caption">{$translate(side === 'in' ? 'debts.receivable' : 'debts.payable')}</span>
@@ -129,13 +130,13 @@
             >{$translate('debts.archived')}</button
           >
         </div>
-        <div class="people-list">
+        <div class="flex-col card-gap">
           {#each visiblePeople.slice(0, limit) as person (person.contact.id)}<button
               type="button"
               class="person"
               on:click={() => openContact(person.contact.id)}
               data-testId="DebtPerson"
-              ><span class="avatar" aria-hidden="true">{person.contact.name.charAt(0)}</span><span class="person-name"
+              ><ParticipantAvatar participant={person.contact} size={2.5} /><span class="person-name"
                 ><span>{person.contact.name}</span>{#if person.contact.note}<span
                     class="person-note"
                     data-testId="DebtPersonNote">{person.contact.note}</span
@@ -194,7 +195,6 @@
   .summary {
     display: grid;
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-    gap: 0.75rem;
   }
   .summary-card {
     min-width: 0;
@@ -285,11 +285,6 @@
     color: var(--active-color);
     border-color: var(--active-color);
   }
-  .people-list {
-    display: flex;
-    flex-direction: column;
-    gap: 0.75rem;
-  }
   .person {
     display: flex;
     gap: 0.75rem;
@@ -302,15 +297,6 @@
     border-radius: 1rem;
     width: 100%;
     cursor: pointer;
-  }
-  .avatar {
-    display: grid;
-    place-items: center;
-    width: 2.5rem;
-    height: 2.5rem;
-    flex-shrink: 0;
-    background: var(--background-color);
-    border-radius: 50%;
   }
   .person-name {
     display: flex;

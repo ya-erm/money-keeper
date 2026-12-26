@@ -1,4 +1,5 @@
 <script lang="ts">
+  import ParticipantAvatar from '#lib/wallets/ParticipantAvatar.svelte';
   import Button from '@ya-erm/svelte-ui/Button';
   import Icon from '@ya-erm/svelte-ui/Icon';
   import SearchInput from '#lib/ui/SearchInput.svelte';
@@ -42,15 +43,7 @@
             data-testId="PickContact"
             data-id={contact.id}
           >
-            <span class="avatar" aria-hidden="true"
-              >{contact.name
-                .trim()
-                .split(/\s+/)
-                .slice(0, 2)
-                .map((part) => part.charAt(0))
-                .join('')
-                .toLocaleUpperCase()}</span
-            >
+            <ParticipantAvatar participant={contact} size={2.5} />
             <span class="contact-text"
               ><span>{contact.name}</span>{#if contact.note}<span class="contact-note">{contact.note}</span>{/if}</span
             >
@@ -115,16 +108,6 @@
   .contact-row:hover,
   .contact-row:focus-visible {
     background: var(--hover-background-color);
-  }
-  .avatar {
-    display: grid;
-    place-items: center;
-    flex-shrink: 0;
-    width: 2.5rem;
-    height: 2.5rem;
-    border-radius: 50%;
-    background: var(--background-color);
-    color: var(--secondary-text-color);
   }
   .contact-text {
     display: flex;

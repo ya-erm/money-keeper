@@ -23,9 +23,9 @@
   import ReloadPageButton from '#lib/ui/ReloadPageButton.svelte';
   import HiddenMoney from '#lib/ui/HiddenMoney.svelte';
   import { formatDebtMoney } from '#lib/debts/formatMoney.js';
-  import { fromMinor, toMinor } from '#lib/debts/calculations.js';
   import {
     orderedItems,
+    walletCurrencies,
     walletBalance,
     walletContributions,
     walletEntries,
@@ -35,17 +35,23 @@
   import OperationDayHeader from '#lib/ui/OperationDayHeader.svelte';
   import { formatMoney } from '#lib/utils/formatMoney.js';
   import { groupBySelectorToMap } from '#lib/utils/groupBy.js';
+  import { walletOverviewStore } from '#lib/wallets/overview.js';
+  import UnallocatedDetails from '#lib/wallets/UnallocatedDetails.svelte';
   import WalletCards from '#lib/wallets/WalletCards.svelte';
   import TransactionListItem from '../transactions/TransactionListItem.svelte';
 
   let search = '';
+  let unallocatedHidden = false;
   let limit = 20;
   $: participant = $selectedParticipantStore;
   $: visible = orderedItems(
     $walletsStore.filter((wallet) => !wallet.archived),
     participant?.walletsOrder,
   );
-  $: currentWallet = $walletsStore.find((wallet) => wallet.id === $page.url.searchParams.get('wallet')) ?? visible[0];
+  $: unallocatedSelected = $page.url.searchParams.get('unallocated') === '1';
+  $: currentWallet = unallocatedSelected
+    ? undefined
+    : ($walletsStore.find((wallet) => wallet.id === $page.url.searchParams.get('wallet')) ?? visible[0]);
   $: cardWallets =
     currentWallet && !visible.some((wallet) => wallet.id === currentWallet.id) ? [...visible, currentWallet] : visible;
   $: allAccounts = [...$accountsStore, ...accountsService.deletedItems];
@@ -56,12 +62,7 @@
     SYSTEM_CATEGORY_DEBT_IN,
     SYSTEM_CATEGORY_DEBT_OUT,
   ];
-  $: currencies = Array.from(
-    new Set([
-      ...allAccounts.map((account) => account.currency),
-      ...$walletTransfersStore.map((transfer) => transfer.currency),
-    ]),
-  );
+  $: currencies = walletCurrencies(allAccounts, $walletTransfersStore);
   $: entriesByWallet = new Map(
     $walletsStore.map((wallet) => [
       wallet.id,
@@ -69,6 +70,8 @@
     ]),
   );
   $: history = currentWallet ? (entriesByWallet.get(currentWallet.id) ?? []) : [];
+  $: transferLabel = $translate('wallets.virtual_transfer');
+  $: conversionLabel = $translate('wallets.virtual_conversion');
   $: filtered = history.filter((entry) => {
     if (
       entry.operation?.linkedTransactionId &&
@@ -79,9 +82,12 @@
       )
     )
       return false;
-    const text = entry.operation
-      ? `${entry.operation.comment ?? ''} ${categories.find((category) => category.id === entry.operation?.categoryId)?.name ?? ''}`
-      : `${walletName(entry.transfer?.fromWalletId)} ${walletName(entry.transfer?.toWalletId)} ${entry.transfer?.comment ?? ''}`;
+    const conversion = entry.transfer?.conversion;
+    const text = conversion
+      ? `${conversionLabel} ${conversion.currency} ${conversion.amount} ${entry.transfer?.comment ?? ''}`
+      : entry.operation
+        ? `${entry.operation.comment ?? ''} ${categories.find((category) => category.id === entry.operation?.categoryId)?.name ?? ''}`
+        : `${transferLabel} ${$translate('wallets.redistribution')} ${walletName(entry.transfer?.fromWalletId)} ${walletName(entry.transfer?.toWalletId)} ${entry.transfer?.comment ?? ''}`;
     return (
       !search ||
       `${text} ${entry.date} ${entry.amount} ${entry.currency}`.toLocaleLowerCase().includes(search.toLocaleLowerCase())
@@ -100,22 +106,6 @@
         walletContributions(currentWallet, $walletTransfersStore, currency).map((value) => ({ ...value, currency })),
       )
     : [];
-  $: unallocated = currencies.map((currency) => ({
-    currency,
-    amount: fromMinor(
-      $operationsStore
-        .filter((operation) => operation.account.currency === currency && Date.parse(operation.date) <= Date.now())
-        .reduce(
-          (sum, operation) => sum + toMinor(operation.amount * (operation.category.type === 'IN' ? 1 : -1), currency),
-          0,
-        ) -
-        $walletsStore.reduce(
-          (sum, wallet) => sum + toMinor(walletBalance(entriesByWallet.get(wallet.id) ?? [], currency), currency),
-          0,
-        ),
-      currency,
-    ),
-  }));
   function walletName(id?: string) {
     return (
       $walletsStore.find((wallet) => wallet.id === id)?.name ??
@@ -136,8 +126,9 @@
     {#if $memberSettingsStore?.walletsEnabled}
       <WalletCards
         wallets={cardWallets}
-        participants={$participantHistoryStore}
-        selectedId={currentWallet?.id}
+        selectedId={currentWallet?.id ?? ''}
+        bind:unallocatedHidden
+        unallocatedBalances={$walletOverviewStore.get('') ?? []}
         currencies={currencies.length ? currencies : ['RSD']}
         getBalance={(id, currency) => walletBalance(entriesByWallet.get(id) ?? [], currency)}
       />
@@ -211,6 +202,7 @@
                           </ul>
                         </li>
                       {:else if entry.transfer}
+                        {@const conversion = entry.transfer.conversion}
                         <li data-testId="WalletHistoryEntry">
                           <button
                             class="transfer"
@@ -220,22 +212,33 @@
                                 `/wallets/transfer?transfer=${encodeURIComponent(entry.transfer!.id)}&wallet=${encodeURIComponent(currentWallet.id)}`,
                               )}
                             ><span class="transfer-icon"
-                              ><Icon name="mdi:swap-horizontal" size={1.75} padding={0.75} /></span
-                            ><span class="transfer-text"
-                              ><span
-                                >{walletName(entry.transfer.fromWalletId)} → {walletName(
-                                  entry.transfer.toWalletId,
-                                )}</span
-                              ><span class="hint">{entry.transfer.comment || $translate('wallets.internal')}</span
-                              ></span
-                            ><span class="amount"
-                              >{#if $settingsStore.hideBalances}<HiddenMoney
-                                  currency={entry.currency}
-                                />{:else}{formatDebtMoney(entry.amount, {
-                                  currency: entry.currency,
-                                  withSign: true,
-                                })}{/if}</span
-                            ></button
+                              ><Icon
+                                name={conversion ? 'ic:outline-currency-exchange' : 'mdi:swap-horizontal'}
+                                size={1.75}
+                                padding={0.75}
+                              /></span
+                            ><span class="transfer-text">
+                              <span
+                                >{conversion
+                                  ? `${entry.currency} → ${conversion.currency}`
+                                  : `${walletName(entry.transfer.fromWalletId)} → ${walletName(entry.transfer.toWalletId)}`}</span
+                              >
+                              <span class="hint">{conversion ? conversionLabel : transferLabel}</span>
+                              {#if entry.transfer.comment}<span class="hint">{entry.transfer.comment}</span>{/if}
+                            </span>
+                            <span class="amount">
+                              {#if $settingsStore.hideBalances}<HiddenMoney currency={entry.currency} />
+                              {:else}{formatDebtMoney(entry.amount, { currency: entry.currency, withSign: true })}{/if}
+                              {#if conversion}
+                                <span
+                                  >{#if $settingsStore.hideBalances}<HiddenMoney currency={conversion.currency} />
+                                  {:else}{formatDebtMoney(conversion.amount, {
+                                      currency: conversion.currency,
+                                      withSign: true,
+                                    })}{/if}</span
+                                >
+                              {/if}
+                            </span></button
                           >
                         </li>
                       {/if}
@@ -247,19 +250,7 @@
           </ShowMoreContainer>
           {#if !filtered.length}<p class="hint">{$translate('wallets.no_history')}</p>{/if}
         </section>
-      {/if}
-      <details class="unallocated">
-        <summary>{$translate('wallets.unallocated')}</summary>{#each unallocated as value (value.currency)}<div
-            class="contribution"
-          >
-            <span>{value.currency}</span><span data-testId="UnallocatedBalance"
-              >{#if $settingsStore.hideBalances}<HiddenMoney currency={value.currency} />{:else}{formatDebtMoney(
-                  value.amount,
-                  { currency: value.currency },
-                )}{/if}</span
-            >
-          </div>{/each}<a href="/wallets/transfer?wallet=">{$translate('wallets.transfer')}</a>
-      </details>
+      {:else}<UnallocatedDetails hidden={unallocatedHidden} />{/if}
     {:else}
       <div class="empty">
         <p>{$translate('wallets.empty')}</p>
@@ -331,6 +322,9 @@
     overflow-wrap: anywhere;
   }
   .amount {
+    display: grid;
+    justify-items: end;
+    gap: 0.125rem;
     font-variant-numeric: tabular-nums;
     white-space: nowrap;
   }
@@ -343,12 +337,10 @@
     padding: 0.75rem 0;
     border-bottom: 1px solid var(--border-color);
   }
-  .contributions summary,
-  .unallocated summary {
+  .contributions summary {
     cursor: pointer;
     padding: 0.5rem 0;
   }
-  .unallocated,
   .empty {
     padding: 1rem;
   }

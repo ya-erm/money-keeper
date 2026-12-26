@@ -27,6 +27,7 @@ model Member {
 
 model MemberToken {
   value String @id @default(uuid())
+  name  String?
 
   memberUuid  String
   invalidated Boolean  @default(false)
