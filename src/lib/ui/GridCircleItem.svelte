@@ -27,7 +27,7 @@
 >
   <div class="circle" style:background-color={backgroundColor}>
     <div class="circle-icon">
-      <Icon name={icon} size={2} color={iconColor} />
+      <slot><Icon name={icon} size={2} color={iconColor} /></slot>
     </div>
   </div>
   {#if text}
@@ -81,6 +81,8 @@
     background: var(--header-background-color);
   }
   .circle-icon {
+    font: inherit;
+    font-size: 1.1rem;
     pointer-events: none;
   }
   .grid-item.dashed .circle {

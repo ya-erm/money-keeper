@@ -1,4 +1,5 @@
 <script lang="ts">
+  import ParticipantAvatar from '#lib/wallets/ParticipantAvatar.svelte';
   import Button from '@ya-erm/svelte-ui/Button';
   import Icon from '@ya-erm/svelte-ui/Icon';
   import SearchInput from '#lib/ui/SearchInput.svelte';
@@ -135,7 +136,7 @@
               class="person"
               on:click={() => openContact(person.contact.id)}
               data-testId="DebtPerson"
-              ><span class="avatar" aria-hidden="true">{person.contact.name.charAt(0)}</span><span class="person-name"
+              ><ParticipantAvatar participant={person.contact} size={2.5} /><span class="person-name"
                 ><span>{person.contact.name}</span>{#if person.contact.note}<span
                     class="person-note"
                     data-testId="DebtPersonNote">{person.contact.note}</span
@@ -296,15 +297,6 @@
     border-radius: 1rem;
     width: 100%;
     cursor: pointer;
-  }
-  .avatar {
-    display: grid;
-    place-items: center;
-    width: 2.5rem;
-    height: 2.5rem;
-    flex-shrink: 0;
-    background: var(--background-color);
-    border-radius: 50%;
   }
   .person-name {
     display: flex;

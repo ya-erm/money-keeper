@@ -13,7 +13,7 @@
   import Layout from '#lib/ui/layout/Layout.svelte';
   import HeaderFormSubmitButton from '#lib/ui/layout/HeaderFormSubmitButton.svelte';
   import Modal from '#lib/ui/Modal.svelte';
-  import ParticipantAvatar from './ParticipantAvatar.svelte';
+  import AvatarEditor from './AvatarEditor.svelte';
   export let creating = false;
   export let id: string | null = null;
   let draft: Participant = { id: uuid(), name: '', allocationPreset: 'first' };
@@ -22,6 +22,8 @@
   let currency = '';
   let busy = false;
   let deleteOpened = false;
+  let avatarEditor: AvatarEditor;
+
   $: participant = creating ? undefined : $participantsStore.find((item) => item.id === id);
   $: if (participant && initializedId !== participant.id) {
     // Keep in-progress preferences when synchronization updates this participant.
@@ -37,18 +39,24 @@
     try {
       const current = creating ? undefined : participantsService.getById(draft.id);
       if (!creating && !current) throw new Error('Participant is no longer available');
+      const avatar = await avatarEditor.saveAvatar();
       await participantsService.save({
         ...current,
         ...draft,
         name: draft.name.trim(),
+        ...avatar,
         currency: currency !== initialCurrency ? currency || undefined : current?.currency,
         accountsOrder: creating ? $accountsStore.map((item) => item.id) : current?.accountsOrder,
         walletsOrder: current?.walletsOrder,
       });
       if (creating && !$selectedParticipantStore) await participantsService.select(draft.id);
       await goto('/settings/participants', { replace: true });
-    } catch {
-      showErrorToast($translate('wallets.save_failed'));
+    } catch (error) {
+      showErrorToast(
+        $translate(
+          error instanceof Error && error.message === 'sign_in' ? 'wallets.avatar_sign_in' : 'wallets.save_failed',
+        ),
+      );
     } finally {
       busy = false;
     }
@@ -79,14 +87,15 @@
 >
   {#if creating || participant}
     <form class="participant-form flex-col gap-1" data-testId="ParticipantForm" on:submit|preventDefault={save}>
-      <div class="avatar-preview"><ParticipantAvatar participant={draft} /></div>
-      <Input
-        label={$translate('wallets.participant_name')}
-        name="participant-name"
-        bind:value={draft.name}
-        required
-        maxlength={100}
-      />
+      <AvatarEditor bind:this={avatarEditor} bind:draft {busy}>
+        <Input
+          label={$translate('wallets.participant_name')}
+          name="participant-name"
+          bind:value={draft.name}
+          required
+          maxlength={100}
+        />
+      </AvatarEditor>
       <CurrencyField
         name="currency"
         label={$translate('currency_rates.default_currency')}
@@ -137,11 +146,6 @@
     max-width: 30rem;
     margin: auto;
     padding: 1rem;
-  }
-  .avatar-preview {
-    display: flex;
-    justify-content: center;
-    padding: 0.5rem;
   }
   label {
     display: flex;

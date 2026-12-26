@@ -1,4 +1,6 @@
 <script lang="ts">
+  import AvatarEditor from '#lib/wallets/AvatarEditor.svelte';
+  import { showErrorToast } from '@ya-erm/svelte-ui/toasts';
   import { v4 as uuid } from 'uuid';
   import Button from '@ya-erm/svelte-ui/Button';
   import Input from '@ya-erm/svelte-ui/Input';
@@ -13,21 +15,25 @@
   export let initialName = '';
   export let onClose: () => void;
   export let onSave: (contact: DebtContact) => void = () => {};
-  let name = contact?.name ?? initialName;
+
   let note = contact?.note ?? '';
   let grammaticalForm: ContactGrammaticalForm | '' = contact?.grammaticalForm ?? '';
   let saving = false;
   const savedId = contact?.id ?? uuid();
 
+  let draft = { ...contact, id: savedId, name: contact?.name ?? initialName };
+  let avatarEditor: AvatarEditor;
+
   async function save(archived = contact?.archived) {
-    if (!name.trim() || saving) return;
+    if (!draft.name.trim() || saving) return;
     saving = true;
     try {
       const saved: DebtContact = {
         ...contact,
         id: savedId,
         createdAt: contact?.createdAt ?? new Date().toISOString(),
-        name: name.trim(),
+        name: draft.name.trim(),
+        ...(await avatarEditor.saveAvatar()),
         note: note.trim(),
         archived,
       };
@@ -37,7 +43,8 @@
       onSave(saved);
       onClose();
     } catch (error) {
-      handleError(error);
+      if (error instanceof Error && error.message === 'sign_in') showErrorToast($translate('wallets.avatar_sign_in'));
+      else handleError(error);
     } finally {
       saving = false;
     }
@@ -51,7 +58,9 @@
   testId="ContactEditor"
 >
   <form class="flex-col gap-1 p-1" on:submit|preventDefault={() => save()} data-testId="ContactForm">
-    <Input label={$translate('debts.name')} bind:value={name} name="name" required maxlength={100} />
+    <AvatarEditor bind:this={avatarEditor} bind:draft busy={saving}>
+      <Input label={$translate('debts.name')} bind:value={draft.name} name="name" required maxlength={100} />
+    </AvatarEditor>
     <label class="grammar-field"
       ><InputLabel text={$translate('debts.grammatical_form')} />
       <select bind:value={grammaticalForm} name="grammaticalForm" data-testId="ContactGrammaticalForm">
@@ -70,7 +79,12 @@
       optional
       translate={$translate}
     />
-    <Button type="submit" disabled={saving || !name.trim()} text={$translate('common.save')} testId="SaveContact" />
+    <Button
+      type="submit"
+      disabled={saving || !draft.name.trim()}
+      text={$translate('common.save')}
+      testId="SaveContact"
+    />
     {#if contact}
       <Button
         appearance="transparent"

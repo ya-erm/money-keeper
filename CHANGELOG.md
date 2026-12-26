@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.48.2 - 2026-12-26
+
+- Participants and debt contacts can choose initials, an icon or a photo with a custom background. Photos are cropped to 512 × 512 and stored privately as WebP at quality 95.
+- Preview avatar colors and initials in the picker and drag or zoom a photo before applying the circular crop.
+
 ## 2.47.3 - 2026-12-26
 
 ### Added
