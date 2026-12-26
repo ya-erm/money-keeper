@@ -132,6 +132,10 @@ export type CategoryWalletFilter = {
 export type Participant = {
   id: string;
   name: string;
+  avatarColor?: string;
+  avatarIcon?: string;
+  /** Private avatar object ID, scoped to the authenticated workspace. */
+  avatarId?: string;
   accountsOrder?: string[];
   walletsOrder?: string[];
   categoryWalletFilter?: CategoryWalletFilter;
@@ -235,7 +239,7 @@ export type PurchaseItem = {
 /** A privately managed contact, independent of workspace members and authentication. */
 export type ContactGrammaticalForm = 'masculine' | 'feminine' | 'neuter' | 'plural';
 
-export type DebtContact = {
+export type DebtContact = Pick<Participant, 'avatarColor' | 'avatarIcon' | 'avatarId'> & {
   id: string;
   name: string;
   createdAt?: string;

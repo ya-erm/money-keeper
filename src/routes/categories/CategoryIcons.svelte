@@ -13,6 +13,8 @@
   export let onSelect: (icon: string | null) => void;
 
   export let icons: string[] = Object.values(categoryIcons).flat();
+  export let initials: string | undefined = undefined;
+  export let selectionEnabled = true;
   export let fallbackIcon = 'mdi:folder-outline';
   export let manualLabel: string | undefined = undefined;
 
@@ -28,6 +30,14 @@
   <MultiSwitch options={tabs} selected={selectedTab} onChange={(value) => (selectedTab = value)} />
   {#if selectedTab.id === 'recommended'}
     <div class="w-full grid">
+      {#if initials !== undefined}<GridCircleItem
+          icon="mdi:cancel"
+          dataId="none"
+          testId="IconChoice"
+          label={$translate('icons.none')}
+          onClick={() => onSelect(null)}
+          selected={selectionEnabled && !icon}>{initials}</GridCircleItem
+        >{/if}
       {#each icons as item (item)}
         <GridCircleItem
           icon={item}
@@ -36,7 +46,7 @@
           testId="IconChoice"
           text=""
           onClick={() => onSelect(item)}
-          selected={item === icon}
+          selected={selectionEnabled && item === icon}
         />
       {/each}
     </div>

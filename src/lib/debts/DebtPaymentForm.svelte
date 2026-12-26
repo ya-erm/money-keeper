@@ -1,4 +1,5 @@
 <script lang="ts">
+  import ParticipantAvatar from '#lib/wallets/ParticipantAvatar.svelte';
   import CurrencyIcon from '#lib/currencies/CurrencyIcon.svelte';
   import dayjs from 'dayjs';
   import { v4 as uuid } from 'uuid';
@@ -261,17 +262,10 @@
         disabled={!!record}
         data-testId="PaymentContact"
       >
-        <span class="avatar" aria-hidden="true"
-          >{contact
-            ? contact.name
-                .trim()
-                .split(/\s+/)
-                .slice(0, 2)
-                .map((part) => part.charAt(0))
-                .join('')
-                .toLocaleUpperCase()
-            : '+'}</span
-        >
+        {#if contact}<ParticipantAvatar participant={contact} size={2.5} />{:else}<span
+            class="avatar"
+            aria-hidden="true">+</span
+          >{/if}
         <span class="person-name">{contact?.name ?? $translate('debts.select_contact')}</span>
         {#if !record}<span class="chevron" aria-hidden="true"><Icon name="mdi:chevron-right" size={1.25} /></span>{/if}
       </button>

@@ -69,6 +69,8 @@ const iconsToBundle = [
   'mdi:bug-outline',
   'mdi:text-box-search-outline',
   'mdi:palette-outline',
+  'mdi:circle-off-outline',
+  'mdi:cancel',
   'mdi:camera-outline',
   'mdi:image-outline',
   'mdi:stop',

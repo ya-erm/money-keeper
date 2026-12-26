@@ -1586,3 +1586,28 @@ test('a linked foreign-currency debt uses the operation exchange amounts for per
   await page.goto('/debts');
   await expect(page.getByTestId('DebtPerson').filter({ hasText: 'Анна' })).toContainText('36');
 });
+
+test('contact avatars keep their icon and background after reload', async ({ page }, testInfo) => {
+  await page.goto('/debts');
+  const person = page.getByTestId('DebtPerson').filter({ hasText: 'Анна' });
+  await person.click();
+  await page.getByTestId('ContactDetails').getByRole('button', { name: 'Редактировать', exact: true }).click();
+  await page.getByTestId('ParticipantIconButton').click();
+  await page.getByTestId('ParticipantIconPicker').locator('[data-testid=IconChoice][data-id="mdi:cat"]').click();
+  await page.getByTestId('AvatarTransparent').click();
+  const preview = page.getByTestId('ParticipantIconPicker').getByTestId('ParticipantAvatar');
+  await expect(preview).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
+  await page.locator('[name=participant-avatar-color]').fill('#6555bc');
+  await expect(preview).toHaveCSS('background-color', 'rgb(101, 85, 188)');
+  await page.screenshot({ path: testInfo.outputPath('contact-picker.png') });
+  await page.getByTestId('ApplyAvatar').click();
+  const avatar = page.getByTestId('ContactForm').getByTestId('ParticipantAvatar');
+  await expect(avatar).toHaveCSS('background-color', 'rgb(101, 85, 188)');
+  await page.screenshot({ path: testInfo.outputPath('contact-editor.png') });
+  await page.getByTestId('SaveContact').click();
+  await expect(page.getByTestId('ContactEditor')).not.toBeVisible();
+  await page.goto('/debts');
+  await expect(person.getByTestId('ParticipantAvatar')).toHaveAttribute('data-icon', 'mdi:cat');
+  await expect(person.getByTestId('ParticipantAvatar')).toHaveCSS('background-color', 'rgb(101, 85, 188)');
+  await page.screenshot({ path: testInfo.outputPath('contact-list.png') });
+});
