@@ -28,7 +28,11 @@
       </div>
       <dl>
         {#if estimate.type === 'deposit'}
-          <dt>{$translate('accounts.term_income')}</dt>
+          <dt>
+            {$translate('accounts.term_income', {
+              values: { months: estimate.displayMonths, days: estimate.displayDays },
+            })}
+          </dt>
           <dd>{formatMoney(estimate.interest, { currency, withSign: true })}</dd>
           <dt>{$translate('accounts.monthly_income')}</dt>
           <dd>{formatMoney(estimate.monthly, { currency })}</dd>

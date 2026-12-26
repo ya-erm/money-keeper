@@ -1,10 +1,16 @@
 # Changelog
 
-## 2.47.0 - 2026-12-26
+## 2.47.1 - 2026-12-26
 
 ### Added
 
-- Tap the rate on an account card to estimate monthly and yearly interest on deposits and savings. Deposits also show interest for the term and the balance at maturity. Estimates stay hidden while the balance is hidden.
+- Tap the rate on an account card to estimate monthly and yearly interest on deposits and savings. Deposits also show interest with the term in months and days and the balance at maturity. Estimates stay hidden while the balance is hidden.
+
+## 2.46.5 - 2026-12-26
+
+### Fixed
+
+- Serbian NIS fuel receipts now populate purchase items when a tax label wraps across printed lines. Fractional quantities, prices and totals are preserved and checked against the receipt amount.
 
 ## 2.46.4 - 2026-12-26
 

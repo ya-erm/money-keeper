@@ -54,7 +54,7 @@ test('interest estimates on account cards use the visible balance and never expo
   await capture('deposit-card-390');
   await button('На полгода').click();
   await expect(dialog.locator('strong')).toHaveText('127 200 RUB');
-  await expect(dialog.locator('dt')).toHaveText(['Проценты за срок', 'За месяц', 'За год']);
+  await expect(dialog.locator('dt')).toHaveText(['Через 6 месяцев', 'За месяц', 'За год']);
   await expect(dialog.locator('dd')).toHaveText(['+7 200 RUB', '1 200 RUB', '14 400 RUB']);
   await expect(dialog).toContainText('01.01.2024 – 01.07.2024');
   await capture('deposit-390');
@@ -89,3 +89,34 @@ test('interest estimates on account cards use the visible balance and never expo
   await page.keyboard.press('Escape');
   await expect(dialog).toHaveCount(0);
 });
+
+for (const [end, label] of [
+  ['2024-01-22', 'Через 21 день'],
+  ['2024-04-01', 'Через 3 месяца'],
+  ['2024-02-03', 'Через 1 месяц 2 дня'],
+]) {
+  test('deposit term ' + label, async ({ page }, info) => {
+    await importMockDataAsync(
+      page,
+      JSON.stringify({
+        accounts: [
+          {
+            id: 'term',
+            name: 'Вклад',
+            currency: 'RUB',
+            product: { type: 'deposit', annualRate: 12, openedOn: '2024-01-01', maturesOn: end },
+          },
+        ],
+        categories: [{ id: 'in', type: 'IN', name: 'Пополнение' }],
+        operations: [
+          { id: 'start', accountId: 'term', amount: 120000, categoryId: 'in', date: '2024-01-01T10:00:00Z' },
+        ],
+      }),
+    );
+    await openPathAsync(page, '/accounts?account-card=term');
+    await page.getByRole('button', { name: /Расчёт дохода/ }).click();
+    await expect(page.getByRole('dialog').locator('dt').first()).toHaveText(label);
+    await page.mouse.move(0, 0);
+    await page.screenshot({ path: info.outputPath(end + '.png'), animations: 'disabled' });
+  });
+}

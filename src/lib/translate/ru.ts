@@ -178,7 +178,8 @@ export const ruDict: Dictionary = {
   'accounts.rate_summary': '{rate}% годовых',
   'accounts.estimate': 'Расчёт дохода',
   'accounts.at_maturity': 'К концу срока',
-  'accounts.term_income': 'Проценты за срок',
+  'accounts.term_income':
+    'Через{months, plural, =0 {} one { # месяц} few { # месяца} other { # месяцев}}{days, plural, =0 {} one { # день} few { # дня} other { # дней}}',
   'accounts.monthly_income': 'За месяц',
   'accounts.annual_income': 'За год',
   'accounts.estimate_term': 'Для расчёта укажите срок в месяцах или обе даты в настройках вклада.',

@@ -75,12 +75,18 @@ export function estimateInterest(product: AccountProduct, balance: number) {
   const { openedOn, maturesOn, termMonths } = product;
   let months = termMonths;
   let days: number | undefined;
+  let displayMonths = termMonths ?? 0;
+  let displayDays = 0;
   if (openedOn && maturesOn) {
     const start = dayjs(openedOn);
     const end = dayjs(maturesOn);
     if (start.format('YYYY-MM-DD') !== openedOn || end.format('YYYY-MM-DD') !== maturesOn || !end.isAfter(start))
       return;
     months = wholeMonths(openedOn, maturesOn);
+    // Show calendar months and remaining days without changing the interest basis.
+    displayMonths = (end.year() - start.year()) * 12 + end.month() - start.month();
+    if (start.add(displayMonths, 'month').isAfter(end)) displayMonths--;
+    displayDays = end.diff(start.add(displayMonths, 'month'), 'day');
     if (!months) days = end.diff(start, 'day');
   }
 
@@ -89,5 +95,5 @@ export function estimateInterest(product: AccountProduct, balance: number) {
   const interest = annual * years;
   const total = balance + interest;
   if (!Number.isFinite(total)) return;
-  return { type: product.type, interest, total, months, days, monthly, annual };
+  return { type: product.type, interest, total, months, days, displayMonths, displayDays, monthly, annual };
 }

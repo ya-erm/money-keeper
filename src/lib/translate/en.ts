@@ -177,7 +177,8 @@ export const enDict: Dictionary = {
   'accounts.rate_summary': '{rate}% p.a.',
   'accounts.estimate': 'Interest estimate',
   'accounts.at_maturity': 'At maturity',
-  'accounts.term_income': 'Interest for the term',
+  'accounts.term_income':
+    'After{months, plural, =0 {} one { # month} other { # months}}{days, plural, =0 {} one { # day} other { # days}}',
   'accounts.monthly_income': 'Per month',
   'accounts.annual_income': 'Per year',
   'accounts.estimate_term': 'To estimate interest, enter the term in months or both dates in the deposit settings.',
