@@ -61,3 +61,39 @@ export function wholeMonths(openedOn: string, maturesOn: string): number | undef
   const months = (end.year() - start.year()) * 12 + end.month() - start.month();
   return maturityDate(openedOn, months) === maturesOn ? months : undefined;
 }
+
+/** Simple interest on an unchanged balance for one term, without renewals. */
+export function estimateInterest(product: AccountProduct, balance: number) {
+  if (product.type !== 'deposit' && product.type !== 'savings') return;
+  const rate = product.annualRate;
+  if (rate == null || !Number.isFinite(rate) || rate < 0 || !Number.isFinite(balance)) return;
+  const annual = (Math.max(0, balance) * rate) / 100;
+  if (!Number.isFinite(annual)) return;
+  const monthly = annual / 12;
+  if (product.type === 'savings') return { type: product.type, annual, monthly };
+
+  const { openedOn, maturesOn, termMonths } = product;
+  let months = termMonths;
+  let days: number | undefined;
+  let displayMonths = termMonths ?? 0;
+  let displayDays = 0;
+  if (openedOn && maturesOn) {
+    const start = dayjs(openedOn);
+    const end = dayjs(maturesOn);
+    if (start.format('YYYY-MM-DD') !== openedOn || end.format('YYYY-MM-DD') !== maturesOn || !end.isAfter(start))
+      return;
+    months = wholeMonths(openedOn, maturesOn);
+    // Show calendar months and remaining days without changing the interest basis.
+    displayMonths = (end.year() - start.year()) * 12 + end.month() - start.month();
+    if (start.add(displayMonths, 'month').isAfter(end)) displayMonths--;
+    displayDays = end.diff(start.add(displayMonths, 'month'), 'day');
+    if (!months) days = end.diff(start, 'day');
+  }
+
+  const years = days ? days / 365 : months && Number.isInteger(months) ? months / 12 : 0;
+  if (years <= 0) return { type: 'missingTerm' as const };
+  const interest = annual * years;
+  const total = balance + interest;
+  if (!Number.isFinite(total)) return;
+  return { type: product.type, interest, total, months, days, displayMonths, displayDays, monthly, annual };
+}
