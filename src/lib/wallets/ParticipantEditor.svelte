@@ -23,7 +23,7 @@
   let busy = false;
   let deleteOpened = false;
   let avatarEditor: AvatarEditor;
-  let readingPhoto = false;
+
   $: participant = creating ? undefined : $participantsStore.find((item) => item.id === id);
   $: if (participant && initializedId !== participant.id) {
     // Keep in-progress preferences when synchronization updates this participant.
@@ -34,7 +34,7 @@
     currency = initialCurrency;
   }
   async function save() {
-    if (busy || readingPhoto || !draft.name.trim() || (!creating && !participant)) return;
+    if (busy || !draft.name.trim() || (!creating && !participant)) return;
     busy = true;
     try {
       const current = creating ? undefined : participantsService.getById(draft.id);
@@ -87,7 +87,7 @@
 >
   {#if creating || participant}
     <form class="participant-form flex-col gap-1" data-testId="ParticipantForm" on:submit|preventDefault={save}>
-      <AvatarEditor bind:this={avatarEditor} bind:draft bind:readingPhoto {busy}>
+      <AvatarEditor bind:this={avatarEditor} bind:draft {busy}>
         <Input
           label={$translate('wallets.participant_name')}
           name="participant-name"
@@ -110,11 +110,7 @@
           <option value="equal">{$translate('wallets.equal')}</option>
         </select>
       </label>
-      <Button
-        type="submit"
-        disabled={busy || readingPhoto}
-        text={$translate(readingPhoto ? 'wallets.avatar_processing' : 'common.save')}
-      />
+      <Button type="submit" disabled={busy} text={$translate('common.save')} />
       {#if !creating}<Button
           color="danger"
           appearance="transparent"

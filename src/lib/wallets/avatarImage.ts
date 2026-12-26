@@ -7,9 +7,7 @@ export function participantAvatarUrl(id?: string): string | undefined {
     : undefined;
 }
 
-/** Crop on the device so the original photo never leaves it. Encode losslessly here;
- * the server performs the single final WebP encoding at quality 95. */
-export async function prepareAvatarImage(file: File): Promise<Blob> {
+export async function decodeAvatarImage(file: File): Promise<HTMLImageElement> {
   if (!file.size || file.size > MAX_AVATAR_FILE_SIZE || !file.type.startsWith('image/'))
     throw new Error('invalid_image');
   const url = URL.createObjectURL(file);
@@ -19,26 +17,7 @@ export async function prepareAvatarImage(file: File): Promise<Blob> {
     await image.decode();
     if (!image.naturalWidth || !image.naturalHeight || image.naturalWidth * image.naturalHeight > 100_000_000)
       throw new Error('invalid_image');
-    const size = Math.min(image.naturalWidth, image.naturalHeight);
-    const canvas = document.createElement('canvas');
-    canvas.width = canvas.height = AVATAR_SIZE;
-    const context = canvas.getContext('2d');
-    if (!context) throw new Error('invalid_image');
-    context.imageSmoothingQuality = 'high';
-    context.drawImage(
-      image,
-      (image.naturalWidth - size) / 2,
-      (image.naturalHeight - size) / 2,
-      size,
-      size,
-      0,
-      0,
-      AVATAR_SIZE,
-      AVATAR_SIZE,
-    );
-    return await new Promise<Blob>((resolve, reject) =>
-      canvas.toBlob((blob) => (blob ? resolve(blob) : reject(new Error('invalid_image'))), 'image/png'),
-    );
+    return image;
   } finally {
     URL.revokeObjectURL(url);
   }

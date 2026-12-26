@@ -15,12 +15,13 @@ async function exportData(page: Page) {
 async function pickIcon(page: Page, icon = 'mdi:cat') {
   await page.getByTestId('ParticipantIconButton').click();
   await page.getByTestId('ParticipantIconPicker').locator(`[data-testid=IconChoice][data-id="${icon}"]`).click();
+  await page.getByTestId('ApplyAvatar').click();
   await expect(page.getByTestId('ParticipantIconPicker')).toHaveCount(0);
 }
 async function pickColor(page: Page, color: string) {
-  await page.getByRole('button', { name: /^Avatar color/ }).click();
+  await page.getByTestId('ParticipantIconButton').click();
   await page.locator('[name=participant-avatar-color]').fill(color);
-  await page.getByTestId('ParticipantColorPicker').getByRole('button', { name: 'Continue', exact: true }).click();
+  await page.getByTestId('ApplyAvatar').click();
 }
 
 test('saves participant avatar color and icon through reload and JSON export/import', async ({
@@ -56,6 +57,7 @@ test('saves participant avatar color and icon through reload and JSON export/imp
   await expect(imported.getByTestId('ParticipantAvatar')).toHaveCSS('background-color', 'rgb(37, 99, 235)');
   await context.addCookies([{ name: 'locale', value: 'ru-RU', url: new URL(page.url()).origin }]);
   await page.goto('/settings/participants/edit?id=alex', { waitUntil: 'networkidle' });
+  await page.getByTestId('ParticipantIconButton').click();
   await expect(page.getByText('Цвет аватарки', { exact: true })).toBeVisible();
   await page.screenshot({ path: testInfo.outputPath('participant-avatar-editor-ru-390px.png') });
   await page.goto('/settings/participants', { waitUntil: 'networkidle' });
@@ -72,17 +74,19 @@ test('new participants can choose a custom icon and restore initials and automat
   await picker.getByRole('button', { name: 'Custom', exact: true }).click();
   await picker.locator('[name=icon]').fill('mdi:dog');
   await picker.getByRole('button', { name: 'Continue', exact: true }).click();
+  await page.getByTestId('ApplyAvatar').click();
   await expect(picker).toHaveCount(0);
   await expect(page.getByTestId('ParticipantAvatar')).toHaveAttribute('data-icon', 'mdi:dog');
   await expect(page.getByTestId('ParticipantAvatar')).toHaveCSS('color', 'rgb(255, 255, 255)');
   await page.getByTestId('ParticipantIconButton').click();
   await page.getByTestId('ParticipantIconPicker').getByRole('button', { name: 'Recommended', exact: true }).click();
   await page.getByTestId('ParticipantIconPicker').locator('[data-testid=IconChoice][data-id=none]').click();
-  await page.getByRole('button', { name: /^Avatar color/ }).click();
+  await expect(picker.locator('[data-id=none]')).toHaveText('JD');
   await page.getByTestId('ParticipantAutomaticColor').click();
+  await page.getByTestId('ApplyAvatar').click();
   await expect(page.getByTestId('ParticipantAvatar')).toHaveText('JD');
   await expect(page.getByTestId('ParticipantAvatar')).not.toHaveAttribute('data-icon');
-  await expect(page.getByRole('button', { name: /^Avatar color/ })).toContainText('Automatic color');
+
   await expect(page.getByTestId('ResetParticipantIconButton')).toHaveCount(0);
   await expect(page.getByTestId('ResetParticipantColorButton')).toHaveCount(0);
   await page.getByTestId('ParticipantForm').getByRole('button', { name: 'Save', exact: true }).click();
@@ -132,7 +136,9 @@ test('transparent photo preview retains alpha and stays local until save', async
   await page
     .getByTestId('ParticipantPhotoInput')
     .setInputFiles({ name: 'square.png', mimeType: 'image/png', buffer: Buffer.from(png, 'base64') });
-  await pickColor(page, '#2563eb');
+  await page.getByTestId('ApplyCrop').click();
+  await page.locator('[name=participant-avatar-color]').fill('#2563eb');
+  await page.getByTestId('ApplyAvatar').click();
   const img = page.getByTestId('ParticipantAvatar').locator('img');
   await expect(img).toBeVisible();
   expect(
@@ -153,4 +159,64 @@ test('transparent photo preview retains alpha and stays local until save', async
   await pickIcon(page);
   await expect(img).toHaveCount(0);
   expect(uploads).toEqual([]);
+});
+
+test('drag and zoom before applying an avatar crop', async ({ page, context }, testInfo) => {
+  await seed(page);
+  await context.addCookies([{ name: 'locale', value: 'ru-RU', url: new URL(page.url()).origin }]);
+  await page.goto('/settings/participants/edit?id=alex', { waitUntil: 'networkidle' });
+  await page.getByTestId('ParticipantIconButton').click();
+  const png = await page.evaluate(() => {
+    const c = document.createElement('canvas');
+    c.width = 1200;
+    c.height = 600;
+    const ctx = c.getContext('2d')!;
+    const sky = ctx.createLinearGradient(0, 0, 0, 500);
+    sky.addColorStop(0, '#5276c4');
+    sky.addColorStop(1, '#ffd7bc');
+    ctx.fillStyle = sky;
+    ctx.fillRect(0, 0, 1200, 600);
+    ctx.fillStyle = '#ffdd75';
+    ctx.beginPath();
+    ctx.arc(750, 300, 65, 0, 2 * Math.PI);
+    ctx.fill();
+    for (const [i, color] of ['#6968a1', '#38447b', '#1c295e'].entries()) {
+      ctx.fillStyle = color;
+      ctx.beginPath();
+      ctx.moveTo(0, 600);
+      for (let x = 0; x <= 1200; x++) ctx.lineTo(x, 390 + i * 62 + Math.sin(x / 90 + i * 3) * 38);
+      ctx.lineTo(1200, 600);
+      ctx.fill();
+    }
+    return c.toDataURL().split(',')[1];
+  });
+  const file = { name: 'sky.png', mimeType: 'image/png', buffer: Buffer.from(png, 'base64') };
+  await page.getByTestId('ParticipantPhotoInput').setInputFiles(file);
+  const crop = page.getByTestId('AvatarCrop');
+  await crop.getByRole('button', { name: 'Назад', exact: true }).click();
+  await expect(crop).toHaveCount(0);
+  await expect(page.getByTestId('ParticipantIconPicker').locator('img')).toHaveCount(0);
+  await page.getByTestId('ParticipantPhotoInput').setInputFiles(file);
+  await crop.getByRole('slider').fill('1.5');
+  const canvas = crop.locator('canvas');
+  const box = (await canvas.boundingBox())!;
+  await page.mouse.move(box.x + box.width * 0.75, box.y + box.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(box.x + box.width * 0.375, box.y + box.height / 2, { steps: 5 });
+  await page.mouse.up();
+  await page.screenshot({ path: testInfo.outputPath('crop.png') });
+  await page.getByTestId('ApplyCrop').click();
+  await expect(crop).toHaveCount(0);
+  await page.screenshot({ path: testInfo.outputPath('preview.png') });
+  await page.getByTestId('ApplyAvatar').click();
+  const img = page.getByTestId('ParticipantForm').locator('img[src^="blob:"]');
+  await expect(img).toBeVisible();
+  expect(
+    await img.evaluate(async (el: HTMLImageElement) => {
+      await el.decode();
+      const ctx = document.createElement('canvas').getContext('2d')!;
+      ctx.drawImage(el, -256, -256);
+      return Array.from(ctx.getImageData(0, 0, 1, 1).data);
+    }),
+  ).toEqual([255, 221, 117, 255]);
 });

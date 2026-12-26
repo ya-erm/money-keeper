@@ -73,6 +73,8 @@ test('real private S3 upload, second-device synchronization, access isolation an
       await page
         .getByTestId('ParticipantPhotoInput')
         .setInputFiles({ name: 'portrait.jpg', mimeType: 'image/jpeg', buffer: picture });
+      await page.getByTestId('ApplyCrop').click();
+      await page.getByTestId('ApplyAvatar').click();
       await expect(page.getByTestId('ParticipantIconPicker')).toHaveCount(0);
       await expect(page.getByTestId('ParticipantAvatar').locator('img')).toBeVisible();
     };
@@ -144,6 +146,7 @@ test('real private S3 upload, second-device synchronization, access isolation an
     ).not.toHaveClass(/selected/);
     await page.screenshot({ path: testInfo.outputPath('participant-photo-picker-ru-390px.png') });
     await page.getByTestId('ParticipantIconPicker').locator('[data-testid=IconChoice][data-id=none]').click();
+    await page.getByTestId('ApplyAvatar').click();
     await expect(page.getByTestId('ParticipantAvatar')).toHaveText('AP');
     await page.getByTestId('ParticipantForm').getByRole('button', { name: 'Сохранить', exact: true }).click();
     await expect(page).toHaveURL(/\/settings\/participants$/);

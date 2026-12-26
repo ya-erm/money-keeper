@@ -57,3 +57,10 @@ export const participantIcons = [
   'mdi:compass-outline',
   'mdi:camera-outline',
 ];
+
+export function avatarInitials(name: string) {
+  const words = name.trim().split(/\s+/).filter(Boolean);
+  return (
+    (Array.from(words[0] ?? '')[0] ?? '') + (words.length > 1 ? Array.from(words[words.length - 1])[0] : '')
+  ).toLocaleUpperCase();
+}

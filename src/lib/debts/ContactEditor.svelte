@@ -23,9 +23,9 @@
 
   let draft = { ...contact, id: savedId, name: contact?.name ?? initialName };
   let avatarEditor: AvatarEditor;
-  let readingPhoto = false;
+
   async function save(archived = contact?.archived) {
-    if (!draft.name.trim() || readingPhoto || saving) return;
+    if (!draft.name.trim() || saving) return;
     saving = true;
     try {
       const saved: DebtContact = {
@@ -58,7 +58,7 @@
   testId="ContactEditor"
 >
   <form class="flex-col gap-1 p-1" on:submit|preventDefault={() => save()} data-testId="ContactForm">
-    <AvatarEditor bind:this={avatarEditor} bind:draft bind:readingPhoto busy={saving}>
+    <AvatarEditor bind:this={avatarEditor} bind:draft busy={saving}>
       <Input label={$translate('debts.name')} bind:value={draft.name} name="name" required maxlength={100} />
     </AvatarEditor>
     <label class="grammar-field"
@@ -81,7 +81,7 @@
     />
     <Button
       type="submit"
-      disabled={saving || !draft.name.trim() || readingPhoto}
+      disabled={saving || !draft.name.trim()}
       text={$translate('common.save')}
       testId="SaveContact"
     />
