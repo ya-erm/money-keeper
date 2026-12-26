@@ -439,7 +439,9 @@ test('account chart follows the grouping and returns to the original bar', async
   await openPathAsync(page, '/analytics/accounts');
   const ring = page.getByTestId('RingChart');
   await expect(ring.locator('path[role=button]')).toHaveCount(3);
+  await expect(ring.locator('.name')).toHaveCount(0);
   await ring.getByRole('button', { name: /Сбережения/ }).press('Enter');
+  await expect(ring.locator('.name')).toHaveText('Сбережения');
   await expect(ring).toContainText('1 500 USD');
   await expect(page.locator('tr.highlight')).toContainText('Сбережения');
   await button(page, 'Скрыть суммы').click();
@@ -466,6 +468,29 @@ test('account chart follows the grouping and returns to the original bar', async
   await expect(page.locator('.chart')).toHaveCount(2);
   await page.screenshot({ path: info.outputPath('strip-390.png'), animations: 'disabled' });
 });
+test('account chart with an overdraft keeps only the amount and leaves the full total in the table', async ({
+  page,
+}, info) => {
+  await importMockDataAsync(
+    page,
+    JSON.stringify({
+      accounts: [{ id: 'overdraft', name: 'Кредитная карта', currency: 'USD' }],
+      operations: [
+        { id: 'expense', accountId: 'overdraft', categoryId: 'food', amount: 100, date: '2024-02-01T12:00:00Z' },
+      ],
+    }),
+  );
+  await openPathAsync(page, '/analytics/accounts');
+  const ring = page.getByTestId('RingChart');
+  await expect(ring.getByRole('group', { name: 'Положительные остатки' })).toBeVisible();
+  await expect(ring.locator('.name')).toHaveCount(0);
+  await expect(page.locator('.account-ring p')).toHaveCount(0);
+  const amount = await ring.locator('strong').innerText();
+  const total = await page.locator('tfoot td').nth(2).innerText();
+  expect(Number(amount.replace(/\s|USD/g, ''))).toBe(Number(total.replace(/\s/g, '')) + 100);
+  await page.screenshot({ path: info.outputPath('accounts-overdraft-390.png'), animations: 'disabled' });
+});
+
 for (const path of ['balance', 'income-expenses'])
   test(path + ' supports arbitrary inclusive dates and reset', async ({ page }, info) => {
     await openPathAsync(page, '/analytics/' + path);

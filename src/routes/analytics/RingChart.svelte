@@ -214,7 +214,7 @@
   {/each}
   <div class="center" class:withPeriod={!!$$slots.period} aria-live="polite">
     <slot name="period" />
-    {#if !$$slots.label}<span class="name">{selected?.name ?? label}</span>{/if}
+    {#if !$$slots.label && selected}<span class="name">{selected.name}</span>{/if}
     <strong class:compact={amount.length > 12 && !hidden}
       >{#if hidden}<HiddenMoney {currency} size="sm" />{:else}{amount}{/if}</strong
     >

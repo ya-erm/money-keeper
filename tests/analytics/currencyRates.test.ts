@@ -94,6 +94,43 @@ test('explains missing rates and recalculates existing purchases after correctin
   await page.screenshot({ path: info.outputPath('corrected-390.png'), animations: 'disabled' });
 });
 
+test('moves the warning to the overview header and restores it after scrolling', async ({ page }, info) => {
+  await page.emulateMedia({ colorScheme: 'light' });
+  await importMockDataAsync(page, purchases('Динары'));
+  await openPathAsync(page, '/analytics');
+  const header = page.locator('.navigation-bar');
+  const expand = header.getByRole('button', { name: /Развернуть предупреждение/ });
+  const collapse = page.getByRole('button', { name: /Свернуть предупреждение/ });
+  const rate = page.getByRole('button', { name: /Динары → USD/ });
+  const card = page.getByRole('link', { name: 'По категориям' });
+  await expect(expand).toBeHidden();
+  await collapse.click();
+  await expect(expand).toBeFocused();
+  await expect(rate).toHaveCount(0);
+  await expect(page.locator('.notice')).toHaveCSS('height', '0px');
+  const bar = await header.boundingBox();
+  await expect(page.locator('.notice')).toHaveCSS('margin-bottom', '0px');
+  const icon = await expand.boundingBox();
+  if (!bar || !icon) throw new Error('Missing analytics header or button');
+  expect(icon.x).toBeLessThan(40);
+  expect(icon.y + icon.height).toBeLessThanOrEqual(bar.y + bar.height);
+  await page.screenshot({ path: info.outputPath('rates-in-header-390.png'), animations: 'disabled' });
+  const scrollArea = page.locator('.page');
+  await scrollArea.evaluate((el) => el.scrollTo(0, el.scrollHeight));
+  expect(await scrollArea.evaluate((el) => el.scrollTop)).toBeGreaterThan(0);
+  await expand.click();
+  await expect(collapse).toBeFocused();
+  await expect(scrollArea).toHaveJSProperty('scrollTop', 0);
+  await expect(rate).toBeInViewport();
+  await expect(expand).toBeHidden();
+  await rate.click();
+  await page.locator('.modal [name=rate]').fill('1');
+  await page.locator('.modal').getByText('Сохранить', { exact: true }).click();
+  await expect(card).toContainText(/1\s840\sUSD/);
+  await expect(expand).toBeHidden();
+  await expect(collapse).toHaveCount(0);
+});
+
 test('recalculates the open report when the online rate arrives', async ({ page }) => {
   const ready = Promise.withResolvers<void>();
   let requests = 0;

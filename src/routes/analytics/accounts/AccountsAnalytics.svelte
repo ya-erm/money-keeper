@@ -128,9 +128,9 @@
       {selectedId}
       onSelect={(id) => (selectedId = id)}
     />
-    {#if hasNegative}<p>{$translate('analytics.positive_note')}</p>{:else if !slices.some((item) => item.value > 0)}<p>
-        {$translate('analytics.cards.accounts.no_balances')}
-      </p>{/if}
+    {#if !hasNegative && !slices.some((item) => item.value > 0)}
+      <p>{$translate('analytics.cards.accounts.no_balances')}</p>
+    {/if}
   </div>
 {:else}
   {#if grouping}

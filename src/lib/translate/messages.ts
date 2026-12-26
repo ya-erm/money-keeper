@@ -176,7 +176,6 @@ export type Messages =
   | 'analytics.strip'
   | 'analytics.ring'
   | 'analytics.positive'
-  | 'analytics.positive_note'
   | 'analytics.previous_month'
   | 'analytics.next_month'
   | 'analytics.empty'

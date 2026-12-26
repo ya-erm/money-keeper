@@ -211,7 +211,6 @@ export const enDict: Dictionary = {
   'analytics.strip': 'Bar',
   'analytics.ring': 'Donut chart',
   'analytics.positive': 'Positive balances',
-  'analytics.positive_note': 'Only positive balances are plotted. The table includes all amounts.',
   'analytics.previous_month': 'Previous month',
   'analytics.next_month': 'Next month',
   'analytics.empty': 'No transactions in this period',

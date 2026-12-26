@@ -1,5 +1,12 @@
 # Changelog
 
+## 2.46.3 - 2026-12-26
+
+### Changed
+
+- On the Analytics overview, the exchange rate warning collapses into a button on the left of the header. Tap it to reopen the warning.
+- The account chart now shows just the amount in the center until you select a slice. Removed the note below the chart.
+
 ## 2.46.2 - 2026-12-26
 
 ### Added

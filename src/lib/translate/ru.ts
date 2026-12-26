@@ -212,7 +212,6 @@ export const ruDict: Dictionary = {
   'analytics.strip': 'Полоска',
   'analytics.ring': 'Круговая диаграмма',
   'analytics.positive': 'Положительные остатки',
-  'analytics.positive_note': 'На диаграмме только положительные остатки. В таблице учтены все суммы.',
   'analytics.previous_month': 'Предыдущий месяц',
   'analytics.next_month': 'Следующий месяц',
   'analytics.empty': 'Нет операций за этот период',

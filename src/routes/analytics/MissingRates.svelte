@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { tick } from 'svelte';
   import Icon from '@ya-erm/svelte-ui/Icon';
   import { conversionRates } from '#lib/currencies/conversionRates.js';
   import { currencyRatesStore } from '#lib/data/index.js';
@@ -8,25 +9,57 @@
 
   export let currencies: string[];
   export let floating = false;
+  export let headerButton: HTMLButtonElement | undefined = undefined;
+  export let collapsed = false;
+  let mark: HTMLSpanElement;
+  let closeButton: HTMLButtonElement;
   let opened = false;
   let selected = '';
-  let collapsed = false;
   $: ({ mainCurrency, getRate, pending } = $conversionRates);
   $: missing = [...new Set(currencies)].filter((currency) => !getRate(currency));
   $: unresolved = missing.filter((currency) => !pending(currency));
   $: if (!unresolved.length) collapsed = false;
+
+  export async function toggle() {
+    if (!headerButton) {
+      collapsed = !collapsed;
+      return;
+    }
+    headerButton.getAnimations().forEach((animation) => animation.cancel());
+    const button = headerButton.getBoundingClientRect();
+    const origin = collapsed ? null : mark.getBoundingClientRect();
+    collapsed = !collapsed;
+    await tick();
+    if (!collapsed) mark.closest('.page')?.scrollTo({ top: 0, behavior: 'instant' });
+    (collapsed ? headerButton : closeButton).focus({ preventScroll: true });
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+
+    // Animate in the header so the scroll container cannot clip the icon on the way down.
+    const icon = origin ?? mark.getBoundingClientRect();
+    const x = icon.left - button.left + (icon.width - button.width) / 2;
+    const y = icon.top - button.top + (icon.height - button.height) / 2;
+    const motion = {
+      duration: 320,
+      easing: 'cubic-bezier(0.4, 0, 0.2, 1)',
+    };
+    const home = { translate: '0 0', scale: '1', visibility: 'visible' };
+    const notice = { translate: `${x}px ${y}px`, scale: String(1.25 / 1.5), visibility: 'visible' };
+    headerButton.animate(collapsed ? [notice, home] : [home, notice], motion);
+    if (!collapsed) mark.animate({ visibility: ['hidden', 'hidden'] }, motion);
+  }
 </script>
 
 {#if missing.length}
-  <div class="notice" class:collapsed class:floating>
-    <span class="mark" aria-hidden="true"><Icon name="mdi:alert-circle-outline" size={1.25} /></span>
-    {#if unresolved.length}
+  <div class="notice" class:collapsed class:floating class:docked={!!headerButton}>
+    <span class="mark" bind:this={mark} aria-hidden="true"><Icon name="mdi:alert-circle-outline" size={1.25} /></span>
+    {#if unresolved.length && !(headerButton && collapsed)}
       <button
+        bind:this={closeButton}
         class="toggle"
         type="button"
         aria-label={$translate(collapsed ? 'analytics.expand_rates' : 'analytics.collapse_rates')}
         aria-expanded={!collapsed}
-        on:click={() => (collapsed = !collapsed)}
+        on:click={toggle}
       >
         {#if !collapsed}<Icon name="mdi:close" size={1.25} />{/if}
       </button>
@@ -73,8 +106,23 @@
     grid-column: 1 / -1;
     transition: grid-template-rows var(--motion);
   }
-  .notice:not(.floating) {
+  .notice:not(.floating, .docked) {
     min-height: 44px;
+  }
+  .docked {
+    margin-bottom: 10px;
+    transition:
+      grid-template-rows var(--motion),
+      margin-bottom var(--motion);
+  }
+  .docked.collapsed {
+    margin-bottom: 0;
+  }
+  .docked.collapsed .mark {
+    visibility: hidden;
+  }
+  .docked.collapsed::before {
+    opacity: 0;
   }
   .collapsed {
     grid-template-rows: 0fr;
@@ -97,7 +145,11 @@
       border-radius var(--motion),
       box-shadow var(--motion);
   }
-  .collapsed::before {
+  .docked::before {
+    min-height: 0;
+    transition: opacity var(--motion);
+  }
+  .collapsed:not(.docked)::before {
     right: calc(100% - 44px);
     transform: translate(3px, var(--lift, 0px));
     border-radius: 22px;
@@ -149,7 +201,7 @@
     padding: 0;
     margin: 0;
   }
-  .collapsed .mark,
+  .collapsed:not(.docked) .mark,
   .collapsed .toggle {
     left: 3px;
     transform: translateY(var(--lift, 0px));
