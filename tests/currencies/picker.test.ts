@@ -152,7 +152,7 @@ test('adds a custom cryptocurrency and keeps it in the crypto tab', async ({ con
   await crypto.click();
   await expect(picker.locator('[data-code=BTC]')).toBeVisible();
   await expect(picker.locator('[data-code=EUR]')).toHaveCount(0);
-  await expect(picker.getByTestId('CryptoCurrencyIcon').locator('svg')).toHaveCount(12);
+  await expect(picker.getByTestId('CryptoCurrencyIcon').locator('svg')).toHaveCount(13);
   const search = picker.locator('[name=currency-search]');
   const searchBox = await search.boundingBox();
   const listBox = await picker.getByRole('tabpanel').boundingBox();
@@ -160,6 +160,11 @@ test('adds a custom cryptocurrency and keeps it in the crypto tab', async ({ con
   expect(listBox.y - searchBox.y - searchBox.height).toBeLessThan(16);
   await page.screenshot({ path: testInfo.outputPath('currency-crypto-ru-390px.png'), animations: 'disabled' });
 
+  await search.fill('Nano');
+  const nano = picker.locator('[data-code=XNO]');
+  await expect(nano).toContainText('Nano');
+  await expect(nano.getByTestId('CryptoCurrencyIcon').locator('svg')).toBeVisible();
+  await page.screenshot({ path: testInfo.outputPath('nano-390.png'), animations: 'disabled' });
   await search.fill('TOK42');
   await picker.getByRole('button', { name: 'Добавить криптовалюту' }).click();
   await picker.locator('[name=currency-name]').fill('Тестовый токен');

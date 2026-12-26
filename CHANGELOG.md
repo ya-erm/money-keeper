@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.49.1 - 2026-12-26
+
+- Nano (XNO) is available in the cryptocurrency picker with its own icon.
+
 ## 2.49.0 - 2026-12-26
 
 ### Changed
