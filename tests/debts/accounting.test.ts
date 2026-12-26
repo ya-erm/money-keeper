@@ -1,5 +1,5 @@
 import { test, expect } from '@tests/fixtures';
-import { importMockDataAsync, selectCurrency } from '@tests/helpers';
+import { seedGuest, importMockDataAsync, selectCurrency } from '@tests/helpers';
 import type { Page } from '@playwright/test';
 
 test.use({ locale: 'ru-RU' });
@@ -65,7 +65,7 @@ const backup = JSON.stringify({
 
 test.beforeEach(async ({ page }) => {
   await page.clock.setSystemTime('2026-11-15T12:00:00Z');
-  await importMockDataAsync(page, backup);
+  await seedGuest(page, backup);
 });
 
 test('debts include all contacts and allow searching, renaming and adding without a separate directory', async ({
@@ -340,7 +340,7 @@ test('category details keep zero expenses in matching wallets and apply wallet p
       walletAllocation: { shares: [{ walletId: 'travel', amount: 10 }] },
     },
   ];
-  await importMockDataAsync(page, JSON.stringify(data));
+  await seedGuest(page, JSON.stringify(data));
   await page.goto('/analytics');
   await expect(page.locator('.category-legend')).toContainText('Рестораны 0 USD 0%');
   await page.goto('/analytics/categories');
@@ -425,85 +425,88 @@ test('full repayment keeps the settled contact in the list and deletion of its p
   await expect(page.getByTestId('DebtPerson').filter({ hasText: 'Миша' })).toContainText('45');
 });
 
-for (const direction of ['receivable', 'payable'] as const) {
-  for (const method of ['existing', 'new', 'manual'] as const) {
-    test(`overpayment reverses the ${direction} balance using ${method} without splitting the payment`, async ({
-      page,
-    }, testInfo) => {
-      const incoming = direction === 'receivable';
-      const name = incoming ? 'Анна' : 'Миша';
-      const contactId = incoming ? 'anna' : 'misha';
-      const label = incoming ? 'Я должен' : 'Мне должны';
-      const data = JSON.parse(backup);
-      const dinner = data.operations.find((operation: { id: string }) => operation.id === 'dinner');
-      dinner.amount = 147;
-      dinner.debt.shares[0].amount = 92;
-      data.debtRecords[0].amount = -92;
-      const original = {
-        id: 'overpayment',
-        accountId: 'card',
-        categoryId: incoming ? 'income' : 'food',
-        date: '2026-11-15T10:00:00Z',
+// Exercise each UI flow once. The calculation tests cover both signs for each kind of repayment.
+for (const [method, direction] of [
+  ['existing', 'receivable'],
+  ['new', 'payable'],
+  ['manual', 'receivable'],
+] as const) {
+  test(`overpayment reverses the ${direction} balance using ${method} without splitting the payment`, async ({
+    page,
+  }, testInfo) => {
+    const incoming = direction === 'receivable';
+    const name = incoming ? 'Анна' : 'Миша';
+    const contactId = incoming ? 'anna' : 'misha';
+    const label = incoming ? 'Я должен' : 'Мне должны';
+    const data = JSON.parse(backup);
+    const dinner = data.operations.find((operation: { id: string }) => operation.id === 'dinner');
+    dinner.amount = 147;
+    dinner.debt.shares[0].amount = 92;
+    data.debtRecords[0].amount = -92;
+    const original = {
+      id: 'overpayment',
+      accountId: 'card',
+      categoryId: incoming ? 'income' : 'food',
+      date: '2026-11-15T10:00:00Z',
+      amount: 150,
+      comment: 'Возврат с запасом',
+    };
+    if (method === 'existing') data.operations.push(original);
+    await seedGuest(page, JSON.stringify(data));
+    await page.goto('/debts');
+    await page.getByTestId('DebtPerson').filter({ hasText: name }).click();
+    await page.getByTestId('RecordRepayment').click();
+    await expect(page.getByTestId('DebtDirection')).toHaveValue(direction);
+    await page.getByTestId('DebtPaymentMethod').selectOption(method);
+    if (method === 'existing') {
+      await page.getByTestId('ExistingDebtPayment').click();
+      await page
+        .getByTestId('DebtOperationPicker')
+        .getByTestId('TransactionListItem')
+        .filter({ hasText: original.comment })
+        .click();
+      await expect(page.getByTestId('DebtOperationPicker')).not.toBeVisible();
+    } else {
+      await page.locator('[name=debt-amount]').fill('150');
+    }
+    await expect(page.getByTestId('DebtRemaining')).toContainText(label);
+    await expect(page.getByTestId('DebtRemaining')).toContainText('58\u00a0EUR');
+    if (method === 'existing') {
+      await page.getByTestId('SaveDebtPayment').scrollIntoViewIfNeeded();
+      await page.screenshot({ path: testInfo.outputPath(`overpayment-${direction}-390px.png`) });
+    }
+    await page.getByTestId('SaveDebtPayment').click();
+    await expect(page.getByTestId('DebtPaymentForm')).not.toBeVisible();
+    await expect(page.getByTestId('ContactDetails').locator('.balance-row')).toContainText(label);
+    await expect(page.getByTestId('ContactDetails').locator('.balance')).toContainText('58\u00a0EUR');
+    await page.reload();
+    await expect(page.getByTestId('ContactDetails').locator('.balance-row')).toContainText(label);
+    await expect(page.getByTestId('ContactDetails').locator('.balance')).toContainText('58\u00a0EUR');
+    if (method === 'existing' && incoming)
+      await page.screenshot({ path: testInfo.outputPath('overpayment-history-390px.png') });
+    await page.goto('/settings/import-export');
+    await page.getByTestId('ShowExportTextAreaButton').click();
+    const exported = JSON.parse(await page.getByTestId('ExportTextArea').inputValue());
+    expect(exported.operations).toHaveLength(data.operations.length + (method === 'new' ? 1 : 0));
+    expect(exported.debtRecords).toHaveLength(data.debtRecords.length + (method === 'manual' ? 1 : 0));
+    if (method === 'manual') {
+      expect(exported.debtRecords).toContainEqual(
+        expect.objectContaining({ contactId, kind: 'repayment', amount: incoming ? -150 : 150, currency: 'EUR' }),
+      );
+    } else {
+      const linked = exported.operations.filter(
+        (operation: { debt?: { kind: string; shares: { contactId: string }[] } }) =>
+          operation.debt?.kind === 'repayment' && operation.debt.shares[0]?.contactId === contactId,
+      );
+      expect(linked).toHaveLength(1);
+      expect(linked[0]).toMatchObject({
         amount: 150,
-        comment: 'Возврат с запасом',
-      };
-      if (method === 'existing') data.operations.push(original);
-      await importMockDataAsync(page, JSON.stringify(data));
-      await page.goto('/debts');
-      await page.getByTestId('DebtPerson').filter({ hasText: name }).click();
-      await page.getByTestId('RecordRepayment').click();
-      await expect(page.getByTestId('DebtDirection')).toHaveValue(direction);
-      await page.getByTestId('DebtPaymentMethod').selectOption(method);
-      if (method === 'existing') {
-        await page.getByTestId('ExistingDebtPayment').click();
-        await page
-          .getByTestId('DebtOperationPicker')
-          .getByTestId('TransactionListItem')
-          .filter({ hasText: original.comment })
-          .click();
-        await expect(page.getByTestId('DebtOperationPicker')).not.toBeVisible();
-      } else {
-        await page.locator('[name=debt-amount]').fill('150');
-      }
-      await expect(page.getByTestId('DebtRemaining')).toContainText(label);
-      await expect(page.getByTestId('DebtRemaining')).toContainText('58\u00a0EUR');
-      if (method === 'existing') {
-        await page.getByTestId('SaveDebtPayment').scrollIntoViewIfNeeded();
-        await page.screenshot({ path: testInfo.outputPath(`overpayment-${direction}-390px.png`) });
-      }
-      await page.getByTestId('SaveDebtPayment').click();
-      await expect(page.getByTestId('DebtPaymentForm')).not.toBeVisible();
-      await expect(page.getByTestId('ContactDetails').locator('.balance-row')).toContainText(label);
-      await expect(page.getByTestId('ContactDetails').locator('.balance')).toContainText('58\u00a0EUR');
-      await page.reload();
-      await expect(page.getByTestId('ContactDetails').locator('.balance-row')).toContainText(label);
-      await expect(page.getByTestId('ContactDetails').locator('.balance')).toContainText('58\u00a0EUR');
-      if (method === 'existing' && incoming)
-        await page.screenshot({ path: testInfo.outputPath('overpayment-history-390px.png') });
-      await page.goto('/settings/import-export');
-      await page.getByTestId('ShowExportTextAreaButton').click();
-      const exported = JSON.parse(await page.getByTestId('ExportTextArea').inputValue());
-      expect(exported.operations).toHaveLength(data.operations.length + (method === 'new' ? 1 : 0));
-      expect(exported.debtRecords).toHaveLength(data.debtRecords.length + (method === 'manual' ? 1 : 0));
-      if (method === 'manual') {
-        expect(exported.debtRecords).toContainEqual(
-          expect.objectContaining({ contactId, kind: 'repayment', amount: incoming ? -150 : 150, currency: 'EUR' }),
-        );
-      } else {
-        const linked = exported.operations.filter(
-          (operation: { debt?: { kind: string; shares: { contactId: string }[] } }) =>
-            operation.debt?.kind === 'repayment' && operation.debt.shares[0]?.contactId === contactId,
-        );
-        expect(linked).toHaveLength(1);
-        expect(linked[0]).toMatchObject({
-          amount: 150,
-          accountId: 'card',
-          debt: { kind: 'repayment', shares: [{ contactId, amount: 150 }] },
-        });
-        if (method === 'existing') expect(linked[0]).toMatchObject(original);
-      }
-    });
-  }
+        accountId: 'card',
+        debt: { kind: 'repayment', shares: [{ contactId, amount: 150 }] },
+      });
+      if (method === 'existing') expect(linked[0]).toMatchObject(original);
+    }
+  });
 }
 
 test('new loan and manual debt can be saved offline and survive reload', async ({ page }) => {
@@ -798,7 +801,7 @@ test('manual debt deletion uses the app modal and supports cancellation', async 
 test('contact picker shows per-currency debt balances even when the linked account is hidden', async ({
   page,
 }, testInfo) => {
-  await importMockDataAsync(
+  await seedGuest(
     page,
     JSON.stringify({
       debtRecords: [{ id: 'rsd-debt', contactId: 'anna', amount: 2400, currency: 'RSD', date: '2026-11-15T10:00:00Z' }],
@@ -931,7 +934,7 @@ test('debt history uses category icons and day headings without the redundant de
       comment: 'Вернули наличными',
     },
   );
-  await importMockDataAsync(page, JSON.stringify(data));
+  await seedGuest(page, JSON.stringify(data));
   await page.goto('/debts');
   await page.getByTestId('DebtPerson').filter({ hasText: 'Анна' }).click();
   const details = page.getByTestId('ContactDetails');
@@ -995,7 +998,7 @@ test('a EUR debt paid from a RSD card uses the recorded exchange amounts and sur
       debt: { kind: 'payment', shares: [{ contactId: 'anna', amount: 1 }] },
     },
   );
-  await importMockDataAsync(page, JSON.stringify(data));
+  await seedGuest(page, JSON.stringify(data));
   await page.goto('/transactions?operation-id=dinner');
   await expect(page.getByTestId('OwnShare')).toContainText('237');
   await page.getByTestId('DebtShareCurrency').click();
@@ -1089,7 +1092,7 @@ test('operation metadata stays on one third line in location, debt, tags order a
       tagIds: ['trip'],
     },
   );
-  await importMockDataAsync(page, JSON.stringify(data));
+  await seedGuest(page, JSON.stringify(data));
   await page.goto('/transactions');
   const operation = page.getByTestId('TransactionListItem').filter({ hasText: 'Ужин с друзьями' });
   const metadata = operation.getByTestId('OperationMetadata');
@@ -1309,7 +1312,7 @@ test('the main add entry form supports repayments in both directions and preserv
 test('the shared account picker shows balances, filters by currency and excludes archived accounts', async ({
   page,
 }, testInfo) => {
-  await importMockDataAsync(
+  await seedGuest(
     page,
     JSON.stringify({
       accounts: [
@@ -1354,10 +1357,7 @@ test('the shared account picker shows balances, filters by currency and excludes
 });
 
 test('received repayment direction agrees with the selected contact', async ({ page }, testInfo) => {
-  await importMockDataAsync(
-    page,
-    JSON.stringify({ debtContacts: [{ id: 'anna', name: 'Анна', grammaticalForm: 'feminine' }] }),
-  );
+  await seedGuest(page, JSON.stringify({ debtContacts: [{ id: 'anna', name: 'Анна', grammaticalForm: 'feminine' }] }));
   await page.goto('/debts');
   await page.getByTestId('DebtPerson').filter({ hasText: 'Анна' }).click();
   await page.getByTestId('RecordRepayment').click();
@@ -1416,7 +1416,7 @@ test('existing payment selection searches all eligible operations and links the 
       debt: { kind: 'payment', shares: [{ contactId: 'max', amount: 10 }] },
     },
   );
-  await importMockDataAsync(page, JSON.stringify(data));
+  await seedGuest(page, JSON.stringify(data));
   await page.goto('/debts');
   await page.getByTestId('DebtPerson').filter({ hasText: 'Анна' }).click();
   await page.getByTestId('RecordRepayment').click();
@@ -1498,7 +1498,7 @@ test('choosing an existing operation fills currency, amount and direction across
     anotherCurrency: 'EUR',
     anotherCurrencyAmount: 2,
   });
-  await importMockDataAsync(page, JSON.stringify(data));
+  await seedGuest(page, JSON.stringify(data));
   await page.goto('/debts');
   await page.getByTestId('RecordDebt').click();
   await setDebtCurrency(page, 'USD');
@@ -1541,7 +1541,7 @@ test('choosing an existing operation fills currency, amount and direction across
 });
 
 test('a linked foreign-currency debt uses the operation exchange amounts for personal analytics', async ({ page }) => {
-  await importMockDataAsync(
+  await seedGuest(
     page,
     JSON.stringify({
       accounts: [{ id: 'rsd-card', name: 'Карта RSD', currency: 'RSD' }],

@@ -5,7 +5,7 @@ import {
   getTransactionFormLocators,
   selectAccountAsync,
 } from '@tests/transactions/utils';
-import { importMockDataAsync, openPathAsync } from '@tests/helpers';
+import { importMockDataAsync } from '@tests/helpers';
 import { hasLocatorClassAsync } from '@tests/utils';
 
 test.describe('Transactions > Create', () => {
@@ -39,7 +39,6 @@ test.describe('Transactions > Create', () => {
     });
 
     test('account is required', async ({ page }) => {
-      await openPathAsync(page);
       await importMockDataAsync(page);
 
       await page.goto('/transactions/create', { waitUntil: 'networkidle' });
@@ -57,7 +56,6 @@ test.describe('Transactions > Create', () => {
     });
 
     test('category is required', async ({ page }) => {
-      await openPathAsync(page);
       await importMockDataAsync(page);
 
       await page.goto('/transactions/create', { waitUntil: 'networkidle' });
@@ -78,7 +76,6 @@ test.describe('Transactions > Create', () => {
     });
 
     test('create incoming transaction', async ({ page }) => {
-      await openPathAsync(page);
       await importMockDataAsync(page);
 
       await page.locator('a[href="/accounts"]').click();

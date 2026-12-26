@@ -1,5 +1,5 @@
 import { expect, test } from '@tests/fixtures';
-import { importMockDataAsync, openPathAsync } from '@tests/helpers';
+import { importMockDataAsync } from '@tests/helpers';
 import {
   assertTransactionVisibleAsync,
   getTransactionFormLocators,
@@ -8,7 +8,6 @@ import {
 
 test.describe('Transactions with tags', () => {
   test('create transaction with imported tag', async ({ page }) => {
-    await openPathAsync(page);
     await importMockDataAsync(page);
 
     await page.locator('a[href="/accounts"]').click();

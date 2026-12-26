@@ -118,7 +118,7 @@ E2E tests run with Playwright in guest mode and use local IndexedDB, so database
 
 ### Run all e2e tests
 
-This is the same command that runs in CI. It runs Playwright inside the official Linux container, so screenshot assertions use Linux baselines both locally and in GitHub Actions.
+These commands run Playwright inside the same Linux container as CI, so screenshot assertions use Linux baselines both locally and in GitHub Actions.
 
 The test container installs the pinned pnpm 9.7.0 directly because Corepack is no
 longer included in the Playwright image. Keep this version in sync with `packageManager`.
@@ -131,7 +131,12 @@ colima start
 
 ```sh
 pnpm test
+pnpm run test --config=playwright.pwa.config.ts
 ```
+
+CI splits the first command across two runners with `--shard=1/2` and `--shard=2/2`.
+The second command runs the startup suite against the production build, including offline startup.
+All three jobs contribute to the same Playwright report.
 
 ### Debug tests with browser UI
 
