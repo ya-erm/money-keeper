@@ -804,7 +804,9 @@ test('shared operation metadata shows outlined percentages and tags without a do
   data.accounts[0].name = 'Raiffeisen Динары';
   data.categories[1].name = 'Продукты';
   data.categories[1].icon = 'mdi:store';
+  data.accounts.push({ id: 'yettel', name: 'Карта — Алексей', currency: 'RSD' });
   data.knownPlaces = [
+    { id: 'work', name: 'Офис Янтаря', latitude: 44.84, longitude: 20.44 },
     { id: 'home', name: 'Дом', latitude: 44.8, longitude: 20.4 },
     { id: 'mall', name: 'ТЦ Стадион', latitude: 44.82, longitude: 20.42 },
     { id: 'long', name: 'Очень длинное название торгового центра на проспекте', latitude: 44.83, longitude: 20.43 },
@@ -829,6 +831,13 @@ test('shared operation metadata shows outlined percentages and tags without a do
     ...extra,
   });
   data.operations.push(
+    operation('work', 'Магазин', [530, 530], {
+      accountId: 'yettel',
+      locationLat: 44.84,
+      locationLng: 20.44,
+      tagIds: [],
+      date: '2026-11-21T11:30:00Z',
+    }),
     operation('mall', 'Рода', [3627.27, 3627.26], {
       locationLat: 44.82,
       locationLng: 20.42,
@@ -936,7 +945,30 @@ test('shared operation metadata shows outlined percentages and tags without a do
   await page.goto('/wallets?wallet=alex-wallet', { waitUntil: 'networkidle' });
   await expect(row('mall').getByTestId('OperationPlaceName')).toHaveText('ТЦ Стадион');
   await expect(row('mall')).toContainText('Весь платёж: 7 254.53 RSD');
-  await row('mall').scrollIntoViewIfNeeded();
+  await row('work').scrollIntoViewIfNeeded();
+  await expectPlaceLayout('work');
+  await expect(row('work').getByTestId('OperationPlaceName')).toHaveText('Офис Янтаря');
+  for (const id of ['work', 'mall']) {
+    const bounds = await row(id).evaluate((element) => {
+      const header = element.querySelector<HTMLElement>('.header');
+      const text = element.querySelector<HTMLElement>('.text');
+      const money = element.querySelector<HTMLElement>('.amount')?.parentElement;
+      if (!header || !text || !money) throw new Error('Missing operation columns');
+      return {
+        gap: money.getBoundingClientRect().left - text.getBoundingClientRect().right,
+        headerFits: header.getBoundingClientRect().right <= text.getBoundingClientRect().right + 1,
+        namesFit: [...header.querySelectorAll<HTMLElement>('.source, .destination')].every(
+          (name) => name.scrollWidth <= name.clientWidth + 1,
+        ),
+        moneyFits: money.scrollWidth <= money.clientWidth + 1,
+      };
+    });
+    expect(bounds.gap).toBeGreaterThan(0);
+    expect(bounds.gap).toBeLessThanOrEqual(8);
+    expect(bounds.headerFits).toBe(true);
+    expect(bounds.moneyFits).toBe(true);
+    if (id === 'work') expect(bounds.namesFit).toBe(true);
+  }
   await page.screenshot({ path: testInfo.outputPath('operation-location-width-390px.png'), animations: 'disabled' });
   await expectPlaceLayout('mall');
   await expectPlaceLayout('office');
