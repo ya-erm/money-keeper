@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.47.3 - 2026-12-26
+
+### Added
+
+- Tap the rate on an account card to estimate monthly and yearly interest on deposits and savings. Deposits show the term above the balance at maturity. Estimates stay hidden while the balance is hidden.
+
 ## 2.46.5 - 2026-12-26
 
 ### Fixed
