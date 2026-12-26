@@ -6,6 +6,7 @@
   import { participantsService, selectedParticipantStore } from '#lib/data/participants.js';
   import { walletsService, walletsStore } from '#lib/data/wallets.js';
   import { translate } from '#lib/translate/index.js';
+  import Analytics from '../Analytics.svelte';
   import Layout from '#lib/ui/layout/Layout.svelte';
   import { getWalletColor } from '#lib/wallets/color.js';
 
@@ -49,6 +50,7 @@
 </script>
 
 <Layout
+  section={Analytics}
   title={$translate('categories.title')}
   leftSlot={AnalyticsBackButton}
   rightSlot={CategoryAnalyticsHeaderActions}

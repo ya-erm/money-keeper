@@ -53,6 +53,7 @@
   } from '#lib/server/api/v2/journal/index.js';
   import { translate } from '#lib/translate/index.js';
   import HeaderBackButton from '#lib/ui/layout/HeaderBackButton.svelte';
+  import Settings from '../Settings.svelte';
   import Layout from '#lib/ui/layout/Layout.svelte';
   import Modal from '#lib/ui/Modal.svelte';
   import { Logger, deepEqual, groupByKey, keyTransactions, useFetch } from '#lib/utils/index.js';
@@ -338,7 +339,12 @@
   };
 </script>
 
-<Layout title={$translate('import_export.title')} leftSlot={HeaderBackButton}>
+<Layout
+  section={Settings}
+  sectionTitle={$translate('settings.title')}
+  title={$translate('import_export.title')}
+  leftSlot={HeaderBackButton}
+>
   <div class="container p-1">
     <h2>{$translate('import_export.import')}</h2>
     <input

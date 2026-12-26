@@ -1,8 +1,15 @@
 # Changelog
 
-## 2.48.3 - 2026-12-26
+## 2.49.1 - 2026-12-26
 
 - Nano (XNO) is available in the cryptocurrency picker with its own icon.
+
+## 2.49.0 - 2026-12-26
+
+### Changed
+
+- Desktop pages now share three fixed-width columns for navigation, lists, and details, keeping the layout stable between pages.
+- Settings and analytics pages open alongside their section overview on wide screens.
 
 ## 2.48.2 - 2026-12-26
 

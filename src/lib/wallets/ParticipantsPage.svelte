@@ -3,12 +3,18 @@
   import Icon from '@ya-erm/svelte-ui/Icon';
   import { participantsStore, selectedParticipantStore } from '#lib/data/participants.js';
   import { translate } from '#lib/translate/index.js';
+  import Settings from '../../routes/settings/Settings.svelte';
   import Layout from '#lib/ui/layout/Layout.svelte';
   import ParticipantAvatar from './ParticipantAvatar.svelte';
   import ParticipantPicker from './ParticipantPicker.svelte';
 </script>
 
-<Layout title={$translate('wallets.participants')} onBack={() => goto('/settings')}>
+<Layout
+  section={Settings}
+  sectionTitle={$translate('settings.title')}
+  title={$translate('wallets.participants')}
+  onBack={() => goto('/settings')}
+>
   <div class="participants-page" data-testId="ParticipantsPage">
     <ParticipantPicker />
     <ul class="card-gap">
