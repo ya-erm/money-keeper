@@ -34,6 +34,8 @@ const config: PlaywrightTestConfig = {
     port: 4173,
   },
   testDir: './tests',
+  // The PWA config replaces this project with the production startup suite.
+  projects: [{ testIgnore: '**/startup/*.test.ts' }],
 };
 
 export default config;
