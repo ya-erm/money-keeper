@@ -6,6 +6,7 @@
   import { route } from '#lib/routes.js';
   import { translate } from '#lib/translate/index.js';
   import HeaderBackButton from '#lib/ui/layout/HeaderBackButton.svelte';
+  import Analytics from '../../../Analytics.svelte';
   import Layout from '#lib/ui/layout/Layout.svelte';
   import Button from '@ya-erm/svelte-ui/Button';
   import { getSearchParam } from '#lib/utils/index.js';
@@ -19,6 +20,7 @@
 </script>
 
 <Layout
+  section={Analytics}
   title={$translate(id ? 'analytics.groupings.edit' : 'analytics.groupings.new_grouping')}
   leftSlot={HeaderBackButton}
   rightSlot={grouping ? Button : null}

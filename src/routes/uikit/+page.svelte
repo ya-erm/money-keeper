@@ -1,6 +1,8 @@
 <script>
+  import { translate } from '#lib/translate/index.js';
   import Switch from '@ya-erm/svelte-ui/Switch';
 
+  import Settings from '../settings/Settings.svelte';
   import Layout from '#lib/ui/layout/Layout.svelte';
   import HeaderBackButton from '#lib/ui/layout/HeaderBackButton.svelte';
   import { darkMode } from '#lib/ui/theme/index.js';
@@ -15,7 +17,7 @@
   import Toasts from './Toasts.svelte';
 </script>
 
-<Layout title="UI Kit" leftSlot={HeaderBackButton}>
+<Layout section={Settings} sectionTitle={$translate('settings.title')} title="UI Kit" leftSlot={HeaderBackButton}>
   <div class="p-1">
     <h1>Theme</h1>
     <label class="flex gap-1 items-center">

@@ -8,6 +8,7 @@
   import type { KnownPlace } from '#lib/data/interfaces.js';
   import { translate } from '#lib/translate/index.js';
   import HeaderBackButton from '#lib/ui/layout/HeaderBackButton.svelte';
+  import Settings from '../Settings.svelte';
   import Layout from '#lib/ui/layout/Layout.svelte';
   import KnownPlaceModal from '#lib/widgets/KnownPlaceModal.svelte';
   import { findNearbyPlaces } from '#lib/utils/geolocation.js';
@@ -59,7 +60,12 @@
   };
 </script>
 
-<Layout title={$translate('settings.known_places')} leftSlot={HeaderBackButton}>
+<Layout
+  section={Settings}
+  sectionTitle={$translate('settings.title')}
+  title={$translate('settings.known_places')}
+  leftSlot={HeaderBackButton}
+>
   <div class="flex-col gap-1 p-1">
     <p class="description">{$translate('known_places.description')}</p>
     <div data-testId="AutoDetectLocationSetting">

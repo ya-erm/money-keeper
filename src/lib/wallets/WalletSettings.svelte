@@ -16,6 +16,7 @@
     SYSTEM_CATEGORY_DEBT_OUT,
   } from '#lib/data/categories.js';
   import { translate } from '#lib/translate/index.js';
+  import Settings from '../../routes/settings/Settings.svelte';
   import Layout from '#lib/ui/layout/Layout.svelte';
   import HeaderBackButton from '#lib/ui/layout/HeaderBackButton.svelte';
   import { showErrorToast } from '@ya-erm/svelte-ui/toasts';
@@ -74,7 +75,12 @@
   });
 </script>
 
-<Layout title={$translate('wallets.setup')} leftSlot={HeaderBackButton}>
+<Layout
+  section={Settings}
+  sectionTitle={$translate('settings.title')}
+  title={$translate('wallets.setup')}
+  leftSlot={HeaderBackButton}
+>
   <div class="wallet-page" data-testId="WalletsPage">
     <div class="wallet-toggle">
       {#if !currentWallet}

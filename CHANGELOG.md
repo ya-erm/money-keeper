@@ -1,5 +1,12 @@
 # Changelog
 
+## 2.49.0 - 2026-12-26
+
+### Changed
+
+- Desktop pages now share three fixed-width columns for navigation, lists, and details, keeping the layout stable between pages.
+- Settings and analytics pages open alongside their section overview on wide screens.
+
 ## 2.48.2 - 2026-12-26
 
 - Participants and debt contacts can choose initials, an icon or a photo with a custom background. Photos are cropped to 512 × 512 and stored privately as WebP at quality 95.

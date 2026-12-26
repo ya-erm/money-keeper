@@ -4,6 +4,7 @@
   import { repeatingsStore } from '#lib/data/index.js';
   import { translate } from '#lib/translate/index.js';
   import HeaderBackButton from '#lib/ui/layout/HeaderBackButton.svelte';
+  import Settings from '../settings/Settings.svelte';
   import Layout from '#lib/ui/layout/Layout.svelte';
 
   import RepeatingsList from './RepeatingsList.svelte';
@@ -14,7 +15,12 @@
   $: inactiveRepeatings = repeatings.filter((item) => dayjs(item.endDate).isBefore(dayjs()));
 </script>
 
-<Layout title={$translate('repeatings.title')} leftSlot={HeaderBackButton}>
+<Layout
+  section={Settings}
+  sectionTitle={$translate('settings.title')}
+  title={$translate('repeatings.title')}
+  leftSlot={HeaderBackButton}
+>
   {#if !repeatings.length}
     <div class="p-1 w-full no-data">{$translate('repeatings.no_data')}</div>
   {/if}

@@ -8,6 +8,7 @@
   import { categoryIconColorsStore } from '#lib/categoryAppearance.js';
   import { translate } from '#lib/translate/index.js';
   import HeaderBackButton from '#lib/ui/layout/HeaderBackButton.svelte';
+  import Settings from '../Settings.svelte';
   import Layout from '#lib/ui/layout/Layout.svelte';
   import ListGroup from '#lib/ui/list/ListGroup.svelte';
   import ListSwitchItem from '#lib/ui/list/ListSwitchItem.svelte';
@@ -33,7 +34,12 @@
   const sampleIcons = ['mdi:cart-outline', 'mdi:home-outline', 'mdi:car', 'mdi:coffee-outline'];
 </script>
 
-<Layout title={$translate('settings.appearance')} leftSlot={HeaderBackButton}>
+<Layout
+  section={Settings}
+  sectionTitle={$translate('settings.title')}
+  title={$translate('settings.appearance')}
+  leftSlot={HeaderBackButton}
+>
   <ListGroup title={$translate('icons.title')}>
     <ListSwitchItem
       icon="mdi:shape-outline"

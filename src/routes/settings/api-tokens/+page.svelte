@@ -24,6 +24,7 @@
   } from '#lib/server/api/v2/auth/index.js';
   import { translate } from '#lib/translate/index.js';
   import HeaderBackButton from '#lib/ui/layout/HeaderBackButton.svelte';
+  import Settings from '../Settings.svelte';
   import Layout from '#lib/ui/layout/Layout.svelte';
   import ListGroup from '#lib/ui/list/ListGroup.svelte';
   import Loader from '#lib/ui/Loader.svelte';
@@ -124,7 +125,12 @@
   });
 </script>
 
-<Layout title={$translate('api_tokens.title')} leftSlot={HeaderBackButton}>
+<Layout
+  section={Settings}
+  sectionTitle={$translate('settings.title')}
+  title={$translate('api_tokens.title')}
+  leftSlot={HeaderBackButton}
+>
   {#if isGuest}
     <div class="p-1">
       <p class="guest-hint">{$translate('api_tokens.guest_mode')}</p>
