@@ -189,7 +189,7 @@
       {#if knownPlace?.name || transaction.debt || sharedWalletOperation || transaction.tags?.length}
         <div class="metadata" class:shared={sharedWalletOperation} data-testId="OperationMetadata">
           {#if knownPlace?.name}<span class="place-name" data-testId="OperationPlaceName">{knownPlace.name}</span
-            >{/if}{#if knownPlace?.name && (transaction.debt || sharedWalletOperation)}
+            >{/if}{#if knownPlace?.name && transaction.debt}
             <span class="metadata-separator">·</span>
           {/if}
           {#if transaction.debt}<span class="debt-info" data-testId="TransactionDebtInfo">
@@ -318,7 +318,7 @@
   }
   .header.paired {
     /* Tighten the space around the chevron before truncating either name. */
-    grid-template-columns: auto minmax(0.875rem, 1fr) auto;
+    grid-template-columns: auto minmax(0.625rem, 1fr) auto;
     justify-items: center;
   }
   .deleted {
@@ -426,6 +426,7 @@
   .metadata.shared .tags {
     flex: 0 2 auto;
   }
+  .place-name + .participants-symbol,
   .metadata.shared > span + .tags {
     margin-inline-start: 0.25em;
   }
