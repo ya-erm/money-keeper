@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.46.5 - 2026-12-26
+
+### Fixed
+
+- Serbian NIS fuel receipts now populate purchase items when a tax label wraps across printed lines. Fractional quantities, prices and totals are preserved and checked against the receipt amount.
+
 ## 2.46.4 - 2026-12-26
 
 ### Fixed
