@@ -5,6 +5,12 @@
 // and what to do when importing types
 
 declare namespace App {
+  interface PageState {
+    subScreens?: string[];
+    categoryIconPicker?: boolean;
+    accountIconPicker?: boolean;
+    debtContactFromList?: boolean;
+  }
   interface Locals {
     // userId: number | null;
     // groupId: number | null;
@@ -16,6 +22,8 @@ declare namespace App {
     // groupId: number | null;
     // uuid?: string | null;
   }
-  // interface Error {}
+  interface Error {
+    code?: import('#lib/api/ApiError.js').ApiErrorCode;
+  }
   // interface Platform {}
 }

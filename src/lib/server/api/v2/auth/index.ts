@@ -4,9 +4,13 @@ export { register, type RegisterRequestData, type RegisterResponseData } from '.
 export {
   createToken,
   listTokens,
+  renameToken,
   revokeToken,
+  type CreateTokenRequestData,
   type CreateTokenResponseData,
   type ListTokensResponseData,
+  type RenameTokenRequestData,
+  type RenameTokenResponseData,
   type RevokeTokenRequestData,
   type RevokeTokenResponseData,
   type TokenInfo,

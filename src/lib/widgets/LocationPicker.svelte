@@ -1,4 +1,5 @@
 <script lang="ts">
+  import ConfirmationActions from '#lib/ui/ConfirmationActions.svelte';
   import { onMount } from 'svelte';
   import type { Map, Marker } from 'leaflet';
   import 'leaflet/dist/leaflet.css';
@@ -8,12 +9,12 @@
   import Input from '@ya-erm/svelte-ui/Input';
   import Modal from '@ya-erm/svelte-ui/Modal';
   import { showErrorToast, showSuccessToast } from '@ya-erm/svelte-ui/toasts';
-  import type { KnownPlace } from '$lib/data/interfaces';
-  import { translate } from '$lib/translate';
-  import type { Messages } from '$lib/translate/messages';
-  import { handleError } from '$lib/utils';
-  import SubScreen from '$lib/ui/layout/SubScreen.svelte';
-  import { isValidCoordinates, type Coordinates } from '$lib/utils/geolocation';
+  import type { KnownPlace } from '#lib/data/interfaces.js';
+  import { translate } from '#lib/translate/index.js';
+  import type { Messages } from '#lib/translate/messages.js';
+  import { handleError } from '#lib/utils/index.js';
+  import SubScreen from '#lib/ui/layout/SubScreen.svelte';
+  import { isValidCoordinates, type Coordinates } from '#lib/utils/geolocation.js';
 
   export let initialPosition: Coordinates | null = null;
   export let currentPosition: Coordinates | null = null;
@@ -286,12 +287,11 @@
 <Modal bind:opened={deleteConfirmationOpened} header={$translate('known_places.delete')} width={25}>
   <div class="flex-col gap-1">
     <p class="m-0">{$translate('known_places.delete_confirm', { values: { name: initialName } })}</p>
-    <Button color="danger" onClick={remove} disabled={submitting} testId="ConfirmDeleteKnownPlaceButton"
-      >{$translate('common.delete')}</Button
-    >
-    <Button color="white" bordered onClick={() => (deleteConfirmationOpened = false)} disabled={submitting}
-      >{$translate('common.cancel')}</Button
-    >
+    <ConfirmationActions onCancel={() => (deleteConfirmationOpened = false)} disabled={submitting}>
+      <Button color="danger" onClick={remove} disabled={submitting} testId="ConfirmDeleteKnownPlaceButton"
+        >{$translate('common.delete')}</Button
+      >
+    </ConfirmationActions>
   </div>
 </Modal>
 

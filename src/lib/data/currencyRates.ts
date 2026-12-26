@@ -18,9 +18,10 @@ export class CurrencyRatesService extends BaseService<CurrencyRate> {
       return this.globalCurrencyRates;
     }
 
-    // https://api.exchangerate-api.com/v4/latest/USD
-    const response = await fetch('https://open.er-api.com/v6/latest/USD');
+    const response = await fetch('https://open.er-api.com/v6/latest/USD', { signal: AbortSignal.timeout(10000) });
+    if (!response.ok) throw new Error('Exchange rate request failed');
     const data = await response.json();
+    if (!data.rates) throw new Error('Missing exchange rates');
 
     this.globalCurrencyRates = data.rates;
 

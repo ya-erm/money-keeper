@@ -1,11 +1,11 @@
 <script lang="ts">
-  import { page } from '$app/stores';
+  import { page } from '#lib/page.js';
 
-  import { routes } from '$lib/routes';
-  import Menu from '$lib/ui/menu/Menu.svelte';
+  import { routes } from '#lib/routes.js';
+  import Menu from '#lib/ui/menu/Menu.svelte';
   import type { Component } from 'svelte';
   import Header from './Header.svelte';
-  import { isWideScreen } from './media';
+  import { isWideScreen } from './media.js';
 
   export let title: string;
   export let onBack: VoidFunction | null = null;
@@ -19,6 +19,7 @@
   /** Keep the section overview in the middle column while this page opens on the right. */
   export let section: Component | null = null;
   export let sectionTitle = '';
+  export let customHeader = false;
 
   $: showMenu = !hideMenu && ![routes.login.path, routes.register.path].includes($page.url.pathname);
   $: workspace = showMenu && !panel;
@@ -26,30 +27,32 @@
 </script>
 
 <main class:panel class:workspace>
-  <div class="content" data-testId="PrimaryColumn">
-    {#if showSection}
-      <Header title={sectionTitle} />
-      <div class="page">
+  {#if showSection}
+    <div class="content" data-testId="PrimaryColumn">
+      {#if sectionTitle}
+        <Header title={sectionTitle} />
+        <div class="page"><svelte:component this={section} /></div>
+      {:else}
         <svelte:component this={section} />
-      </div>
+      {/if}
+    </div>
+  {/if}
+  <div
+    class:content={!showSection}
+    class:details={showSection}
+    data-testId={showSection ? 'DetailsColumn' : 'PrimaryColumn'}
+  >
+    {#if customHeader}
+      <slot name="overview" />
     {:else}
-      <Header {title} {onBack} {leftSlot} {rightSlot} {rightSlotProps} closable={panel} />
-      <div class="page">
-        <slot />
-      </div>
+      <Header {title} {onBack} {leftSlot} {rightSlot} {rightSlotProps} closable={panel}>
+        <slot name="left" slot="left" />
+      </Header>
+      <div class="page"><slot /></div>
     {/if}
   </div>
-  {#if workspace && $isWideScreen}
-    <aside class="details" data-testId="DetailsColumn">
-      {#if showSection}
-        <Header {title} {onBack} {leftSlot} {rightSlot} {rightSlotProps} />
-        <div class="page">
-          <slot />
-        </div>
-      {:else}
-        <slot name="details" />
-      {/if}
-    </aside>
+  {#if workspace && $isWideScreen && !showSection}
+    <aside class="details" data-testId="DetailsColumn"><slot name="details" /></aside>
   {/if}
   {#if showMenu}
     <Menu />
@@ -120,7 +123,7 @@
   @media (min-width: 1200px) {
     main.workspace {
       display: grid;
-      grid-template-columns: 15rem 29rem 29rem;
+      grid-template-columns: 15rem repeat(2, minmax(0, 29rem));
       grid-template-rows: minmax(0, 1fr);
     }
     .workspace > .content {

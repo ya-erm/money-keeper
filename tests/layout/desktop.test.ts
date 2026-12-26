@@ -57,7 +57,7 @@ test.describe('Desktop columns', () => {
 
     await page.locator('.menu-bar a[href="/analytics"]').click();
     await expect(details.getByText('Select a page on the left')).toBeVisible();
-    await primary.locator('a[href="/analytics/categories"]').click();
+    await primary.locator('a[href^="/analytics/categories"]').click();
     await expect(primary.getByRole('heading', { name: 'Analytics', exact: true })).toBeVisible();
     await expect(details.getByRole('heading', { name: 'Categories', exact: true })).toBeVisible();
     expect(await getColumns(page)).toEqual(columns);
@@ -74,7 +74,7 @@ test.describe('Desktop columns', () => {
     expect(await getColumns(page)).toEqual(columns);
   });
 
-  test('preserves single-column navigation below the desktop breakpoint', async ({ page }) => {
+  test('preserves single-column navigation below the desktop breakpoint', async ({ page }, testInfo) => {
     await openPathAsync(page, '/settings/currency-rates');
 
     for (const width of [1200, 1920]) {
@@ -90,6 +90,7 @@ test.describe('Desktop columns', () => {
       await expect(page.getByRole('heading', { name: 'Settings', exact: true })).toHaveCount(0);
       await expect(page.locator('.menu-bar')).toBeVisible();
       expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+      if (width === 390) await page.screenshot({ path: testInfo.outputPath('mobile-settings.png') });
     }
 
     await page.locator('.menu-bar a[href="/accounts"]').click();

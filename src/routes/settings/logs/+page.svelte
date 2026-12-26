@@ -6,12 +6,12 @@
   import Icon from '@ya-erm/svelte-ui/Icon';
   import InputLabel from '@ya-erm/svelte-ui/InputLabel';
 
-  import { translate } from '$lib/translate';
-  import HeaderBackButton from '$lib/ui/layout/HeaderBackButton.svelte';
-  import Layout from '$lib/ui/layout/Layout.svelte';
+  import { translate } from '#lib/translate/index.js';
+  import HeaderBackButton from '#lib/ui/layout/HeaderBackButton.svelte';
   import Settings from '../Settings.svelte';
-  import Tags from '$lib/ui/Tags.svelte';
-  import { LogLevel, logs } from '$lib/utils/logger';
+  import Layout from '#lib/ui/layout/Layout.svelte';
+  import Tags from '#lib/ui/Tags.svelte';
+  import { LogLevel, logs } from '#lib/utils/logger.js';
 
   let filtersVisible = false;
 
@@ -48,10 +48,10 @@
 </script>
 
 <Layout
-  title={$translate('settings.logs')}
-  leftSlot={HeaderBackButton}
   section={Settings}
   sectionTitle={$translate('settings.title')}
+  title={$translate('settings.logs')}
+  leftSlot={HeaderBackButton}
 >
   <div class="p-1">
     <Button appearance="link" underlined={false} onClick={() => (filtersVisible = !filtersVisible)}>

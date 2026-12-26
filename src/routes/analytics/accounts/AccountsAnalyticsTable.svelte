@@ -1,25 +1,25 @@
 <script lang="ts">
   import { goto } from '$app/navigation';
-  import { memberSettingsStore, settingsStore } from '$lib/data';
-  import { localAccountBalancesHidden } from '$lib/accountBalanceVisibility';
-  import { currencySymbols } from '$lib/data/currencySymbols';
-  import type { AccountViewModel } from '$lib/data/interfaces';
-  import { route } from '$lib/routes';
-  import { translate } from '$lib/translate';
-  import HiddenMoney from '$lib/ui/HiddenMoney.svelte';
-  import { formatMoney, hasHiddenBalanceAccount, isBalanceHidden } from '$lib/utils';
-  import type { LocalBalanceVisibility } from '$lib/utils/isBalanceHidden';
+  import { memberSettingsStore, settingsStore } from '#lib/data/index.js';
+  import { localAccountBalancesHidden } from '#lib/accountBalanceVisibility.js';
+  import { currencySymbols } from '#lib/data/currencySymbols.js';
+  import type { AccountViewModel } from '#lib/data/interfaces.js';
+  import { route } from '#lib/routes.js';
+  import { translate } from '#lib/translate/index.js';
+  import HiddenMoney from '#lib/ui/HiddenMoney.svelte';
+  import { formatMoney, hasHiddenBalanceAccount, isBalanceHidden } from '#lib/utils/index.js';
+  import type { LocalBalanceVisibility } from '#lib/utils/isBalanceHidden.js';
 
   import { analyticsBalancesVisibilityMode } from '../store';
   import type { GroupSummary } from './interfaces';
   import { countPreviousItems } from './utils';
 
+  export let grouped: boolean;
+  export let selectedId: string | null = null;
   export let totalBalance: number;
   export let groups: GroupSummary[];
 
-  const settings = $memberSettingsStore;
-
-  const mainCurrency = settings?.currency ?? 'USD';
+  $: mainCurrency = $memberSettingsStore?.currency ?? 'USD';
   $: balancesHidden = $settingsStore.hideBalances ?? false;
   $: totalBalanceHidden =
     $analyticsBalancesVisibilityMode === 'hide' ||
@@ -51,14 +51,14 @@
 <div class="table-container">
   <table>
     {#each groups as { groupId, group, accountSummaries, percentages, ratedBalance }, i (groupId)}
-      <tbody data-group-id={groupId}>
-        {#if groups.length > 1}
+      <tbody data-group-id={groupId} class:highlight={grouped && `group:${groupId}` === selectedId}>
+        {#if grouped}
           <tr>
             <th class="text-left" colspan="2">
               <div class="flex gap-0.25 items-center">
                 <span class="color-badge" style:background={group?.color ?? '#bbb'}></span>
                 <span class="text-ellipsis">
-                  {group?.name ?? $translate('analytics.groupings.groups.other')}
+                  {group?.name ?? $translate('analytics.groupings.unassigned')}
                 </span>
               </div>
             </th>
@@ -78,7 +78,7 @@
           </tr>
         {/if}
         {#each accountSummaries as item, j (item.account.id)}
-          <tr on:click={() => onClick(item.account)}>
+          <tr class:highlight={item.account.id === selectedId} on:click={() => onClick(item.account)}>
             <td class="number-cell text-right">
               {countPreviousItems(groups, i) + j + 1}.
             </td>
@@ -135,6 +135,10 @@
 </div>
 
 <style>
+  .highlight {
+    background: var(--hover-background-color);
+    color: var(--active-text-color);
+  }
   .table-container {
     padding: 0.5rem;
     @media (min-width: 768px) {

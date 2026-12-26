@@ -2,11 +2,12 @@
   import InputLabel from '@ya-erm/svelte-ui/InputLabel';
   import { resizeObserver } from '@ya-erm/svelte-ui/utils';
 
-  import { categoriesService } from '$lib/data';
-  import type { Category, CategoryType } from '$lib/data/interfaces';
-  import { translate } from '$lib/translate';
-  import GridCircleItem from '$lib/ui/GridCircleItem.svelte';
-  import ModalContainer from '$lib/ui/ModalContainer.svelte';
+  import { categoriesService } from '#lib/data/index.js';
+  import type { Category, CategoryType } from '#lib/data/interfaces.js';
+  import { translate } from '#lib/translate/index.js';
+  import { categoryIconColorsStore } from '#lib/categoryAppearance.js';
+  import GridCircleItem from '#lib/ui/GridCircleItem.svelte';
+  import ModalContainer from '#lib/ui/ModalContainer.svelte';
 
   import CategoryModal from '../../categories/CategoryModal.svelte';
 
@@ -39,14 +40,20 @@
       const style = getComputedStyle(grid);
       itemsInRow = style.getPropertyValue('grid-template-columns').split(' ').length;
       rowsCount = Math.ceil((categories.length + 1) / itemsInRow);
-      if (categoryId && categories.findIndex((category) => category.id === categoryId) >= itemsInRow * 2 - 1) {
-        showAll = true;
-      }
     }
   };
 
   // recalculate rows count on categories change
   $: if (categories) getRowsNumber();
+
+  // Receipt defaults can select a category after the grid has already been measured.
+  $: if (
+    itemsInRow > 0 &&
+    categoryId &&
+    categories.findIndex((category) => category.id === categoryId) >= itemsInRow * 2 - 1
+  ) {
+    showAll = true;
+  }
 
   $: showMoreButton = rowsCount > 2 && !showAll;
   $: filteredItems = showMoreButton ? categories.slice(0, itemsInRow * 2 - 1) : categories;
@@ -54,7 +61,7 @@
 
 <div class="flex-col gap-0.5" data-testId={testId}>
   <InputLabel testId={`${testId}.Label`} text={$translate('transactions.category')} />
-  <input name="categoryId" value={categoryId} class="hidden" readonly required />
+  <input type="hidden" name="categoryId" value={categoryId} readonly />
   <div bind:this={grid} class="grid" data-testId={`${testId}.Grid`} use:resizeObserver={{ onResize: getRowsNumber }}>
     {#each filteredItems as category (category.id)}
       <GridCircleItem
@@ -63,6 +70,7 @@
         testId={`${testId}.Item`}
         dataId={category.id}
         icon={category.icon || 'mdi:briefcase-outline'}
+        {...$categoryIconColorsStore?.get(category.id)}
         text={category.name}
       />
     {/each}

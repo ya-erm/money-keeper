@@ -1,11 +1,11 @@
 <script lang="ts">
   import dayjs from 'dayjs';
 
-  import { repeatingsStore } from '$lib/data';
-  import { translate } from '$lib/translate';
-  import HeaderBackButton from '$lib/ui/layout/HeaderBackButton.svelte';
-  import Layout from '$lib/ui/layout/Layout.svelte';
+  import { repeatingsStore } from '#lib/data/index.js';
+  import { translate } from '#lib/translate/index.js';
+  import HeaderBackButton from '#lib/ui/layout/HeaderBackButton.svelte';
   import Settings from '../settings/Settings.svelte';
+  import Layout from '#lib/ui/layout/Layout.svelte';
 
   import RepeatingsList from './RepeatingsList.svelte';
 
@@ -16,10 +16,10 @@
 </script>
 
 <Layout
-  title={$translate('repeatings.title')}
-  leftSlot={HeaderBackButton}
   section={Settings}
   sectionTitle={$translate('settings.title')}
+  title={$translate('repeatings.title')}
+  leftSlot={HeaderBackButton}
 >
   {#if !repeatings.length}
     <div class="p-1 w-full no-data">{$translate('repeatings.no_data')}</div>

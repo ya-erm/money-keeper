@@ -1,11 +1,11 @@
 <script lang="ts">
   import { goto } from '$app/navigation';
-  import { page } from '$app/stores';
+  import { page } from '#lib/page.js';
   import { onMount } from 'svelte';
 
-  import { accountsStore, currencyRatesStore, memberSettingsStore, operationsStore } from '$lib/data';
-  import type { AccountViewModel } from '$lib/data/interfaces';
-  import { translate } from '$lib/translate';
+  import { accountsStore, currencyRatesStore, memberSettingsStore, operationsStore } from '#lib/data/index.js';
+  import type { AccountViewModel } from '#lib/data/interfaces.js';
+  import { translate } from '#lib/translate/index.js';
   import Icon from '@ya-erm/svelte-ui/Icon';
   import {
     calculateBalance,
@@ -13,7 +13,8 @@
     getSearchParam,
     groupBySelector,
     pastOperationsPredicate,
-  } from '$lib/utils';
+    setSearchParam,
+  } from '#lib/utils/index.js';
 
   import AccountCard from './AccountCard.svelte';
 
@@ -27,6 +28,7 @@
   $: operationsByAccount = groupBySelector(operations, (t) => t.account.id);
 
   $: cardId = getSearchParam($page, 'account-card');
+  $: action = getSearchParam($page, 'action');
 
   let accountsContainerElement: Element;
   let accountListElement: Element;
@@ -34,7 +36,7 @@
   const scrollToCard = (id?: string | number) => {
     if (!id) return;
     const card = accountListElement.querySelector(`#account-card-${id}`);
-    card?.scrollIntoView({ behavior: 'auto', inline: 'center' });
+    card?.scrollIntoView({ behavior: 'auto', block: 'nearest', inline: 'center' });
   };
 
   const handleScroll = async () => {
@@ -44,20 +46,21 @@
       if (index < accounts.length) {
         const id = accounts[index].id;
         if (`${id}` !== cardId) {
-          await goto(`?account-card=${id}`, { noScroll: true });
+          await goto(`?account-card=${id}`, { reset: false });
         }
       }
     }
   };
 
-  onMount(async () => {
-    if (cardId) {
-      scrollToCard(cardId);
-    } else if (accounts.length) {
-      // Select first account card by default
-      await goto(`?account-card=${accounts[0].id}`, { noScroll: true });
-    }
+  let mounted = false;
+  onMount(() => {
+    mounted = true;
   });
+
+  $: if (mounted && cardId) scrollToCard(cardId);
+  $: if (mounted && !cardId && !action && accounts.length) {
+    void setSearchParam($page, 'account-card', String(accounts[0].id));
+  }
 </script>
 
 <div class="accounts-container" bind:this={accountsContainerElement}>

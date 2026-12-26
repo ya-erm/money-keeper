@@ -5,7 +5,7 @@ import {
   getTransactionFormLocators,
   selectAccountAsync,
 } from '@tests/transactions/utils';
-import { importMockDataAsync, openPathAsync } from '@tests/helpers';
+import { importMockDataAsync } from '@tests/helpers';
 import { hasLocatorClassAsync } from '@tests/utils';
 
 test.describe('Transactions > Create', () => {
@@ -39,7 +39,6 @@ test.describe('Transactions > Create', () => {
     });
 
     test('account is required', async ({ page }) => {
-      await openPathAsync(page);
       await importMockDataAsync(page);
 
       await page.goto('/transactions/create', { waitUntil: 'networkidle' });
@@ -57,7 +56,6 @@ test.describe('Transactions > Create', () => {
     });
 
     test('category is required', async ({ page }) => {
-      await openPathAsync(page);
       await importMockDataAsync(page);
 
       await page.goto('/transactions/create', { waitUntil: 'networkidle' });
@@ -78,7 +76,6 @@ test.describe('Transactions > Create', () => {
     });
 
     test('create incoming transaction', async ({ page }) => {
-      await openPathAsync(page);
       await importMockDataAsync(page);
 
       await page.locator('a[href="/accounts"]').click();
@@ -116,7 +113,8 @@ test.describe('Transactions > Create', () => {
       const comment = 'E2E incoming';
       await commentInput.fill(comment);
       await page.getByRole('heading', { level: 1, name: 'New operation' }).click();
-      await expect(page).toHaveScreenshot('1-incoming-transaction-form-filled.png', {
+      await page.getByTestId('TransactionForm').evaluate((form) => form.scrollIntoView({ block: 'start' }));
+      await expect.soft(page).toHaveScreenshot('1-incoming-transaction-form-filled.png', {
         maxDiffPixels: 30,
       });
 
@@ -126,7 +124,7 @@ test.describe('Transactions > Create', () => {
 
       const transactionListItem = page.getByTestId('TransactionListItem').filter({ hasText: comment });
       await transactionListItem.waitFor({ state: 'visible' });
-      await expect(page).toHaveScreenshot('2-incoming-transaction-created.png', {
+      await expect.soft(page).toHaveScreenshot('2-incoming-transaction-created.png', {
         maxDiffPixels: 1000,
       });
 
@@ -134,7 +132,7 @@ test.describe('Transactions > Create', () => {
       await transactionListItem.click();
 
       await page.waitForURL(new RegExp(`operation-id=${transactionId}`));
-      await expect(page).toHaveScreenshot('3-incoming-transaction-edit-opened.png', {
+      await expect.soft(page).toHaveScreenshot('3-incoming-transaction-edit-opened.png', {
         maxDiffPixels: 1000,
       });
 

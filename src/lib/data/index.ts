@@ -1,12 +1,17 @@
 export { accountsService, accountsStore } from './accounts';
+export { debtContactsService, debtContactsStore } from './debtContacts';
+export { debtRecordsService, debtRecordsStore, debtEntriesStore } from './debts';
 export { accountTagsService, accountTagsStore } from './accountTags';
 export { categoriesService, categoriesStore } from './categories';
 export { currencyRatesService, currencyRatesStore } from './currencyRates';
 export { groupingsService, groupingsStore } from './groupings';
 export { journalService } from './journal';
 export { mainService } from './main';
-export { memberSettingsStore, membersService, membersStore, selectedMemberStore } from './members';
+export { membersService, membersStore, selectedMemberStore } from './members';
+export { personalSettingsStore as memberSettingsStore } from './personalSettings';
 export { operationsService, operationsStore } from './operations';
 export { operationTagsService, operationTagsStore } from './operationTags';
 export { repeatingsService, repeatingsStore } from './repeatings';
 export { settingsService, settingsStore } from './settings';
+export { participantsService, participantsStore, selectedParticipantStore } from './participants';
+export { walletsService, walletsStore, walletTransfersService, walletTransfersStore } from './wallets';

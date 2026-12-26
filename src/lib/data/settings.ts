@@ -1,5 +1,5 @@
-import { store } from '$lib/store';
-import { Logger } from '$lib/utils/logger';
+import { store } from '#lib/store.js';
+import { Logger } from '#lib/utils/logger.js';
 import type { GlobalSettings, Initialisable } from './interfaces';
 import { useDB } from './useDB';
 
@@ -7,6 +7,8 @@ const logger = new Logger('GlobalSettings', { disabled: false });
 
 const defaultSettings: GlobalSettings = {
   id: 'global',
+  showCategoryColors: false,
+  showOperationWalletColors: true,
 };
 
 export class GlobalSettingsService implements Initialisable {
@@ -27,7 +29,7 @@ export class GlobalSettingsService implements Initialisable {
   private async loadFromDB() {
     const db = await useDB();
     const settings = await db.get('globalSettings', 'global');
-    this._settings.set(settings ?? defaultSettings);
+    this._settings.set({ ...defaultSettings, ...settings });
   }
 
   async saveToDB() {

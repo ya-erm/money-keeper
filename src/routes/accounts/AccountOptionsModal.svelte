@@ -1,12 +1,12 @@
 <script lang="ts">
-  import { accountsService } from '$lib/data';
-  import { localAccountBalancesHidden } from '$lib/accountBalanceVisibility';
-  import type { AccountViewModel } from '$lib/data/interfaces';
+  import { accountsService } from '#lib/data/index.js';
+  import { localAccountBalancesHidden } from '#lib/accountBalanceVisibility.js';
+  import type { AccountViewModel } from '#lib/data/interfaces.js';
   import Button from '@ya-erm/svelte-ui/Button';
   import Icon from '@ya-erm/svelte-ui/Icon';
 
-  import { translate } from '$lib/translate';
-  import Modal from '$lib/ui/Modal.svelte';
+  import { translate } from '#lib/translate/index.js';
+  import Modal from '#lib/ui/Modal.svelte';
   import CorrectBalanceModal from './CorrectBalanceModal.svelte';
 
   export let opened: boolean;
@@ -27,17 +27,8 @@
       delete next[account.id];
       return next;
     });
-    accountsService.save({
-      id: account.id,
-      name: account.name,
-      currency: account.currency,
-      icon: account.icon,
-      color: account.color,
-      tagIds: account.tagIds,
-      deleted: account.deleted,
-      archived: account.archived,
-      hideBalance: !account.hideBalance,
-    });
+    const stored = accountsService.getById(account.id);
+    if (stored) void accountsService.save({ ...stored, hideBalance: !stored.hideBalance });
     onClose();
   };
 

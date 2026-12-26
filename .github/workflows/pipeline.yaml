@@ -31,8 +31,18 @@ jobs:
       - name: Run unit tests
         run: pnpm test:unit
 
-  e2e:
+  playwright:
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - suite: shard-1
+            args: --shard=1/2
+          - suite: shard-2
+            args: --shard=2/2
+          - suite: pwa
+            args: --config=playwright.pwa.config.ts
 
     steps:
       - uses: actions/checkout@v4
@@ -43,23 +53,48 @@ jobs:
         with:
           node-version: 22
 
-      - name: Run e2e tests in Linux container
-        run: pnpm test
+      - name: Run Playwright in Linux container
+        run: pnpm run test ${{ matrix.args }} --reporter=list,blob
 
-      - name: Run production PWA startup tests in Linux container
-        run: pnpm run test --config=playwright.pwa.config.ts
-
-      - name: Upload Playwright report
-        id: upload-playwright-report
+      - name: Upload test results
         if: ${{ !cancelled() }}
         uses: actions/upload-artifact@v4
         with:
-          name: playwright-report
+          name: results-${{ matrix.suite }}
           path: |
-            playwright-report/
+            blob-report/
             test-results/
             test-results-pwa/
-          if-no-files-found: ignore
+          if-no-files-found: error
+          retention-days: 7
+
+  e2e:
+    needs: playwright
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: results-*
+          path: results
+          merge-multiple: true
+
+      - name: Merge Playwright reports
+        run: pnpm exec playwright merge-reports --reporter=html results/blob-report
+        env:
+          PLAYWRIGHT_HTML_OPEN: never
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: playwright-report
+          path: playwright-report/
           retention-days: 7
 
       - name: Publish Playwright report to GitHub Pages
@@ -148,6 +183,10 @@ jobs:
                 body,
               });
             }
+
+      - name: Check all Playwright jobs passed
+        if: ${{ !cancelled() && needs.playwright.result != 'success' }}
+        run: exit 1
 
       # - name: Create SSH key
       #   run: |

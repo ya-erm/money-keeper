@@ -1,10 +1,12 @@
-import { store } from '$lib/store';
+import { store } from '#lib/store.js';
 import { derived, type Readable } from 'svelte/store';
 
 import type {
   Account,
   Category,
   CurrencyRate,
+  DebtContact,
+  DebtRecord,
   Initialisable,
   JournalItem,
   JournalOperation,
@@ -12,6 +14,9 @@ import type {
   Repeating,
   Tag,
   Transaction,
+  Participant,
+  VirtualWallet,
+  WalletTransfer,
 } from './interfaces';
 import { journalService } from './journal';
 import { membersService } from './members';
@@ -19,9 +24,32 @@ import { SNAPSHOT_KEY_BY_STORAGE } from './snapshot';
 import { useDB } from './useDB';
 
 type StorageName =
-  'categories' | 'accounts' | 'transactions' | 'tags' | 'accountTags' | 'currencyRates' | 'groupings' | 'repeatings';
+  | 'participants'
+  | 'virtualWallets'
+  | 'walletTransfers'
+  | 'categories'
+  | 'accounts'
+  | 'transactions'
+  | 'tags'
+  | 'accountTags'
+  | 'currencyRates'
+  | 'groupings'
+  | 'repeatings'
+  | 'debtContacts'
+  | 'debtRecords';
 
-type EntityType = Category | Account | Transaction | Tag | CurrencyRate | Repeating;
+type EntityType =
+  | Category
+  | Account
+  | Transaction
+  | Tag
+  | CurrencyRate
+  | Repeating
+  | DebtContact
+  | DebtRecord
+  | Participant
+  | VirtualWallet
+  | WalletTransfer;
 
 export class BaseService<T extends EntityType> implements Initialisable, JournalSubscriber {
   private _name: string;
@@ -48,6 +76,11 @@ export class BaseService<T extends EntityType> implements Initialisable, Journal
   /** List of all items */
   public get items() {
     return this._items.value.active;
+  }
+
+  /** Undecorated entities for reactive JSON exports. */
+  public get $rawItems() {
+    return this._activeItems;
   }
 
   /** Readable store of all items */
@@ -156,12 +189,14 @@ export class BaseService<T extends EntityType> implements Initialisable, Journal
   }
 
   /** Save item */
-  save(item: T) {
+  async save(item: T) {
     const operation = { [this._journalKey]: item };
     // Apply changes in memory and save to DB
-    void this.applyChanges([{ data: operation }], true);
-    // Add operation to queue
-    void journalService.addOperationToQueue(operation);
+    await Promise.all([
+      this.applyChanges([{ data: operation }], true),
+      // Persist the outgoing journal entry before callers report completion.
+      journalService.addOperationToQueue(operation),
+    ]);
   }
 
   /** Delete item */

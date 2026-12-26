@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { page } from '$app/stores';
+  import { page } from '#lib/page.js';
 
   export let href: string | undefined = undefined;
   export let onClick: (() => void) | undefined = undefined;
@@ -11,7 +11,7 @@
       <slot />
     </a>
   {:else}
-    <button class="item" on:click={onClick}>
+    <button type="button" class="item" on:click={onClick}>
       <slot />
     </button>
   {/if}

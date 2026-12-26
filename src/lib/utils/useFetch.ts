@@ -1,4 +1,4 @@
-import { ApiError } from '$lib/api/ApiError';
+import { ApiError } from '#lib/api/ApiError.js';
 import { writable, type Readable } from 'svelte/store';
 
 /**
@@ -9,7 +9,7 @@ import { writable, type Readable } from 'svelte/store';
  * await fetch({ login: "username", password: "password" })
  */
 export function useFetch<TRequest = unknown, TResponse = unknown>(
-  method: 'GET' | 'POST' | 'PUT' | 'DELETE',
+  method: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE',
   url: string,
 ) {
   const loading = writable(false);

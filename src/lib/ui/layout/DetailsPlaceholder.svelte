@@ -1,7 +1,7 @@
 <script lang="ts">
   import Icon from '@ya-erm/svelte-ui/Icon';
 
-  import { translate } from '$lib/translate';
+  import { translate } from '#lib/translate/index.js';
 </script>
 
 <div class="placeholder">

@@ -1,7 +1,7 @@
 <script lang="ts">
   import { type Component } from 'svelte';
 
-  import { translate } from '$lib/translate';
+  import { translate } from '#lib/translate/index.js';
 
   import SyncState from './SyncState.svelte';
   import HeaderBackButton from './HeaderBackButton.svelte';
@@ -34,6 +34,8 @@
             <HeaderButton icon="mdi:close" label={$translate('common.close')} onClick={onBack} />
           </span>
         {/if}
+      {:else}
+        <slot name="left" />
       {/if}
     </div>
     <div class="flex-grow flex-col flex-center">
@@ -76,11 +78,8 @@
     flex-shrink: 0;
     height: 60px;
   }
-  .navigation-title {
+  h1 {
     flex-grow: 1;
-    font-weight: normal;
-    text-align: center;
-    font-size: 1.25rem;
     background: var(--header-background-color);
     z-index: 1;
   }

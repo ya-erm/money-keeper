@@ -1,18 +1,18 @@
 <script lang="ts">
-  import { getChangelogEntries } from '$lib/changelog';
-  import { activeLocale, translate } from '$lib/translate';
-  import HeaderBackButton from '$lib/ui/layout/HeaderBackButton.svelte';
-  import Layout from '$lib/ui/layout/Layout.svelte';
+  import { getChangelogEntries } from '#lib/changelog.js';
+  import { activeLocale, translate } from '#lib/translate/index.js';
+  import HeaderBackButton from '#lib/ui/layout/HeaderBackButton.svelte';
   import Settings from '../Settings.svelte';
+  import Layout from '#lib/ui/layout/Layout.svelte';
 
   $: changelogEntries = getChangelogEntries($activeLocale);
 </script>
 
 <Layout
-  title={$translate('settings.changelog')}
-  leftSlot={HeaderBackButton}
   section={Settings}
   sectionTitle={$translate('settings.title')}
+  title={$translate('settings.changelog')}
+  leftSlot={HeaderBackButton}
 >
   <div class="changelog">
     {#each changelogEntries as entry (entry.version)}

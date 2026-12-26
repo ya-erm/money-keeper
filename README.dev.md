@@ -3,9 +3,17 @@
 ### ✏️ Rename `.env.example` to `.env` and fill variables
 
 ```
-DATABASE_URL="..."
+POSTGRES_PRISMA_URL="..."
+POSTGRES_URL_NON_POOLING="..."
 ORIGIN="..."
 ```
+
+SvelteKit 3 requires Node 22.17 or later. The Docker image uses Node 24.
+Vercel functions explicitly target the supported Node 24 runtime, independently of
+the Node version selected for the build.
+For a standalone Node build, run `BUILD_ADAPTER=node pnpm build`.
+`ORIGIN` is read at build time as `paths.origin`; rebuild the Docker image when it changes.
+Vercel builds use the Vercel adapter and derive their origin from the request.
 
 ## Launch local database in docker
 
@@ -37,6 +45,44 @@ Unit tests run with Vitest and cover pure modules such as the journal reducer in
 
 ```sh
 pnpm test:unit
+```
+
+## Receipt organization defaults
+
+The optional `Account.showReceiptScanButton` preference enables a camera / QR code shortcut in that
+account's operations header. It defaults to off for new and existing accounts, and travels with the
+account through journal sync and JSON backups without a database migration. The shortcut opens the
+existing receipt-first operation form with the account preselected; applying a receipt still requires
+reviewing and saving the operation. The regular Add action is unchanged.
+
+```sh
+pnpm test:linux tests/accounts/receiptScanButton.test.ts
+```
+
+`Transaction.receiptOrganizationName` is optional hidden metadata from the receipt's `merchant` (organization) field.
+The branch's `store` label is never used as a fallback. It is independent of the editable comment and survives
+the normal operation copy, journal sync, compaction and JSON import/export paths; no database migration
+or inference from legacy comments is needed.
+
+Scanning a receipt reuses the latest matching operation in the selected workspace, ordered by operation
+date with an id tie-breaker. Matching ignores only letter case and whitespace. Deleted operations,
+transfers, the operation being edited, and operations of the opposite direction are excluded. The latest
+comment is reused even if its category has been removed; only an available category of the same direction
+is suggested. Operations whose category cannot be resolved at all are omitted by the existing view-model
+store. Receipts do not fall back to the unrelated comment-based category lookup on submit, including when
+the organization is unavailable.
+
+Manual comment/category edits (including clearing a comment) are preserved; a category incompatible
+with the receipt direction is discarded before finding a compatible default. Repeated
+scans can refresh automatic defaults. Applying before details load leaves the organization metadata absent; late
+details from the dismissed scanner cannot change the operation. Manually replacing/removing the receipt
+URL clears its organization metadata rather than retaining an identity for a different receipt.
+
+Focused checks:
+
+```sh
+pnpm test:unit src/lib/receipts/organizationDefaults.test.ts src/lib/data/snapshot.test.ts
+pnpm test:linux tests/receipts/organizationDefaults.test.ts
 ```
 
 ## API for scripts
@@ -72,7 +118,10 @@ E2E tests run with Playwright in guest mode and use local IndexedDB, so database
 
 ### Run all e2e tests
 
-This is the same command that runs in CI. It runs Playwright inside the official Linux container, so screenshot assertions use Linux baselines both locally and in GitHub Actions.
+These commands run Playwright inside the same Linux container as CI, so screenshot assertions use Linux baselines both locally and in GitHub Actions.
+
+The test container installs the pinned pnpm 9.7.0 directly because Corepack is no
+longer included in the Playwright image. Keep this version in sync with `packageManager`.
 
 Start Docker locally with Colima first:
 
@@ -82,7 +131,12 @@ colima start
 
 ```sh
 pnpm test
+pnpm run test --config=playwright.pwa.config.ts
 ```
+
+CI splits the first command across two runners with `--shard=1/2` and `--shard=2/2`.
+The second command runs the startup suite against the production build, including offline startup.
+All three jobs contribute to the same Playwright report.
 
 ### Debug tests with browser UI
 
@@ -106,6 +160,7 @@ pnpm test -- --update-snapshots
 - Pull request runs publish the HTML report to GitHub Pages and update a PR comment with the report link.
 - Published reports keep the latest 5 runs per PR and the latest 200 runs overall.
 - Screenshot baselines for visual checks are stored рядом с тестами в папках `tests/**/*.test.ts-snapshots/`.
+- Visual comparisons use soft assertions: a mismatch still fails the test, while later functional steps and screenshots run to provide a complete report.
 - The Playwright dev server is started automatically by the test runner.
 
 ## PWA startup
@@ -130,3 +185,25 @@ Updates wait for existing tabs/PWA windows to close so cached HTML and hashed as
 on the same release. Close all Money Keeper windows and reopen to activate a waiting update;
 a normal reload alone may keep the old release active. Do not reuse a released application
 version, since `package.json` supplies the service-worker cache version.
+
+## Dependency security overrides
+
+The npm and pnpm override sections in `package.json` are kept in sync. Use the pinned
+pnpm version to regenerate `pnpm-lock.yaml`; do not replace all minimatch versions
+with one major version.
+
+- [CVE-2026-118764](https://github.com/advisories/GHSA-g3hv-75wg-m249): only
+  minimatch versions `>=7.0.0 <11.0.1` are overridden to `11.0.1`. The legacy
+  `@eslint/eslintrc` dependency remains on unaffected `3.1.5`, preserving its
+  callable CommonJS API.
+- [CVE-2026-118773](https://github.com/advisories/GHSA-3g3m-2fjr-6pw4):
+  `@vercel/nft@1.11.0` is pinned to glob `14.0.2` until NFT supports a patched
+  version itself. The Vercel tracing build must be tested when removing this override.
+- The deepmerge report [CVE-2026-93753](https://www.cve.org/CVERecord?id=CVE-2026-93753)
+  was rejected on 2026-11-02 because it does not describe a security vulnerability.
+  The GitHub advisory and npm audit can still show the stale report. No downgrade,
+  blanket audit suppression, or unsupported replacement is applied for that report.
+
+After dependency changes, run `pnpm audit`, unit tests, lint/type checks, and Node
+and Vercel builds. Review remaining audit findings individually rather than hiding
+them by severity.

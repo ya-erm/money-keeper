@@ -1,5 +1,5 @@
 import { expect, test } from '@tests/fixtures';
-import { importMockDataAsync, openPathAsync } from '@tests/helpers';
+import { importMockDataAsync } from '@tests/helpers';
 import {
   assertTransactionVisibleAsync,
   getTransactionFormLocators,
@@ -8,7 +8,6 @@ import {
 
 test.describe('Transactions with tags', () => {
   test('create transaction with imported tag', async ({ page }) => {
-    await openPathAsync(page);
     await importMockDataAsync(page);
 
     await page.locator('a[href="/accounts"]').click();
@@ -35,7 +34,7 @@ test.describe('Transactions with tags', () => {
     await tagButton.click();
     await page.getByRole('heading', { level: 1, name: 'New operation' }).click();
     await page.getByTestId('TransactionForm').evaluate((form) => form.scrollIntoView({ block: 'start' }));
-    await expect(page).toHaveScreenshot('1-transaction-tag-selected.png', {
+    await expect.soft(page).toHaveScreenshot('1-transaction-tag-selected.png', {
       maxDiffPixels: 30,
     });
 
@@ -46,7 +45,7 @@ test.describe('Transactions with tags', () => {
     await assertTransactionVisibleAsync(page, comment);
 
     const transactionItem = page.getByTestId('TransactionListItem').filter({ hasText: comment });
-    await expect(page).toHaveScreenshot('2-transaction-with-tag-created.png');
+    await expect.soft(page).toHaveScreenshot('2-transaction-with-tag-created.png');
     const tag = transactionItem.getByText(`#${tagName}`);
 
     await tag.waitFor({ state: 'visible' });
