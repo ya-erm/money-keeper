@@ -155,8 +155,9 @@ test('fills and saves fuel items with a wrapped tax label at mobile width', asyn
       },
     });
   });
+  await page.goto('/accounts');
+  await page.getByTestId('AddOperationButton').click();
   const scanner = page.getByTestId('ReceiptScanner');
-  await scanner.getByRole('button', { name: 'Close', exact: true }).click();
   await selectAccountAsync(page, 'SourceAccountSelect', 'T_RSD');
   await expandPurchaseContents(page);
   await page.getByTestId('ScanReceiptQrButton').click();
