@@ -182,7 +182,6 @@ export const enDict: Dictionary = {
   'accounts.monthly_income': 'Per month',
   'accounts.annual_income': 'Per year',
   'accounts.estimate_term': 'To estimate interest, enter the term in months or both dates in the deposit settings.',
-  'accounts.estimate_days': 'Based on {days} days and a 365-day year.',
   'accounts.term': 'Term, months',
   'accounts.term_summary': '{months} mo.',
   'accounts.opened_on': 'Opening date',

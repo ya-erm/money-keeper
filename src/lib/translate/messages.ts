@@ -146,7 +146,6 @@ export type Messages =
   | 'accounts.monthly_income'
   | 'accounts.annual_income'
   | 'accounts.estimate_term'
-  | 'accounts.estimate_days'
   | 'accounts.term'
   | 'accounts.term_summary'
   | 'accounts.opened_on'

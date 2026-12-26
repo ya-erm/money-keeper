@@ -116,6 +116,7 @@ for (const [end, label] of [
     await openPathAsync(page, '/accounts?account-card=term');
     await page.getByRole('button', { name: /Расчёт дохода/ }).click();
     await expect(page.getByRole('dialog').locator('dt').first()).toHaveText(label);
+    await expect(page.getByRole('dialog')).not.toContainText(/365 дней|Срок —/);
     await page.mouse.move(0, 0);
     await page.screenshot({ path: info.outputPath(end + '.png'), animations: 'disabled' });
   });
