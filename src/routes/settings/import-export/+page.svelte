@@ -1,4 +1,6 @@
 <script lang="ts">
+  import ConfirmationActions from '#lib/ui/ConfirmationActions.svelte';
+  import { participantHistoryStore } from '#lib/data/participants.js';
   import dayjs from 'dayjs';
   import { onMount } from 'svelte';
 
@@ -21,16 +23,28 @@
     operationsStore,
     repeatingsService,
     memberSettingsStore,
+    debtContactsService,
+    debtRecordsService,
+    participantsService,
+    walletsService,
+    walletsStore,
+    walletTransfersService,
+    walletTransfersStore,
   } from '#lib/data/index.js';
   import type {
     Account,
     Category,
     CurrencyRate,
+    DebtContact,
+    DebtRecord,
     Grouping,
     KnownPlace,
     Repeating,
     Tag,
     Transaction,
+    Participant,
+    VirtualWallet,
+    WalletTransfer,
   } from '#lib/data/interfaces.js';
   import type {
     CompactJournalRequestData,
@@ -46,6 +60,9 @@
   const logger = new Logger('Import/Export');
 
   let rawImport = '';
+  let importFileInput: HTMLInputElement | null = null;
+  let importFileName = '';
+  let readingFile = false;
 
   let v2: {
     categories: Category[];
@@ -57,6 +74,12 @@
     groupings: Grouping[];
     repeatings?: Repeating[];
     knownPlaces?: KnownPlace[];
+    debtContacts?: DebtContact[];
+    debtRecords?: DebtRecord[];
+    participants?: Participant[];
+    virtualWallets?: VirtualWallet[];
+    walletTransfers?: WalletTransfer[];
+    walletsEnabled?: boolean;
   } = {
     categories: [],
     accountTags: [],
@@ -70,25 +93,76 @@
   };
 
   let parsed = false;
+  const rawCategories = categoriesService.$rawItems;
+  const rawAccountTags = accountTagsService.$rawItems;
+  const rawAccounts = accountsService.$rawItems;
+  const rawOperationTags = operationTagsService.$rawItems;
+  const rawOperations = operationsService.$rawItems;
+  const rawCurrencyRates = currencyRatesService.$rawItems;
+  const rawGroupings = groupingsService.$rawItems;
+  const rawRepeatings = repeatingsService.$rawItems;
+  const rawDebtContacts = debtContactsService.$rawItems;
+  const rawDebtRecords = debtRecordsService.$rawItems;
 
   function parseInput() {
-    v2 = JSON.parse(rawImport);
-    parsed = true;
+    parsed = false;
+    try {
+      const data: unknown = JSON.parse(rawImport.replace(/^\uFEFF/, ''));
+      if (!data || typeof data !== 'object' || Array.isArray(data)) throw new Error('Invalid import object');
+      const values = data as Record<string, unknown>;
+      if (
+        !Object.keys(current).some((key) => Object.hasOwn(values, key)) ||
+        Object.entries(values).some(
+          ([key, value]) => Object.hasOwn(current, key) && key !== 'walletsEnabled' && !Array.isArray(value),
+        ) ||
+        (values.walletsEnabled !== undefined && typeof values.walletsEnabled !== 'boolean')
+      ) {
+        throw new Error('Invalid import collections');
+      }
+      v2 = data as typeof v2;
+      parsed = true;
+    } catch {
+      showErrorToast($translate('import_export.invalid_json'), { testId: 'ImportParseErrorToast' });
+    }
   }
 
-  let current = {
-    categories: categoriesService.items,
-    accountTags: accountTagsService.items,
-    accounts: accountsService.items,
-    operationTags: operationTagsService.items,
-    operations: operationsService.items,
-    currencyRates: currencyRatesService.items,
-    groupings: groupingsService.items,
-    repeatings: repeatingsService.items,
+  async function readImportFile(event: Event) {
+    const input = event.currentTarget as HTMLInputElement;
+    const file = input.files?.[0];
+    input.value = '';
+    if (!file || readingFile || uploading) return;
+    readingFile = true;
+    parsed = false;
+    importFileName = '';
+    try {
+      rawImport = (await file.text()).replace(/^\uFEFF/, '');
+      importFileName = file.name;
+      parseInput();
+    } catch {
+      showErrorToast($translate('import_export.file_read_failure'), { testId: 'ImportFileErrorToast' });
+    } finally {
+      readingFile = false;
+    }
+  }
+
+  $: current = {
+    walletsEnabled: $memberSettingsStore?.walletsEnabled ?? false,
+    participants: $participantHistoryStore,
+    virtualWallets: $walletsStore,
+    walletTransfers: $walletTransfersStore,
+    categories: $rawCategories,
+    accountTags: $rawAccountTags,
+    accounts: $rawAccounts,
+    operationTags: $rawOperationTags,
+    operations: $rawOperations,
+    currencyRates: $rawCurrencyRates,
+    groupings: $rawGroupings,
+    repeatings: $rawRepeatings,
     knownPlaces: $memberSettingsStore?.knownPlaces ?? [],
+    debtContacts: $rawDebtContacts,
+    debtRecords: $rawDebtRecords,
   };
 
-  // eslint-disable-next-line svelte/no-immutable-reactive-statements
   $: currentJson = JSON.stringify(current, null, 2);
   $: currentJsonFile = new Blob([currentJson], { type: 'text/json' });
 
@@ -106,46 +180,74 @@
       await mainService.init();
 
       let count = 0;
-
-      v2.categories?.filter(notExists(categoriesService.items)).forEach((category) => {
-        void journalService.addOperationToQueue({ category }, { upload: false });
+      if (
+        v2.walletsEnabled !== undefined &&
+        v2.walletsEnabled !== membersService.selectedMemberSettings?.walletsEnabled
+      ) {
+        await membersService.updateWalletsEnabled(v2.walletsEnabled, false);
         count += 1;
-      });
-
-      v2.accountTags?.filter(notExists(accountTagsService.items)).forEach((accountTag) => {
-        void journalService.addOperationToQueue({ accountTag }, { upload: false });
+      }
+      for (const participant of v2.participants?.filter(notExists(participantsService.items)) ?? []) {
+        await journalService.addOperationToQueue({ participant }, { upload: false });
         count += 1;
-      });
-
-      v2.accounts?.filter(notExists(accountsService.items)).forEach((account) => {
-        void journalService.addOperationToQueue({ account }, { upload: false });
+      }
+      for (const virtualWallet of v2.virtualWallets?.filter(notExists(walletsService.items)) ?? []) {
+        await journalService.addOperationToQueue({ virtualWallet }, { upload: false });
         count += 1;
-      });
-
-      v2.operationTags?.filter(notExists(operationTagsService.items)).forEach((tag) => {
-        void journalService.addOperationToQueue({ tag }, { upload: false });
+      }
+      for (const walletTransfer of v2.walletTransfers?.filter(notExists(walletTransfersService.items)) ?? []) {
+        await journalService.addOperationToQueue({ walletTransfer }, { upload: false });
         count += 1;
-      });
+      }
 
-      v2.currencyRates?.filter(notExists(currencyRatesService.items)).forEach((currencyRate) => {
-        void journalService.addOperationToQueue({ currencyRate }, { upload: false });
+      for (const debtContact of v2.debtContacts?.filter(notExists(debtContactsService.items)) ?? []) {
+        await journalService.addOperationToQueue({ debtContact }, { upload: false });
         count += 1;
-      });
+      }
+      for (const debtRecord of v2.debtRecords?.filter(notExists(debtRecordsService.items)) ?? []) {
+        await journalService.addOperationToQueue({ debtRecord }, { upload: false });
+        count += 1;
+      }
 
-      v2.repeatings?.filter(notExists(repeatingsService.items)).forEach((repeating) => {
-        void journalService.addOperationToQueue({ repeating }, { upload: false });
+      for (const category of v2.categories?.filter(notExists(categoriesService.items)) ?? []) {
+        await journalService.addOperationToQueue({ category }, { upload: false });
         count += 1;
-      });
+      }
 
-      v2.operations?.filter(notExists(operationsService.items)).forEach((transaction) => {
-        void journalService.addOperationToQueue({ transaction }, { upload: false });
+      for (const accountTag of v2.accountTags?.filter(notExists(accountTagsService.items)) ?? []) {
+        await journalService.addOperationToQueue({ accountTag }, { upload: false });
         count += 1;
-      });
+      }
 
-      v2.groupings?.filter(notExists(groupingsService.items)).forEach((grouping) => {
-        void journalService.addOperationToQueue({ grouping }, { upload: false });
+      for (const account of v2.accounts?.filter(notExists(accountsService.items)) ?? []) {
+        await journalService.addOperationToQueue({ account }, { upload: false });
         count += 1;
-      });
+      }
+
+      for (const tag of v2.operationTags?.filter(notExists(operationTagsService.items)) ?? []) {
+        await journalService.addOperationToQueue({ tag }, { upload: false });
+        count += 1;
+      }
+
+      for (const currencyRate of v2.currencyRates?.filter(notExists(currencyRatesService.items)) ?? []) {
+        await journalService.addOperationToQueue({ currencyRate }, { upload: false });
+        count += 1;
+      }
+
+      for (const repeating of v2.repeatings?.filter(notExists(repeatingsService.items)) ?? []) {
+        await journalService.addOperationToQueue({ repeating }, { upload: false });
+        count += 1;
+      }
+
+      for (const transaction of v2.operations?.filter(notExists(operationsService.items)) ?? []) {
+        await journalService.addOperationToQueue({ transaction }, { upload: false });
+        count += 1;
+      }
+
+      for (const grouping of v2.groupings?.filter(notExists(groupingsService.items)) ?? []) {
+        await journalService.addOperationToQueue({ grouping }, { upload: false });
+        count += 1;
+      }
 
       if (v2.knownPlaces && !deepEqual(v2.knownPlaces, membersService.selectedMemberSettings?.knownPlaces ?? [])) {
         await membersService.updateKnownPlaces(v2.knownPlaces, { upload: false });
@@ -239,12 +341,48 @@
 <Layout title={$translate('import_export.title')} leftSlot={HeaderBackButton}>
   <div class="container p-1">
     <h2>{$translate('import_export.import')}</h2>
+    <input
+      type="file"
+      accept=".json,application/json,text/json"
+      aria-label={$translate('import_export.choose_file')}
+      bind:this={importFileInput}
+      on:change={readImportFile}
+      disabled={readingFile || uploading}
+      data-testId="ImportFileInput"
+      hidden
+    />
+    <Button
+      class="mb-1 w-full"
+      color="white"
+      bordered
+      disabled={readingFile || uploading}
+      onClick={() => importFileInput?.click()}
+      testId="ChooseImportFileButton"
+    >
+      {$translate(readingFile ? 'import_export.reading_file' : 'import_export.choose_file')}
+    </Button>
+    {#if importFileName}<p class="import-file-name" role="status" data-testId="ImportFileName">{importFileName}</p>{/if}
     <label class="flex-col gap-0.5">
       <span>{$translate('import_export.raw_data_json')}:</span>
-      <textarea class="text-area-json" data-testId="ImportTextArea" bind:value={rawImport}></textarea>
+      <textarea
+        class="text-area-json"
+        data-testId="ImportTextArea"
+        bind:value={rawImport}
+        disabled={readingFile || uploading}
+        on:input={() => {
+          parsed = false;
+          importFileName = '';
+        }}></textarea>
     </label>
 
-    <Button data-testId="ParseJsonButton" class="mt-1 w-full" onClick={parseInput} color="white" bordered>
+    <Button
+      data-testId="ParseJsonButton"
+      class="mt-1 w-full"
+      onClick={parseInput}
+      disabled={readingFile || uploading}
+      color="white"
+      bordered
+    >
       {$translate('import_export.parse_data')}
     </Button>
 
@@ -258,7 +396,12 @@
         <span>{$translate('import_export.currency_rates')}: <b>{v2.currencyRates?.length ?? 0}</b></span>
         <span>{$translate('import_export.groupings')}: <b>{v2.groupings?.length ?? 0}</b>,</span>
         <span>{$translate('import_export.repeatings')}: <b>{v2.repeatings?.length ?? 0}</b></span>
+        <span>{$translate('debts.contacts')}: <b>{v2.debtContacts?.length ?? 0}</b></span>
+        <span>{$translate('debts.title')}: <b>{v2.debtRecords?.length ?? 0}</b></span>
         <span>{$translate('settings.known_places')}: <b>{v2.knownPlaces?.length ?? 0}</b></span>
+        <span>{$translate('wallets.participants')}: <b>{v2.participants?.length ?? 0}</b></span>
+        <span>{$translate('wallets.title')}: <b>{v2.virtualWallets?.length ?? 0}</b></span>
+        <span>{$translate('wallets.transfer_count')}: <b>{v2.walletTransfers?.length ?? 0}</b></span>
       </p>
 
       <Button data-testId="AddToJournalButton" disabled={uploading} class="w-full" onClick={addToJournal}>
@@ -270,9 +413,15 @@
     <label class="flex-col gap-0.5">
       <span>{$translate('import_export.raw_data_json')}:</span>
       {#if textboxVisible}
-        <textarea class="text-area-json" value={currentJson}></textarea>
+        <textarea class="text-area-json" value={currentJson} data-testId="ExportTextArea"></textarea>
       {:else}
-        <Button class="w-full" color="white" bordered onClick={() => (textboxVisible = true)}>
+        <Button
+          class="w-full"
+          color="white"
+          bordered
+          onClick={() => (textboxVisible = true)}
+          testId="ShowExportTextAreaButton"
+        >
           {$translate('import_export.show_textbox')}
         </Button>
       {/if}
@@ -286,7 +435,12 @@
       <span>{$translate('import_export.currency_rates')}: <b>{current.currencyRates?.length ?? 0}</b></span>
       <span>{$translate('import_export.groupings')}: <b>{current.groupings?.length ?? 0}</b>,</span>
       <span>{$translate('import_export.repeatings')}: <b>{current.repeatings?.length ?? 0}</b></span>
+      <span>{$translate('debts.contacts')}: <b>{current.debtContacts.length}</b></span>
+      <span>{$translate('debts.title')}: <b>{current.debtRecords.length}</b></span>
       <span>{$translate('settings.known_places')}: <b>{current.knownPlaces?.length ?? 0}</b></span>
+      <span>{$translate('wallets.participants')}: <b>{current.participants.length}</b></span>
+      <span>{$translate('wallets.title')}: <b>{current.virtualWallets.length}</b></span>
+      <span>{$translate('wallets.transfer_count')}: <b>{current.walletTransfers.length}</b></span>
     </p>
     <a href={URL.createObjectURL(currentJsonFile)} download={`export-${dayjs().format('YYYY-MM-DD')}.json`}>
       <Button class="w-full">{$translate('import_export.save')}</Button>
@@ -326,14 +480,18 @@
 <Modal bind:opened={compactModalOpened} header={$translate('import_export.compact')} width={25}>
   <div class="flex-col gap-1">
     <p class="m-0">{$translate('import_export.compact_confirm')}</p>
-    <Button onClick={compactJournal} disabled={$compacting} testId="CompactJournalConfirmButton">
-      {$translate($compacting ? 'common.loading' : 'import_export.compact')}
-    </Button>
-    <Button color="white" bordered onClick={() => (compactModalOpened = false)}>{$translate('common.cancel')}</Button>
+    <ConfirmationActions onCancel={() => (compactModalOpened = false)} disabled={$compacting}>
+      <Button onClick={compactJournal} disabled={$compacting} testId="CompactJournalConfirmButton">
+        {$translate($compacting ? 'common.loading' : 'import_export.compact')}
+      </Button>
+    </ConfirmationActions>
   </div>
 </Modal>
 
 <style>
+  .import-file-name {
+    overflow-wrap: anywhere;
+  }
   .container {
     height: 100%;
   }

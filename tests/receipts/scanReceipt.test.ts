@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import type { Page, Route } from '@playwright/test';
 import { expect, test } from '@tests/fixtures';
-import { importMockDataAsync, openPathAsync } from '@tests/helpers';
+import { importMockDataAsync, openPathAsync, selectCurrency } from '@tests/helpers';
 import { mockData } from '@tests/mock';
 import { getTransactionFormLocators, selectAccountAsync } from '@tests/transactions/utils';
 
@@ -260,8 +260,7 @@ test('loads store and items into separate receipt fields and preserves them afte
   await selectAccountAsync(page, 'SourceAccountSelect', 'T_USD');
   await expect(purchaseTotal).toHaveText('Total: 525.70 USD');
   await page.getByRole('button', { name: 'Another currency', exact: true }).click();
-  await page.locator('input[name="another-currency"]').fill('EUR');
-  await page.getByRole('button', { name: 'Save', exact: true }).click();
+  await selectCurrency(page, 'EUR');
   await expect(purchaseTotal).toHaveText('Total: 525.70 EUR');
   await page.getByRole('button', { name: 'Same currency', exact: true }).click();
   await expect(purchaseTotal).toHaveText('Total: 525.70 USD');

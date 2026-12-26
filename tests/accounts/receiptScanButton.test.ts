@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import type { Page } from '@playwright/test';
 import type { Account, Transaction } from '#lib/data/interfaces.js';
 import { expect, test } from '@tests/fixtures';
-import { importMockDataAsync, openPathAsync } from '@tests/helpers';
+import { importMockDataAsync, openPathAsync, selectCurrency } from '@tests/helpers';
 import { mockData } from '@tests/mock';
 
 const accountId = 'qr-scan-account';
@@ -30,11 +30,13 @@ async function openReadyPath(page: Page, path: string) {
   await expect(page.locator('#app-content')).not.toHaveAttribute('inert', '');
 }
 
-async function seed(page: Page, enabled?: boolean, otherEnabled = false) {
+async function seed(page: Page, enabled?: boolean, { otherEnabled = false, includeOtherAccount = true } = {}) {
   const data = JSON.parse(mockData);
   data.accounts = [
     { id: accountId, name: accountName, currency: 'RSD', showReceiptScanButton: enabled },
-    { id: otherAccountId, name: 'Other account', currency: 'EUR', showReceiptScanButton: otherEnabled },
+    ...(includeOtherAccount
+      ? [{ id: otherAccountId, name: 'Other account', currency: 'EUR', showReceiptScanButton: otherEnabled }]
+      : []),
   ];
   data.operations = [];
   await importMockDataAsync(page, JSON.stringify(data));
@@ -135,22 +137,36 @@ test('defaults to hidden and saves the preference independently for each account
   await expect(shortcut).toHaveCount(0);
 });
 
-test('can enable the shortcut when creating an account and retains it in JSON export', async ({ page }) => {
-  await openReadyPath(page, '/accounts?action=create');
-  const form = page.getByTestId('AccountForm');
-  await expect(form.getByLabel(preferenceLabel)).not.toBeChecked();
-  await form.locator('input[name="name"]').fill(accountName);
-  await form.locator('input[name="currency"]').fill('RSD');
-  await form.getByLabel(preferenceLabel).check();
-  await form.locator('button[type="submit"]').click();
-  await expect(form).toHaveCount(0);
-  await page.reload();
-  await expect(page.getByTestId('AccountScanReceiptButton')).toBeVisible();
-  await openReadyPath(page, '/settings/import-export');
-  await page.getByText('Show', { exact: true }).click();
-  const exported = JSON.parse(await page.locator('textarea').nth(1).inputValue());
-  expect(exported.accounts).toEqual([expect.objectContaining({ name: accountName, showReceiptScanButton: true })]);
-});
+for (const hasExistingAccount of [false, true]) {
+  const accountKind = hasExistingAccount ? 'another account' : 'the first account';
+  test(`shows the shortcut immediately when creating ${accountKind}`, async ({ page }) => {
+    if (hasExistingAccount) await seed(page, false, { includeOtherAccount: false });
+    await page.getByRole('link', { name: 'Create account', exact: true }).first().click();
+    const form = page.getByTestId('AccountForm');
+    const newAccountName = 'New receipt account';
+    await expect(form.getByLabel(preferenceLabel)).not.toBeChecked();
+    await form.locator('input[name="name"]').fill(newAccountName);
+    await selectCurrency(page, 'RSD', form.getByTestId('CurrencyField'));
+    await form.getByLabel(preferenceLabel).check();
+    await form.locator('button[type="submit"]').click();
+    await expect(form).toHaveCount(0);
+
+    const shortcut = page.getByTestId('AccountScanReceiptButton');
+    await expect(shortcut).toBeVisible();
+    await expect(page.getByTestId('AccountCard').filter({ hasText: newAccountName })).toBeInViewport({ ratio: 0.9 });
+    const accounts = await storedRows<Account>(page, 'accounts');
+    const newAccount = accounts.find((account) => account.name === newAccountName);
+    expect(newAccount?.showReceiptScanButton).toBe(true);
+    await expect(shortcut).toHaveAttribute('href', `/transactions/create?accountId=${newAccount?.id}&scan-receipt=1`);
+
+    await openReadyPath(page, '/settings/import-export');
+    await page.getByText('Show', { exact: true }).click();
+    const exported = JSON.parse(await page.locator('textarea').nth(1).inputValue());
+    expect(exported.accounts).toContainEqual(
+      expect.objectContaining({ name: newAccountName, showReceiptScanButton: true }),
+    );
+  });
+}
 
 for (const width of [390, 1440]) {
   test(`opens the scanner with the selected account and saves the reviewed operation at ${width}px`, async ({
@@ -222,7 +238,8 @@ test('fits Russian action labels to the available width and keeps icon actions a
   page,
   context,
 }, testInfo) => {
-  await seed(page, true);
+  // Resizing the carousel can select its other card; this scenario checks action layout only.
+  await seed(page, true, { includeOtherAccount: false });
   await context.addCookies([{ name: 'locale', value: 'ru-RU', url: 'http://127.0.0.1:4173' }]);
   await page.setViewportSize({ width: 320, height: 844 });
   await page.reload();
@@ -250,7 +267,7 @@ test('fits Russian action labels to the available width and keeps icon actions a
   expect(await header.evaluate((element) => element.scrollWidth <= element.clientWidth)).toBe(true);
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
   await page.screenshot({ path: testInfo.outputPath('qr-mobile-320.png') });
-  await expect(page).toHaveScreenshot('qr-shortcut-ru-narrow.png');
+  await expect.soft(page).toHaveScreenshot('qr-shortcut-ru-narrow.png');
 
   // Repeated resizes must restore the labels rather than retaining a compact state.
   for (const width of [390, 320, 390, 1440]) {
@@ -303,7 +320,7 @@ test('fits Russian action labels to the available width and keeps icon actions a
 });
 
 test('starts a fresh scan for another selected account after cancelling', async ({ page }) => {
-  await seed(page, true, true);
+  await seed(page, true, { otherEnabled: true });
   const scanner = page.getByTestId('ReceiptScanner');
   await page.getByTestId('AccountScanReceiptButton').click();
   await expect(scanner).toBeVisible();

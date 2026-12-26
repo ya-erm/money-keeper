@@ -1,10 +1,13 @@
 <script lang="ts">
+  import { getAccountIconBackground, getAccountIconForeground } from '#lib/accountIconColor.js';
   import type { Account, AccountViewModel, CurrencyRate } from '#lib/data/interfaces.js';
   import { settingsStore } from '#lib/data/index.js';
   import { localAccountBalancesHidden } from '#lib/accountBalanceVisibility.js';
   import Icon from '@ya-erm/svelte-ui/Icon';
   import { formatMoney, isBalanceHidden } from '#lib/utils/index.js';
   import HiddenMoney from '#lib/ui/HiddenMoney.svelte';
+
+  import AccountProductSummary from '../AccountProductSummary.svelte';
 
   export let account: AccountViewModel;
   export let balance: number | null = null;
@@ -38,18 +41,22 @@
   <div class="drag-zone" class:drag-zone-hidden={!draggable}>
     <Icon name="mdi:drag" />
   </div>
-  <div class="flex items-center gap-0.5">
-    <div class="account-icon" style:background={account.color}>
-      <Icon name={account.icon ?? 'mdi:credit-card-outline'} padding={0.5} />
+  <div class="account-info flex items-center gap-0.5">
+    <div class="account-icon" style:background={getAccountIconBackground(account.color)}>
+      <Icon
+        name={account.icon ?? 'mdi:credit-card-outline'}
+        color={getAccountIconForeground(account.color)}
+        padding={0.5}
+      />
     </div>
-    <div class="flex-col items-start gap-0.25">
+    <div class="account-details flex-col items-start gap-0.25">
       <div class="account-name text-ellipsis-all">{account.name}</div>
+      {#if account.product}<AccountProductSummary product={account.product} showRate />{/if}
       {#if account.tags.length > 0}
         <div class="account-tags text-ellipsis-all">{account.tags.map((t) => `#${t.name}`).join(' ')}</div>
       {/if}
     </div>
   </div>
-  <div class="flex-grow self-stretch"></div>
   <div class="flex gap-0.25 items-center">
     <div class="flex-col items-end gap-0.25">
       <div class="money-value flex gap-0.5">
@@ -98,15 +105,24 @@
     pointer-events: auto;
     justify-content: flex-start;
     color: var(--secondary-text-color);
-    transition: width 0.5s;
+    transition:
+      width 0.5s,
+      margin-right 0.5s;
     width: 2.5rem;
   }
   .drag-zone-hidden {
     width: 0;
   }
+  .account-info,
+  .account-details {
+    flex: 1;
+    min-width: 0;
+  }
+  .account-info {
+    margin-right: 0.5rem;
+  }
   .account-icon {
     border-radius: 100%;
-    background-color: var(--background-color);
   }
   .account-name {
     font-size: 1rem;

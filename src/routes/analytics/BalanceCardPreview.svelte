@@ -1,16 +1,11 @@
 <script lang="ts">
+  import { conversionRates } from '#lib/currencies/conversionRates.js';
   import dayjs from 'dayjs';
   import { localAccountBalancesHidden } from '#lib/accountBalanceVisibility.js';
 
-  import {
-    accountsStore,
-    currencyRatesStore,
-    memberSettingsStore,
-    operationsStore,
-    settingsStore,
-  } from '#lib/data/index.js';
+  import { accountsStore, memberSettingsStore, operationsStore, settingsStore } from '#lib/data/index.js';
   import { activeLocale, translate } from '#lib/translate/index.js';
-  import { findRate, formatHiddenMoney, formatMoney, hasHiddenBalanceAccount } from '#lib/utils/index.js';
+  import { formatHiddenMoney, formatMoney, hasHiddenBalanceAccount } from '#lib/utils/index.js';
 
   import { getBalancePreview, getTotalBalanceAt, type BalancePreviewSeries } from './balancePreview';
   import { getNiceChartGrid } from './incomeExpensesPreview';
@@ -29,8 +24,7 @@
     areaPath: string;
   };
 
-  $: mainCurrency = $memberSettingsStore?.currency ?? 'USD';
-  $: getRate = (currency: string) => findRate($currencyRatesStore, mainCurrency, currency);
+  $: ({ mainCurrency, getRate } = $conversionRates);
   $: preview = getBalancePreview(
     $accountsStore,
     $operationsStore,

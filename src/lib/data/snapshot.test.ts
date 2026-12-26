@@ -18,6 +18,52 @@ function transaction(overrides: Partial<Transaction> = {}): Transaction {
 }
 
 describe('reduceJournal', () => {
+  it('preserves contacts, manual debts and embedded payment portions through compaction and old backups', () => {
+    const debtContact = { id: 'anna', name: 'Anna', grammaticalForm: 'feminine' as const };
+    const debtRecord = { id: 'old-debt', contactId: 'anna', amount: -20, currency: 'EUR', date: '2026-11-01' };
+    const operation = transaction({
+      debt: { kind: 'expense', shares: [{ contactId: 'anna', amount: 1, currency: 'EUR' }], personalAmount: 50 },
+    });
+    const snapshot = reduceJournal([
+      { order: 1, data: { debtContact } },
+      { order: 2, data: { debtRecord } },
+      { order: 3, data: { transaction: operation } },
+    ]);
+    const restored = reduceJournal([{ order: 3, data: { snapshot: JSON.parse(JSON.stringify(snapshot)) } }]);
+    expect(restored.debtContacts).toEqual([debtContact]);
+    expect(restored.debtRecords).toEqual([debtRecord]);
+    expect(restored.operations).toEqual([operation]);
+    const legacy = JSON.parse(JSON.stringify(snapshot));
+    delete legacy.debtContacts;
+    delete legacy.debtRecords;
+    expect(reduceJournal([{ order: 4, data: { snapshot: legacy } }]).debtContacts).toEqual([]);
+    const deleted = reduceJournal([{ order: 1, data: { debtContact: { ...debtContact, deleted: true } } }], {
+      deleted: 'referenced',
+    });
+    expect(deleted.debtContacts).toHaveLength(1);
+  });
+  it('keeps deposit terms through compaction and drops them when the account type changes', () => {
+    const deposit: Account = {
+      ...account,
+      product: {
+        type: 'deposit',
+        annualRate: 7.25,
+        openedOn: '2026-01-31',
+        termMonths: 1,
+        maturesOn: '2026-02-28',
+        autoRenew: true,
+      },
+    };
+    const legacy = { ...account, id: 'legacy' };
+    const snapshot = reduceJournal([
+      { order: 1, data: { account: deposit } },
+      { order: 2, data: { account: legacy } },
+    ]);
+    const backup = { order: 2, data: { snapshot: JSON.parse(JSON.stringify(snapshot)) } };
+    expect(reduceJournal([backup]).accounts).toEqual([deposit, legacy]);
+    expect(reduceJournal([backup, { order: 3, data: { account } }]).accounts).toEqual([account, legacy]);
+  });
+
   it('preserves per-account QR scan preferences through journal updates, compaction and JSON backups', () => {
     const enabled = { ...account, showReceiptScanButton: true };
     const legacy = { ...account, id: 'legacy-account' };
@@ -41,6 +87,9 @@ describe('reduceJournal', () => {
       description: 'Bank statement description',
       receiptUrl: 'https://suf.purs.gov.rs/v/?vl=example',
       receiptOrganizationName: 'LIDL SRBIJA KD',
+      receiptAddress: 'Test Street 12, Novi Sad',
+      locationLat: 45.2671,
+      locationLng: 19.8335,
       comment: 'Лидл',
       purchaseItems: [{ name: 'Cheese', quantity: 1, unitPrice: 100, total: 100 }],
     });

@@ -8,6 +8,8 @@ import { accountTagsService } from './accountTags';
 import { accountsService } from './accounts';
 import { categoriesService } from './categories';
 import { currencyRatesService } from './currencyRates';
+import { debtContactsService } from './debtContacts';
+import { debtRecordsService } from './debts';
 import { groupingsService } from './groupings';
 import { $initialized } from './initialized';
 import { journalService } from './journal';
@@ -16,6 +18,8 @@ import { operationTagsService } from './operationTags';
 import { operationsService } from './operations';
 import { repeatingsService } from './repeatings';
 import { settingsService } from './settings';
+import { participantsService } from './participants';
+import { walletsService, walletTransfersService } from './wallets';
 
 const logger = new Logger('MainService', { disabled: false, color: '#00cc55' });
 
@@ -45,6 +49,11 @@ class MainService implements Initialisable {
     await membersService.init();
 
     const services: Service[] = [
+      participantsService,
+      walletsService,
+      walletTransfersService,
+      debtContactsService,
+      debtRecordsService,
       categoriesService,
       accountTagsService,
       accountsService,

@@ -10,11 +10,15 @@
   import Icon from '@ya-erm/svelte-ui/Icon';
   import Input from '@ya-erm/svelte-ui/Input';
   import InputLabel from '@ya-erm/svelte-ui/InputLabel';
-  import Spoiler from '@ya-erm/svelte-ui/Spoiler';
   import SpoilerToggle from '@ya-erm/svelte-ui/SpoilerToggle';
 
   import { membersService, memberSettingsStore, operationTagsService } from '#lib/data/index.js';
-  import { SYSTEM_CATEGORY_TRANSFER_IN, SYSTEM_CATEGORY_TRANSFER_OUT } from '#lib/data/categories.js';
+  import {
+    SYSTEM_CATEGORY_TRANSFER_IN,
+    SYSTEM_CATEGORY_TRANSFER_OUT,
+    SYSTEM_CATEGORY_DEBT_IN,
+    SYSTEM_CATEGORY_DEBT_OUT,
+  } from '#lib/data/categories.js';
   import type {
     AccountViewModel,
     Category,
@@ -23,13 +27,18 @@
     Transaction,
     TransactionViewModel,
     VerificationStatus,
+    TransactionDebt,
   } from '#lib/data/interfaces.js';
-  import { operationsCommentsStore, operationsStore } from '#lib/data/operations.js';
+  import { operationsCommentsStore, operationsStore, operationsService } from '#lib/data/operations.js';
+  import { debtContactsStore } from '#lib/data/debtContacts.js';
+  import { personalAmount, validateDebt } from '#lib/debts/calculations.js';
+  import DebtAllocationEditor from '#lib/debts/DebtAllocationEditor.svelte';
   import { withVerification } from '#lib/data/verification.js';
   import { repeatingsService, repeatingsStore } from '#lib/data/repeatings.js';
   import { translate } from '#lib/translate/index.js';
   import { route } from '#lib/routes.js';
   import type { Messages } from '#lib/translate/messages.js';
+  import SwapTransferButton from '#lib/ui/SwapTransferButton.svelte';
   import SubScreen from '#lib/ui/layout/SubScreen.svelte';
   import { showErrorToast } from '@ya-erm/svelte-ui/toasts';
   import { formatMoney, getSearchParam, getTimeZoneOffset, handleError } from '#lib/utils/index.js';
@@ -46,9 +55,11 @@
   import { findNearbyPlaces, isValidCoordinates, type Coordinates } from '#lib/utils/geolocation.js';
   import ReceiptScanner from '#lib/receipts/ReceiptScanner.svelte';
   import type { SerbianReceipt } from '#lib/receipts/serbianReceipt.js';
+  import { followReceiptDetails, type ReceiptDetailsRequest } from '#lib/receipts/receiptDetails.js';
   import PurchaseItemsEditor from '#lib/receipts/PurchaseItemsEditor.svelte';
   import { toPurchaseItems, type PurchaseItemDraft } from '#lib/receipts/purchaseItems.js';
   import { findReceiptOrganizationDefaults, getReceiptOrganizationName } from '#lib/receipts/organizationDefaults.js';
+  import { findReceiptLocation, getReceiptAddress } from '#lib/receipts/locationDefaults.js';
 
   import RepeatingModal from '../../repeatings/RepeatingModal.svelte';
   import RepeatingsList from '../../repeatings/RepeatingsList.svelte';
@@ -57,6 +68,11 @@
   import CategorySelect from './CategorySelect.svelte';
   import RepeatingTypeModal from './RepeatingTypeModal.svelte';
   import TypeSwitch from './TypeSwitch.svelte';
+  import AllocationEditor from '#lib/wallets/AllocationEditor.svelte';
+  import { convertAllocation, validateAllocation, nonzeroAllocation } from '#lib/wallets/calculations.js';
+  import { walletsService } from '#lib/data/wallets.js';
+  import { selectedParticipantStore } from '#lib/data/participants.js';
+  import type { WalletAllocation } from '#lib/data/interfaces.js';
 
   $: settings = $memberSettingsStore;
 
@@ -66,13 +82,16 @@
 
   export let transaction: TransactionViewModel | null = null;
 
-  export let onSubmit: (transactions: Transaction[]) => void;
-
+  export let onSubmit: (transactions: Transaction[]) => void | Promise<void>;
+  let saving = false;
   const isTransfer = !!transaction?.linkedTransactionId;
   const sourceTransaction =
     isTransfer && transaction?.category.type === 'OUT' ? transaction : transaction?.linkedTransaction;
   const destinationTransaction =
     isTransfer && transaction?.category.type === 'IN' ? transaction : transaction?.linkedTransaction;
+  // Editing from either account must keep the original debit and credit IDs.
+  const savedTransactionId = sourceTransaction?.id ?? transaction?.id ?? uuid();
+  const savedDestinationId = destinationTransaction?.id ?? transaction?.linkedTransactionId ?? uuid();
 
   let type = isTransfer
     ? 'TRANSFER'
@@ -103,10 +122,64 @@
   $: destinationAccountCurrency = accounts.find(({ id }) => id === destinationAccountId)?.currency;
 
   let destinationAmountTouched = false;
+  let walletAllocation: WalletAllocation | undefined = structuredClone(
+    (isTransfer ? sourceTransaction : transaction)?.walletAllocation,
+  );
+  let destinationWalletAllocation: WalletAllocation | undefined = structuredClone(
+    destinationTransaction?.walletAllocation,
+  );
+  let automaticDestinationAllocation = !transaction;
+  let accountsSwapped = false;
+  let allocationRevision = 0;
+  let preserveSwappedShares = false;
+  function updateDestinationAllocation(
+    allocation: WalletAllocation | undefined,
+    source: number,
+    target: number,
+    currency: string,
+  ) {
+    // Reversing a rounded allocation can lose minor units. Keep the two existing splits until the next edit.
+    if (preserveSwappedShares) {
+      preserveSwappedShares = false;
+      return;
+    }
+    destinationWalletAllocation = convertAllocation(allocation, source, target, currency);
+  }
+  $: if (type === 'TRANSFER' && automaticDestinationAllocation) {
+    updateDestinationAllocation(
+      walletAllocation,
+      Number(_value1),
+      Number(_value2),
+      destinationAccountCurrency ?? 'EUR',
+    );
+  }
+  $: if (!transaction && !accountId && !accountsSwapped && $selectedParticipantStore) {
+    accountId = accounts.find((account) => !account.archived)?.id;
+  }
 
   let _value1 = (isTransfer ? sourceTransaction?.amount : transaction?.amount)?.toString() ?? '';
   let _value2 = destinationTransaction?.amount?.toString() ?? transaction?.anotherCurrencyAmount?.toString() ?? '';
   $: _rate = Number(_value1) / Number(_value2);
+
+  function swapAccounts() {
+    [accountId, destinationAccountId] = [destinationAccountId, accountId];
+    [_value1, _value2] = [_value2, _value1];
+    destinationAmountTouched = !!_value2 && (_value1 !== _value2 || destinationAmountTouched);
+    accountsSwapped = true;
+    // Keep the selected allocation preset when reversing an empty transfer.
+    if (automaticDestinationAllocation && !_value1 && !_value2) return;
+    // Without a second amount there is no proportional split to reverse yet.
+    if (
+      automaticDestinationAllocation &&
+      !destinationWalletAllocation &&
+      walletAllocation?.shares.some((share) => share.amount > 0)
+    ) {
+      automaticDestinationAllocation = false;
+    }
+    allocationRevision++;
+    preserveSwappedShares = automaticDestinationAllocation && !!(walletAllocation || destinationWalletAllocation);
+    [walletAllocation, destinationWalletAllocation] = [destinationWalletAllocation, walletAllocation];
+  }
 
   let selectingAccount = false;
   let selectingDestinationAccount = false;
@@ -120,6 +193,11 @@
 
   let locationLat = transaction?.locationLat ?? null;
   let locationLng = transaction?.locationLng ?? null;
+  // Existing operations and explicit choices (including clearing) retain their location on rescans.
+  let locationTouched = !!transaction;
+  let receiptLocationApplied = false;
+  let receiptEnrichment: ReturnType<typeof followReceiptDetails> | undefined;
+  let loadingReceiptDetails = false;
   let editorPlace: KnownPlace | null = null;
   let locationPickerOpened = false;
   let selectedKnownPlaceId = '';
@@ -155,12 +233,13 @@
       }
     };
     if (!transaction && membersService.selectedMemberSettings?.autoDetectLocation && !hasLocation) {
-      detectLocation();
+      detectLocation(true);
     } else {
       void suggestNearbyPlaces();
     }
     return () => {
       disposed = true;
+      receiptEnrichment?.dispose();
     };
   });
 
@@ -194,7 +273,10 @@
     resolveReceiptCurrency(pendingReceiptAmount, accountCurrency);
   }
 
-  const applyReceipt = (receipt: SerbianReceipt) => {
+  const applyReceipt = (receipt: SerbianReceipt, pending?: ReceiptDetailsRequest) => {
+    receiptEnrichment?.cancel();
+    receiptEnrichment = undefined;
+    loadingReceiptDetails = !!pending;
     // A manual/preselected category only survives if it is valid for this receipt's direction.
     if (
       categoryId &&
@@ -222,6 +304,29 @@
       anotherCurrency = 'RSD';
     }
     pendingReceiptAmount = accountCurrency ? null : receipt.amount;
+    applyReceiptMetadata(receipt);
+    receiptUrl = receipt.url;
+    receiptScannerOpened = false;
+    if (pending) {
+      const owner = membersService.getSelectedMember().uuid;
+      const originalItems = JSON.stringify(purchaseItems);
+      receiptEnrichment = followReceiptDetails(receipt, pending, {
+        onDraft: (loaded) => {
+          if (!disposed && receiptUrl === loaded.url)
+            applyReceiptMetadata(loaded, true, JSON.stringify(purchaseItems) === originalItems);
+        },
+        onSettled: () => {
+          if (!disposed) loadingReceiptDetails = false;
+        },
+        onError: () => showErrorToast($translate('receipts.details_failed')),
+        isCurrentWorkspace: () => membersService.getSelectedMember().uuid === owner,
+        readSaved: (id) => operationsService.getById(id),
+        save: (operation) => operationsService.save(operation),
+      });
+    }
+  };
+
+  const applyReceiptMetadata = (receipt: SerbianReceipt, background = false, replaceItems = true) => {
     receiptOrganizationName = getReceiptOrganizationName(receipt.details);
     const defaults = findReceiptOrganizationDefaults(
       receiptOrganizationName,
@@ -230,11 +335,21 @@
       categories,
       transaction?.id,
     );
-    if (!commentTouched) comment = defaults?.comment ?? receiptOrganizationName ?? '';
-    if (!categoryTouched) categoryId = defaults?.categoryId ?? null;
-    receiptUrl = receipt.url;
-    purchaseItems = receipt.details?.items.map((item) => ({ ...item })) ?? [];
-    receiptScannerOpened = false;
+    if (background ? !comment.trim() : !commentTouched) comment = defaults?.comment ?? receiptOrganizationName ?? '';
+    if (!categoryTouched && (!background || type === receipt.type)) categoryId = defaults?.categoryId ?? null;
+    receiptAddress = getReceiptAddress(receipt.details);
+    if (!locationTouched) {
+      const position = findReceiptLocation(receiptAddress, $operationsStore, transaction?.id);
+      // Discard an earlier receipt's suggestion when a different branch has no matching history.
+      if (position || receiptLocationApplied) {
+        locationRevision++;
+        locationLat = position?.latitude ?? null;
+        locationLng = position?.longitude ?? null;
+        selectedKnownPlaceId = position ? (findNearbyPlaces(position, knownPlaces)[0]?.id ?? '') : '';
+        receiptLocationApplied = !!position;
+      }
+    }
+    if (replaceItems) purchaseItems = receipt.details?.items.map((item) => ({ ...item })) ?? [];
   };
 
   let suggestions: string[] = [];
@@ -261,6 +376,7 @@
   let description = transaction?.description ?? '';
   let receiptUrl = transaction?.receiptUrl ?? '';
   let receiptOrganizationName: string | null | undefined = transaction?.receiptOrganizationName;
+  let receiptAddress: string | null | undefined = transaction?.receiptAddress;
   let receiptHref: string | null = null;
   $: {
     try {
@@ -277,11 +393,36 @@
   const verificationMessage = (status: VerificationStatus): Messages => `transactions.verification.${status}`;
 
   let additionalParametersHidden =
-    transaction?.excludeFromAnalysis || transaction?.repeating || transaction?.description || verification
+    transaction?.debt ||
+    transaction?.excludeFromAnalysis ||
+    transaction?.repeating ||
+    transaction?.description ||
+    verification
       ? false
       : true;
 
   let excludeFromAnalysis = transaction?.excludeFromAnalysis ?? false;
+  let debt: TransactionDebt | undefined = transaction?.debt ? structuredClone(transaction.debt) : undefined;
+  $: fullyDebtPayment =
+    type !== 'TRANSFER' &&
+    !!debt?.shares.length &&
+    Number(_value1) > 0 &&
+    personalAmount({
+      amount: Number(_value1),
+      debt,
+      anotherCurrency,
+      anotherCurrencyAmount: Number(_value2),
+      account: { currency: accountCurrency ?? '' },
+    }) === 0;
+  $: defaultDebtCategory = type === 'IN' ? SYSTEM_CATEGORY_DEBT_IN : SYSTEM_CATEGORY_DEBT_OUT;
+  $: availableCategories = [
+    ...categories.filter((category) => category.type === type && !category.deleted && !category.system),
+    ...(fullyDebtPayment ? [{ ...defaultDebtCategory, name: $translate(defaultDebtCategory.name as Messages) }] : []),
+  ];
+  $: effectiveCategoryId =
+    availableCategories.find((category) => category.id === categoryId)?.id ??
+    (fullyDebtPayment ? defaultDebtCategory.id : null);
+  $: systemDebtCategory = effectiveCategoryId === 'system-debt-in' || effectiveCategoryId === 'system-debt-out';
 
   let repeating = transaction?.repeating;
   let repeatingChecked = transaction?.repeating ? true : false;
@@ -302,6 +443,7 @@
   };
 
   const chooseKnownPlace = (place: KnownPlace | null) => {
+    locationTouched = true;
     locationRevision++;
     if (place) {
       locationLat = place.latitude;
@@ -311,14 +453,19 @@
   };
 
   const removeLocation = () => {
+    locationTouched = true;
     locationRevision++;
     locationLat = null;
     locationLng = null;
     selectedKnownPlaceId = '';
   };
 
-  const detectLocation = () => {
+  const detectLocation = (automatic = false) => {
     if (locating) return;
+    if (!automatic) {
+      locationTouched = true;
+      locationRevision++;
+    }
     if (!navigator.geolocation) {
       showErrorToast($translate('transactions.geolocation_not_supported'));
       return;
@@ -352,6 +499,7 @@
   };
 
   const onLocationSelected = async (position: Coordinates, name: string) => {
+    locationTouched = true;
     locationRevision++;
     let savedPlace: KnownPlace | null = null;
     if (name) {
@@ -370,6 +518,7 @@
 
   const removeKnownPlace = async () => {
     if (!editorPlace) return;
+    locationTouched = true;
     const placeId = editorPlace.id;
     const places = membersService.selectedMemberSettings?.knownPlaces ?? [];
     await membersService.updateKnownPlaces(places.filter((place) => place.id !== placeId));
@@ -380,6 +529,8 @@
   };
 
   const handleSubmit = async (e: Event) => {
+    if (saving) return;
+    saving = true;
     try {
       const formData = new FormData(e.target as HTMLFormElement);
       if (!formData.get('accountId') || formData.get('accountId') === 'undefined') {
@@ -387,6 +538,14 @@
         return;
       }
       let resolvedCategoryId = formData.get('categoryId') as string | null;
+      if (
+        (type === 'IN' || type === 'OUT') &&
+        !systemDebtCategory &&
+        !categories.some((category) => category.id === resolvedCategoryId && category.type === type)
+      ) {
+        resolvedCategoryId = null;
+        categoryId = null;
+      }
       if ((type === 'IN' || type === 'OUT') && !resolvedCategoryId) {
         // A receipt match must not fall back to an unrelated operation with the same free-form comment.
         const matchingOperation =
@@ -433,7 +592,7 @@
       const transactions: Transaction[] = [];
 
       transactions.push({
-        id: transaction?.id ?? uuid(),
+        id: savedTransactionId,
         accountId: checkStringFormParameter(formData, 'accountId'),
         categoryId:
           type === 'TRANSFER'
@@ -442,10 +601,12 @@
         date: datetime,
         ...(timeZone ? { timeZone } : {}),
         amount: checkNumberFormParameter(formData, 'amount'),
+        ...(walletAllocation ? { walletAllocation: structuredClone(walletAllocation) } : {}),
         comment: checkStringOptionalFormParameter(formData, 'comment'),
         ...(description.trim() ? { description: description.trim() } : {}),
         ...(receiptUrl.trim() ? { receiptUrl: receiptUrl.trim() } : {}),
         ...(receiptOrganizationName ? { receiptOrganizationName } : {}),
+        ...(receiptAddress ? { receiptAddress } : {}),
         ...(savedPurchaseItems.length ? { purchaseItems: savedPurchaseItems } : {}),
         tagIds,
         ...(anotherCurrency
@@ -461,12 +622,13 @@
 
       if (type === 'TRANSFER') {
         transactions.push({
-          id: transaction?.linkedTransactionId ?? uuid(),
+          id: savedDestinationId,
           accountId: checkStringFormParameter(formData, 'destinationAccountId'),
           categoryId: SYSTEM_CATEGORY_TRANSFER_IN.id,
           date: datetime,
           ...(timeZone ? { timeZone } : {}),
           amount: checkNumberFormParameter(formData, 'destinationAmount'),
+          ...(destinationWalletAllocation ? { walletAllocation: structuredClone(destinationWalletAllocation) } : {}),
           comment: checkStringOptionalFormParameter(formData, 'comment')?.trim(),
           ...(destinationTransaction?.description ? { description: destinationTransaction.description } : {}),
 
@@ -475,6 +637,8 @@
           ...(destinationTransaction?.receiptOrganizationName
             ? { receiptOrganizationName: destinationTransaction.receiptOrganizationName }
             : {}),
+
+          ...(destinationTransaction?.receiptAddress ? { receiptAddress: destinationTransaction.receiptAddress } : {}),
 
           ...(destinationTransaction?.purchaseItems
             ? {
@@ -490,15 +654,60 @@
         transactions[0].linkedTransactionId = transactions[1].id;
       }
 
-      if (repeating) {
-        repeatingsService.save(repeating);
+      for (const item of transactions) {
+        const cleaned = nonzeroAllocation(item.walletAllocation);
+        if (cleaned) item.walletAllocation = cleaned;
+        else delete item.walletAllocation;
+        const currency = accounts.find((account) => account.id === item.accountId)?.currency ?? '';
+        if (
+          !validateAllocation(item.walletAllocation, item.amount, currency, [
+            ...walletsService.items,
+            ...walletsService.deletedItems
+              .filter((wallet) => transaction?.walletAllocation?.shares.some((share) => share.walletId === wallet.id))
+              .map((wallet) => ({ ...wallet, deleted: false })),
+          ])
+        ) {
+          showErrorToast($translate('wallets.invalid'));
+          return;
+        }
       }
 
-      // Keep verification of edited operations if date, amount and account are the same
-      const originalTransactions = [isTransfer ? sourceTransaction : transaction, destinationTransaction];
-      onSubmit(transactions.map((item, i) => withVerification(originalTransactions[i], item)));
+      if (type !== 'TRANSFER' && debt) {
+        if (repeatingChecked) {
+          showErrorToast($translate('debts.no_repeating'));
+          return;
+        }
+        const saved = transactions[0];
+        saved.debt = { ...debt, kind: 'payment' };
+        const currency = accountCurrency ?? '';
+        const error = validateDebt(saved, currency, type === 'IN' ? 'IN' : 'OUT', $debtContactsStore);
+        if (error) {
+          showErrorToast($translate(`debts.${error}`));
+          return;
+        }
+        if (systemDebtCategory && personalAmount({ ...saved, account: { currency } }) > 0) {
+          showErrorToast($translate('debts.invalid'));
+          return;
+        }
+      }
+
+      const enrichmentSave = receiptEnrichment?.beginSave(transactions[0]);
+      try {
+        if (repeating) {
+          await repeatingsService.save(repeating);
+        }
+        // Keep verification of edited operations if date, amount and account are the same
+        const originalTransactions = [isTransfer ? sourceTransaction : transaction, destinationTransaction];
+        await onSubmit(transactions.map((item, i) => withVerification(originalTransactions[i], item)));
+        await enrichmentSave?.complete();
+      } catch (error) {
+        await enrichmentSave?.failed();
+        throw error;
+      }
     } catch (e) {
       handleError(e);
+    } finally {
+      saving = false;
     }
   };
 </script>
@@ -516,20 +725,23 @@
         label={$translate('transactions.from')}
         testId="SourceAccountSelect"
       />
-      <AccountSelector
-        name="destinationAccountId"
-        bind:accountId={destinationAccountId}
-        bind:selecting={selectingDestinationAccount}
-        label={$translate('transactions.to')}
-        testId="DestinationAccountSelect"
-      />
+      <SwapTransferButton onSwap={swapAccounts} disabled={saving || accountId === destinationAccountId}>
+        <AccountSelector
+          name="destinationAccountId"
+          bind:accountId={destinationAccountId}
+          bind:selecting={selectingDestinationAccount}
+          label={$translate('transactions.to')}
+          testId="DestinationAccountSelect"
+        />
+      </SwapTransferButton>
     {/if}
     {#if type === 'IN' || type === 'OUT'}
       <CategorySelect
         {type}
-        bind:categoryId
-        categories={categories.filter((c) => c.type === type)}
-        onChange={() => {
+        categoryId={effectiveCategoryId}
+        categories={availableCategories}
+        onChange={(value) => {
+          categoryId = value;
           categoryTouched = true;
           if (!inputRef?.value) {
             inputRef?.focus({ preventScroll: true });
@@ -572,7 +784,6 @@
               underlined={false}
               onClick={() => {
                 anotherCurrencyModalOpened = true;
-                anotherCurrency = settings?.lastAnotherCurrency ?? null;
               }}
             >
               {$translate('transactions.another_currency')}
@@ -626,6 +837,41 @@
         </div>
       {/if}
     </div>
+    {#key allocationRevision}
+      <AllocationEditor
+        bind:allocation={walletAllocation}
+        currency={accountCurrency ?? 'EUR'}
+        amount={Number(_value1)}
+        useDefault={!transaction &&
+          allocationRevision === 0 &&
+          (!!$selectedParticipantStore || !!getSearchParam($page, 'walletId'))}
+        initialWalletId={getSearchParam($page, 'walletId')}
+      />
+      {#if type === 'TRANSFER'}
+        <div class="flex-col gap-0.5">
+          <InputLabel text={$translate('transactions.to')} />
+          <Checkbox
+            bind:checked={automaticDestinationAllocation}
+            label={$translate('wallets.convert_proportionally')}
+          />
+          {#if automaticDestinationAllocation}
+            {#each destinationWalletAllocation?.shares ?? [] as share (share.walletId)}
+              <div>
+                {walletsService.getById(share.walletId)?.name ?? '…'}: {formatMoney(share.amount, {
+                  currency: destinationAccountCurrency,
+                })}
+              </div>
+            {/each}
+          {:else}
+            <AllocationEditor
+              bind:allocation={destinationWalletAllocation}
+              currency={destinationAccountCurrency ?? 'EUR'}
+              amount={Number(_value2)}
+            />
+          {/if}
+        </div>
+      {/if}
+    {/key}
     <Input
       label={$translate('transactions.comment')}
       name="comment"
@@ -664,6 +910,9 @@
           </span>
         {/if}
       </SpoilerToggle>
+      {#if loadingReceiptDetails}<p class="purchase-items-count" role="status">
+          {$translate('receipts.loading_details')}
+        </p>{/if}
       <div
         class="flex-col gap-1 purchase-contents-body"
         hidden={purchaseContentsHidden}
@@ -703,7 +952,10 @@
             aria-label={$translate('receipts.url')}
             name="receiptUrl"
             bind:value={receiptUrl}
-            onChange={() => (receiptOrganizationName = undefined)}
+            onChange={() => {
+              receiptOrganizationName = undefined;
+              receiptAddress = undefined;
+            }}
             inputmode="url"
             testId="ReceiptUrlInput"
             clearable
@@ -713,57 +965,75 @@
         <PurchaseItemsEditor bind:items={purchaseItems} currency={anotherCurrency || accountCurrency} />
       </div>
     </div>
-    <div class="flex-col gap-0.5">
-      <Spoiler hidden={additionalParametersHidden}>
-        <SpoilerToggle slot="spoiler-header" bind:hidden={additionalParametersHidden} translate={$translate}>
-          {$translate('transactions.additional_parameters')}
-        </SpoilerToggle>
-        <div class="flex-col gap-1">
-          <Input
-            label={$translate('transactions.description')}
-            name="description"
-            bind:value={description}
-            translate={$translate}
-            testId="DescriptionInput"
+    <div class="flex-col gap-0.5" data-testId="AdditionalParameters">
+      <SpoilerToggle bind:hidden={additionalParametersHidden} translate={$translate}>
+        {$translate('transactions.additional_parameters')}
+      </SpoilerToggle>
+      <div
+        class="flex-col gap-1 additional-parameters-body"
+        hidden={additionalParametersHidden}
+        on:invalid|capture={(event) => {
+          additionalParametersHidden = false;
+          event.currentTarget.hidden = false;
+        }}
+      >
+        {#if type !== 'TRANSFER'}
+          <DebtAllocationEditor
+            bind:debt
+            amount={Number(_value1)}
+            currency={accountCurrency ?? ''}
+            {anotherCurrency}
+            anotherCurrencyAmount={Number(_value2)}
+            direction={type}
+            onChange={(next) => {
+              if (!next && systemDebtCategory) categoryId = null;
+            }}
           />
-          {#if verification}
-            <div class="verification" class:problem={verification.status !== 'ok'} data-testId="VerificationInfo">
-              <Icon
-                name={verification.status === 'ok' ? 'mdi:check-decagram-outline' : 'mdi:alert-circle-outline'}
-                size={1}
-              />
-              <span>
-                {$translate(verificationMessage(verification.status), {
-                  values: { statement: verification.statement },
+        {/if}
+        <Input
+          label={$translate('transactions.description')}
+          name="description"
+          bind:value={description}
+          translate={$translate}
+          testId="DescriptionInput"
+        />
+        {#if verification}
+          <div class="verification" class:problem={verification.status !== 'ok'} data-testId="VerificationInfo">
+            <Icon
+              name={verification.status === 'ok' ? 'mdi:check-decagram-outline' : 'mdi:alert-circle-outline'}
+              size={1}
+            />
+            <span>
+              {$translate(verificationMessage(verification.status), {
+                values: { statement: verification.statement },
+              })}
+              {#if verification.status === 'mismatch' && verification.expected}
+                {$translate('transactions.verification.expected', {
+                  values: {
+                    date: verification.expected.date ?? '—',
+                    amount: verification.expected.amount ?? '—',
+                  },
                 })}
-                {#if verification.status === 'mismatch' && verification.expected}
-                  {$translate('transactions.verification.expected', {
-                    values: {
-                      date: verification.expected.date ?? '—',
-                      amount: verification.expected.amount ?? '—',
-                    },
-                  })}
-                {/if}
-              </span>
-            </div>
-          {/if}
-          <Checkbox bind:checked={excludeFromAnalysis} label={$translate('transactions.exclude_from_analytics')} />
-          <div class="flex gap-1">
-            <div class="flex-grow">
-              <Checkbox
-                bind:checked={repeatingChecked}
-                onChange={handleRepeatingCheckboxChange}
-                label={$translate('transactions.repeatings')}
-              />
-            </div>
-            {#if repeatingChecked}
-              <Button appearance="link" underlined={false} onClick={() => (repeatingModalOpened = true)}
-                >{$translate('transactions.repeatings.configure')}</Button
-              >
-            {/if}
+              {/if}
+            </span>
           </div>
+        {/if}
+        <Checkbox bind:checked={excludeFromAnalysis} label={$translate('transactions.exclude_from_analytics')} />
+        <div class="flex gap-1">
+          <div class="flex-grow">
+            <Checkbox
+              bind:checked={repeatingChecked}
+              onChange={handleRepeatingCheckboxChange}
+              label={$translate('transactions.repeatings')}
+            />
+          </div>
+          {#if repeatingChecked}
+            <Button appearance="link" underlined={false} onClick={() => (repeatingModalOpened = true)}
+              >{$translate('transactions.repeatings.configure')}</Button
+            >
+          {/if}
         </div>
-      </Spoiler>
+      </div>
     </div>
 
     <div class="flex-col gap-0.25">
@@ -781,7 +1051,7 @@
               appearance="link"
               underlined={false}
               disabled={locating}
-              onClick={detectLocation}
+              onClick={() => detectLocation()}
               testId="DetectLocationButton">{$translate('transactions.detect_geolocation')}</Button
             >{/if}
         </div>
@@ -909,6 +1179,9 @@
     color: var(--secondary-text-color);
   }
   .purchase-contents-body[hidden] {
+    display: none;
+  }
+  .additional-parameters-body[hidden] {
     display: none;
   }
   .currency-rate-info {

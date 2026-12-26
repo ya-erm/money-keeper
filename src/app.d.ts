@@ -5,6 +5,12 @@
 // and what to do when importing types
 
 declare namespace App {
+  interface PageState {
+    subScreens?: string[];
+    categoryIconPicker?: boolean;
+    accountIconPicker?: boolean;
+    debtContactFromList?: boolean;
+  }
   interface Locals {
     // userId: number | null;
     // groupId: number | null;

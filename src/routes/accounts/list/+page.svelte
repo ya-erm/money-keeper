@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { $initialized as dataInitialized } from '#lib/data/initialized.js';
   import { goto } from '$app/navigation';
   import { page } from '#lib/page.js';
 
@@ -27,11 +28,7 @@
     void deleteSearchParam($page, 'action');
   }
 
-  $: sortable = action === 'sort';
-
-  $: if (action === 'sort' && !sortable) {
-    void goto('?', { replace: true });
-  }
+  $: sortable = $dataInitialized && action === 'sort';
 
   const onClick = async (item: Account) => {
     await goto(`${route('accounts')}?account-card=${item.id}`);
@@ -39,7 +36,7 @@
 </script>
 
 <Layout title={$translate('accounts.title')} leftSlot={HeaderBackButton} rightSlot={AccountListButtons}>
-  <AccountList {accounts} {onClick} bind:sortable />
+  <AccountList {accounts} {onClick} {sortable} />
 </Layout>
 
 {#if opened}

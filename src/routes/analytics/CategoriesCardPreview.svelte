@@ -1,31 +1,31 @@
 <script lang="ts">
+  import { conversionRates } from '#lib/currencies/conversionRates.js';
   import dayjs from 'dayjs';
   import { localAccountBalancesHidden } from '#lib/accountBalanceVisibility.js';
-  import { currencyRatesStore, memberSettingsStore, operationsStore, settingsStore } from '#lib/data/index.js';
+  import { automaticCategoryColor, categoryColor } from '#lib/categoryColor.js';
+  import { categoriesStore, operationsStore, settingsStore } from '#lib/data/index.js';
   import { translate } from '#lib/translate/index.js';
-  import { findRate, formatMoney } from '#lib/utils/index.js';
+  import { formatMoney } from '#lib/utils/index.js';
 
   import { getExpenseCategoriesPreview } from './categoryPreview';
+  import { debtGroupId } from './categories/categoryGroup';
 
-  const colors = ['#2997d6', '#23a455', '#f3aa18'];
   const otherColor = '#a8adb4';
 
-  $: mainCurrency = $memberSettingsStore?.currency ?? 'USD';
-  $: preview = getExpenseCategoriesPreview(
-    $operationsStore,
-    (currency) => findRate($currencyRatesStore, mainCurrency, currency),
-    dayjs(),
-    3,
-    $localAccountBalancesHidden,
-  );
+  $: ({ mainCurrency, getRate } = $conversionRates);
+  $: preview = getExpenseCategoriesPreview($operationsStore, getRate, dayjs(), 3, $localAccountBalancesHidden);
   $: balancesHidden = ($settingsStore.hideBalances ?? false) || preview.hasHiddenBalanceAccount;
   $: legendItems = [
-    ...preview.categories.map((category, index) => ({ ...category, color: colors[index] })),
+    ...preview.categories.map((category) => ({
+      ...category,
+      color: categoryColor(category.color) ?? automaticCategoryColor($categoriesStore, category.id),
+    })),
     ...(preview.otherAmount > 0
       ? [
           {
             id: 'other',
             name: $translate('analytics.cards.categories.other'),
+            missingRate: false,
             amount: preview.otherAmount,
             percentage: preview.otherPercentage,
             color: otherColor,
@@ -35,20 +35,23 @@
   ];
   $: donutGradient = (() => {
     let start = 0;
-    const segments = legendItems.map((item) => {
-      const end = start + item.percentage;
-      const segment = `${item.color} ${start}% ${end}%`;
-      start = end;
-      return segment;
-    });
+    if (!preview.total) return 'var(--border-color)';
+    const segments = legendItems
+      .filter((item) => item.percentage > 0)
+      .map((item) => {
+        const end = start + item.percentage;
+        const segment = `${item.color} ${start}% ${end}%`;
+        start = end;
+        return segment;
+      });
     return `conic-gradient(${segments.join(', ')})`;
   })();
 
   const formatPercent = (value: number) => `${formatMoney(value, { maxPrecision: value >= 10 ? 0 : 1 })}%`;
 </script>
 
-<div class="categories-preview" class:empty={!preview.total}>
-  {#if preview.total}
+<div class="categories-preview" class:empty={!legendItems.length}>
+  {#if legendItems.length}
     <span class="donut" style:background={donutGradient} aria-hidden="true"></span>
     <ol
       class="category-legend"
@@ -56,15 +59,18 @@
       aria-label={$translate('analytics.cards.categories.month')}
     >
       {#each legendItems as item (item.id)}
+        {@const unavailable = item.missingRate && !item.amount}
         <li>
           <span class="category-name">
             <span class="color" style:background-color={item.color}></span>
-            <span class="name">{item.name}</span>
+            <span class="name">{item.id === debtGroupId ? $translate('system.category.debt_out') : item.name}</span>
           </span>
           {#if !balancesHidden}
-            <span class="amount">{formatMoney(-item.amount, { currency: mainCurrency, maxPrecision: 0 })}</span>
+            <span class="amount"
+              >{unavailable ? '—' : formatMoney(-item.amount, { currency: mainCurrency, maxPrecision: 0 })}</span
+            >
           {/if}
-          <span class="percentage">{formatPercent(item.percentage)}</span>
+          <span class="percentage">{unavailable ? '—' : formatPercent(item.percentage)}</span>
         </li>
       {/each}
     </ol>

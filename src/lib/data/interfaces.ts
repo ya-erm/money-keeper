@@ -1,5 +1,6 @@
 import type { DBSchema } from 'idb';
 
+import type { AccountProduct } from './accountProduct';
 import type { Snapshot } from './snapshot';
 
 export type WithOwner<T> = T & { owner: string };
@@ -14,6 +15,11 @@ export type GlobalSettings = {
   id: 'global';
   selectedMember?: string | null;
   hideBalances?: boolean;
+  showCategoryColors?: boolean;
+  accountAnalyticsCircular?: boolean;
+  categoryAnalyticsCircular?: boolean;
+  showOperationWalletColors?: boolean;
+  selectedParticipants?: Record<string, string>;
 };
 
 export type Member = {
@@ -26,6 +32,7 @@ export type Member = {
 export type EncryptionVersion = 'none' | 'aes+rsa-v1';
 
 export type MemberSettings = {
+  walletsEnabled?: boolean;
   syncNumber: number;
   currency?: string | null;
   encryption?: EncryptionVersion;
@@ -33,8 +40,11 @@ export type MemberSettings = {
   categoriesInOrder?: string[];
   categoriesOutOrder?: string[];
   lastAnotherCurrency?: string | null;
+  lastDebtCurrency?: string | null;
   favoriteTimeZones?: string[];
   groupingId?: string | null;
+  categoryWalletFilter?: CategoryWalletFilter;
+  automaticGroupColors?: Record<string, string>;
   knownPlaces?: KnownPlace[];
   autoDetectLocation?: boolean;
 };
@@ -52,6 +62,12 @@ export type JournalItem = {
 };
 
 export type JournalOperation = {
+  walletsEnabled?: boolean;
+  participant?: Participant;
+  virtualWallet?: VirtualWallet;
+  walletTransfer?: WalletTransfer;
+  debtContact?: DebtContact;
+  debtRecord?: DebtRecord;
   category?: Category;
   account?: Account;
   accountTag?: Tag;
@@ -83,6 +99,7 @@ export type Category = {
   name: string;
   type: CategoryType;
   icon?: string | null;
+  color?: string;
   system?: boolean;
   deleted?: boolean;
 };
@@ -98,10 +115,80 @@ export type Account = {
   archived?: boolean;
   hideBalance?: boolean;
   showReceiptScanButton?: boolean;
+  product?: AccountProduct;
 };
 
 export type AccountViewModel = Account & {
   tags: Tag[];
+};
+
+export type CategoryWalletFilter = {
+  /** null includes all wallets, including wallets added after the selection was saved. */
+  selectedIds: string[] | null;
+  showDistribution: boolean;
+};
+
+/** A profile within the existing workspace, independent of authentication. */
+export type Participant = {
+  id: string;
+  name: string;
+  accountsOrder?: string[];
+  walletsOrder?: string[];
+  categoryWalletFilter?: CategoryWalletFilter;
+  automaticGroupColors?: Record<string, string>;
+  /** @deprecated Retained for older backups; participant visibility is no longer applied. */
+  hiddenAccountIds?: string[];
+  /** @deprecated Retained for older backups; participant visibility is no longer applied. */
+  hiddenWalletIds?: string[];
+  currency?: string;
+  allocationPreset?: 'first' | 'other' | 'equal';
+  archived?: boolean;
+  deleted?: boolean;
+};
+
+export type WalletSavingsGoal = {
+  amount: number;
+  currency: string;
+  targetDate: string;
+};
+
+/** A multi-currency envelope, independent of where the money is held. */
+export type VirtualWallet = {
+  goal?: WalletSavingsGoal;
+  icon?: string;
+  color?: string;
+  id: string;
+  name: string;
+  participantId?: string;
+  archived?: boolean;
+  deleted?: boolean;
+};
+
+export type WalletAllocation = { shares: { walletId: string; amount: number }[] };
+
+/** No bank movement. For ordinary transfers a missing endpoint denotes unallocated funds. */
+export type WalletTransfer = {
+  /** A conversion stores both amounts together and has no ordinary transfer endpoints. */
+  conversion?: {
+    walletId: string;
+    currency: string;
+    amount: number;
+    /** Unallocated funds increase on the source account and decrease on the target. Missing on older entries. */
+    sourceAccountId?: string;
+    targetAccountId?: string;
+  };
+  /** Attribution of a move into/out of unallocated funds; never a bank transaction. */
+  unallocatedAccountId?: string;
+  id: string;
+  currency: string;
+  fromWalletId?: string;
+  toWalletId?: string;
+  amount: number;
+  date: string;
+  comment?: string;
+  /** Budget contributor, not the author. Preserved if wallet ownership changes. */
+  contributorParticipantId?: string;
+  deleted?: boolean;
 };
 
 export type Tag = {
@@ -145,9 +232,54 @@ export type PurchaseItem = {
   total: number;
 };
 
+/** A privately managed contact, independent of workspace members and authentication. */
+export type ContactGrammaticalForm = 'masculine' | 'feminine' | 'neuter' | 'plural';
+
+export type DebtContact = {
+  id: string;
+  name: string;
+  createdAt?: string;
+  note?: string;
+  /** Grammatical agreement, also available for future avatar placeholders. */
+  grammaticalForm?: ContactGrammaticalForm;
+  archived?: boolean;
+  deleted?: boolean;
+};
+
+/** A starting balance / IOU without movement on an account. Positive means owed to me. */
+export type DebtRecord = {
+  id: string;
+  kind?: 'debt' | 'repayment';
+  contactId: string;
+  amount: number;
+  currency: string;
+  date: string;
+  comment?: string;
+  dueDate?: string;
+  deleted?: boolean;
+};
+
+export type DebtShare = {
+  contactId: string;
+  amount: number;
+  /** Defaults to the operation's account currency. */
+  currency?: string;
+};
+
+/** Stored atomically with the actual payment, so edits and deletion cannot leave orphan debts. */
+export type TransactionDebt = {
+  kind: 'expense' | 'loan' | 'repayment' | 'payment';
+  shares: DebtShare[];
+  /** Manual personal income/expense amount in the account currency, including zero. */
+  personalAmount?: number;
+  dueDate?: string;
+};
+
 // TODO: rename to Operation
 // after adding new field don't forget to change function cloneOperation
 export type Transaction = {
+  walletAllocation?: WalletAllocation;
+  debt?: TransactionDebt;
   id: string;
   accountId: string;
   categoryId: string;
@@ -161,6 +293,8 @@ export type Transaction = {
   receiptUrl?: string | null;
   /** Hidden organization name from receipt merchant details, used to reuse the user's comment and category. */
   receiptOrganizationName?: string | null;
+  /** Hidden store address and city from the receipt, used to reuse a previous operation's location. */
+  receiptAddress?: string | null;
   /** Individual purchase items from the fiscal receipt. */
   purchaseItems?: PurchaseItem[];
   /** Result of the reconciliation with a bank statement, absent if the operation was not checked yet */
@@ -211,6 +345,31 @@ export type Repeating = {
 };
 
 export interface LocalDB extends DBSchema {
+  participants: {
+    key: string;
+    value: WithOwner<Participant>;
+    indexes: { 'by-owner': string };
+  };
+  virtualWallets: {
+    key: string;
+    value: WithOwner<VirtualWallet>;
+    indexes: { 'by-owner': string };
+  };
+  walletTransfers: {
+    key: string;
+    value: WithOwner<WalletTransfer>;
+    indexes: { 'by-owner': string };
+  };
+  debtContacts: {
+    key: string;
+    value: WithOwner<DebtContact>;
+    indexes: { 'by-owner': string };
+  };
+  debtRecords: {
+    key: string;
+    value: WithOwner<DebtRecord>;
+    indexes: { 'by-owner': string };
+  };
   globalSettings: {
     key: string;
     value: GlobalSettings;
@@ -225,7 +384,7 @@ export interface LocalDB extends DBSchema {
     indexes: { 'by-owner': string };
   };
   journal: {
-    key: string;
+    key: [string, number];
     value: WithOwner<JournalItem>;
     indexes: { 'by-owner': string };
   };

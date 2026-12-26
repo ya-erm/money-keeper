@@ -6,6 +6,17 @@ type Route = {
 };
 
 type RouteKey =
+  | 'settings.participants'
+  | 'settings.participants.create'
+  | 'settings.participants.edit'
+  | 'settings.wallets'
+  | 'wallets'
+  | 'wallets.transfer'
+  | 'wallets.list'
+  | 'wallets.create'
+  | 'wallets.edit'
+  | 'debts'
+  | 'debts.contacts'
   | 'root'
   | 'login'
   | 'logout'
@@ -23,6 +34,7 @@ type RouteKey =
   | 'analytics.balance'
   | 'analytics.income_expenses'
   | 'analytics.categories'
+  | 'analytics.categories.chart'
   | 'categories'
   | 'categories.create'
   | 'repeatings'
@@ -32,6 +44,7 @@ type RouteKey =
   | 'transactions.import.rules'
   | 'transactions.import.rules.create'
   | 'settings'
+  | 'settings.appearance'
   | 'settings.language'
   | 'settings.currency_rates'
   | 'settings.known_places'
@@ -43,6 +56,17 @@ type RouteKey =
   | 'uikit';
 
 export const routes: { [key in RouteKey]: Route } = {
+  'settings.participants.create': { path: '/settings/participants/create', title: 'wallets.new_participant' },
+  'settings.participants.edit': { path: '/settings/participants/edit', title: 'wallets.edit_participant' },
+  'settings.participants': { path: '/settings/participants', title: 'wallets.participants' },
+  'settings.wallets': { path: '/settings/wallets', title: 'wallets.title' },
+  'wallets.transfer': { path: '/wallets/transfer', title: 'wallets.transfer' },
+  'wallets.list': { path: '/wallets/list', title: 'wallets.list' },
+  'wallets.create': { path: '/wallets/create', title: 'wallets.new' },
+  'wallets.edit': { path: '/wallets/edit', title: 'wallets.edit_wallet' },
+  wallets: { path: '/wallets', title: 'wallets.title' },
+  debts: { path: '/debts', title: 'debts.title' },
+  'debts.contacts': { path: '/debts/contacts', title: 'debts.contacts' },
   root: {
     path: '/',
     title: 'app.title',
@@ -107,6 +131,10 @@ export const routes: { [key in RouteKey]: Route } = {
     path: '/analytics/income-expenses',
     title: 'analytics.title',
   },
+  'analytics.categories.chart': {
+    path: '/analytics/categories/chart',
+    title: 'analytics.title',
+  },
   'analytics.categories': {
     path: '/analytics/categories',
     title: 'analytics.title',
@@ -147,6 +175,7 @@ export const routes: { [key in RouteKey]: Route } = {
     path: '/settings',
     title: 'settings.title',
   },
+  'settings.appearance': { path: '/settings/appearance', title: 'settings.appearance' },
   'settings.language': {
     path: '/settings/language',
     title: 'settings.select_language',

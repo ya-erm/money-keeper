@@ -5,6 +5,7 @@
   import { categoriesService } from '#lib/data/index.js';
   import type { Category, CategoryType } from '#lib/data/interfaces.js';
   import { translate } from '#lib/translate/index.js';
+  import { categoryIconColorsStore } from '#lib/categoryAppearance.js';
   import GridCircleItem from '#lib/ui/GridCircleItem.svelte';
   import ModalContainer from '#lib/ui/ModalContainer.svelte';
 
@@ -60,7 +61,7 @@
 
 <div class="flex-col gap-0.5" data-testId={testId}>
   <InputLabel testId={`${testId}.Label`} text={$translate('transactions.category')} />
-  <input name="categoryId" value={categoryId} class="hidden" readonly required />
+  <input type="hidden" name="categoryId" value={categoryId} readonly />
   <div bind:this={grid} class="grid" data-testId={`${testId}.Grid`} use:resizeObserver={{ onResize: getRowsNumber }}>
     {#each filteredItems as category (category.id)}
       <GridCircleItem
@@ -69,6 +70,7 @@
         testId={`${testId}.Item`}
         dataId={category.id}
         icon={category.icon || 'mdi:briefcase-outline'}
+        {...$categoryIconColorsStore?.get(category.id)}
         text={category.name}
       />
     {/each}
