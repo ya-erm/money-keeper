@@ -103,7 +103,7 @@
     tabindex={!onClick ? -1 : undefined}
     on:click={() => onClick?.(transaction)}
     use:longPress={() => onLongPress?.(transaction)}
-    class="flex gap-0.5 items-center justify-between"
+    class="items-center"
   >
     <div
       class="icon flex-center"
@@ -159,8 +159,8 @@
         </div>
       {/if}
     </div>
-    <div class="text flex-col flex-grow items-start">
-      <div class="header flex items-center">
+    <div class="text flex-col items-start">
+      <div class="header items-center" class:paired={isTransfer || !hideAccount}>
         {#if isTransfer}
           <span class="source" class:deleted={source.deleted}>{source.name}</span>
           <Icon name="mdi:chevron-right" size={1.25} />
@@ -227,7 +227,7 @@
         </div>
       {/if}
     </div>
-    <div class="flex-col items-end" class:category-share={categoryShare}>
+    <div class="flex-col items-end">
       {#if !!transaction.anotherCurrencyAmount && amountOverride === null}
         <span class="other-money-value">
           {formatMoney(transaction.anotherCurrencyAmount, { currency: transaction.anotherCurrency ?? undefined })}
@@ -279,6 +279,10 @@
     list-style: none;
   }
   button {
+    /* Reserve only the widest unbreakable amount or label, never their combined width. */
+    display: grid;
+    grid-template-columns: max-content minmax(0, 1fr) min-content;
+    column-gap: 0.25rem;
     padding: 0;
     font-size: 1rem;
     border-radius: 1rem;
@@ -308,13 +312,21 @@
     }
   }
   .header {
+    display: grid;
+    max-width: 100%;
     font-weight: 500;
+  }
+  .header.paired {
+    /* Tighten the space around the chevron before truncating either name. */
+    grid-template-columns: auto minmax(0.875rem, 1fr) auto;
+    justify-items: center;
   }
   .deleted {
     opacity: 0.5;
     text-decoration: line-through;
   }
   .icon {
+    margin-inline-end: 0.25rem;
     border-radius: 100%;
     background-color: var(--header-background-color);
     position: relative;
@@ -438,10 +450,6 @@
   .amount {
     white-space: nowrap;
   }
-  .category-share {
-    flex-shrink: 0;
-    max-width: 50%;
-  }
   .other-money-value {
     text-align: right;
     opacity: 0.8;
@@ -449,8 +457,7 @@
     color: var(--secondary-text-color);
   }
   .wallet-payment-total {
-    inline-size: min-content;
-    min-inline-size: 100%;
+    align-self: stretch;
   }
   .wallet-payment-total > span {
     white-space: nowrap;

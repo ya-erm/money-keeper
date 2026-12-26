@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.46.1 - 2026-12-26
+
+### Fixed
+
+- Operation titles and place names use the space up to the amounts. The arrow between names takes less room when space is tight, and wallet shares stay visible.
+
 ## 2.46.0 - 2026-12-20
 
 ### Added
