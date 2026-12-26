@@ -22,18 +22,18 @@
       <p>{$translate('accounts.estimate_term')}</p>
     {:else}
       <div class="result">
-        <span>{$translate(estimate.type === 'deposit' ? 'accounts.at_maturity' : 'accounts.monthly_income')}</span>
+        <span
+          >{estimate.type === 'deposit'
+            ? $translate('accounts.at_maturity', {
+                values: { months: estimate.displayMonths, days: estimate.displayDays },
+              })
+            : $translate('accounts.monthly_income')}</span
+        >
         <strong>{formatMoney(estimate.type === 'deposit' ? estimate.total : estimate.monthly, { currency })}</strong>
         <span>{[rateLabel, period].filter(Boolean).join(' · ')}</span>
       </div>
       <dl>
         {#if estimate.type === 'deposit'}
-          <dt>
-            {$translate('accounts.term_income', {
-              values: { months: estimate.displayMonths, days: estimate.displayDays },
-            })}
-          </dt>
-          <dd>{formatMoney(estimate.interest, { currency, withSign: true })}</dd>
           <dt>{$translate('accounts.monthly_income')}</dt>
           <dd>{formatMoney(estimate.monthly, { currency })}</dd>
         {/if}

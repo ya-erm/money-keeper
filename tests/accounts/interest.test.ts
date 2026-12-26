@@ -54,8 +54,9 @@ test('interest estimates on account cards use the visible balance and never expo
   await capture('deposit-card-390');
   await button('На полгода').click();
   await expect(dialog.locator('strong')).toHaveText('127 200 RUB');
-  await expect(dialog.locator('dt')).toHaveText(['Через 6 месяцев', 'За месяц', 'За год']);
-  await expect(dialog.locator('dd')).toHaveText(['+7 200 RUB', '1 200 RUB', '14 400 RUB']);
+  await expect(dialog.locator('.result > span').first()).toHaveText('Через 6 месяцев');
+  await expect(dialog.locator('dt')).toHaveText(['За месяц', 'За год']);
+  await expect(dialog.locator('dd')).toHaveText(['1 200 RUB', '14 400 RUB']);
   await expect(dialog).toContainText('01.01.2024 – 01.07.2024');
   await capture('deposit-390');
   await dialog.getByRole('button', { name: 'Закрыть' }).click();
@@ -115,7 +116,8 @@ for (const [end, label] of [
     );
     await openPathAsync(page, '/accounts?account-card=term');
     await page.getByRole('button', { name: /Расчёт дохода/ }).click();
-    await expect(page.getByRole('dialog').locator('dt').first()).toHaveText(label);
+    await expect(page.getByRole('dialog').locator('.result > span').first()).toHaveText(label);
+    await expect(page.getByRole('dialog').locator('dt')).toHaveText(['За месяц', 'За год']);
     await expect(page.getByRole('dialog')).not.toContainText(/365 дней|Срок —/);
     await page.mouse.move(0, 0);
     await page.screenshot({ path: info.outputPath(end + '.png'), animations: 'disabled' });

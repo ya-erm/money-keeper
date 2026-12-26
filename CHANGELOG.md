@@ -1,10 +1,10 @@
 # Changelog
 
-## 2.47.2 - 2026-12-26
+## 2.47.3 - 2026-12-26
 
 ### Added
 
-- Tap the rate on an account card to estimate monthly and yearly interest on deposits and savings. Deposits also show interest for the term without a redundant day-count note and the balance at maturity. Estimates stay hidden while the balance is hidden.
+- Tap the rate on an account card to estimate monthly and yearly interest on deposits and savings. Deposits show the term above the balance at maturity. Estimates stay hidden while the balance is hidden.
 
 ## 2.46.5 - 2026-12-26
 

@@ -142,7 +142,6 @@ export type Messages =
   | 'accounts.rate_summary'
   | 'accounts.estimate'
   | 'accounts.at_maturity'
-  | 'accounts.term_income'
   | 'accounts.monthly_income'
   | 'accounts.annual_income'
   | 'accounts.estimate_term'
