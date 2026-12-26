@@ -10,6 +10,7 @@
     iconColor?: string;
     shortLabel?: string;
     hidden: boolean;
+    unavailable?: boolean;
     children?: Slice[];
   };
 
@@ -129,14 +130,18 @@
     : grouped
       ? [...arcs(items, total, 102), ...arcs(children, total, 73)]
       : arcs(items, total, 96);
-  $: selected = selectedId === null ? undefined : current.get(selectedId);
+  $: selected =
+    selectedId === null
+      ? undefined
+      : (current.get(selectedId) ?? items.find((item) => item.id === selectedId && item.unavailable));
   $: related = new Set([
     selected?.id,
     ...(selected?.children?.map((child) => child.id) ?? []),
     items.find((item) => item.children?.some((child) => child.id === selectedId))?.id,
   ]);
   $: hidden = selected?.hidden ?? items.some((item) => item.hidden);
-  $: amount = formatMoney(selected?.value ?? total, { currency });
+  $: unavailable = selected ? selected.unavailable : !total && items.some((item) => item.unavailable);
+  $: amount = unavailable ? '—' : formatMoney(selected?.value ?? total, { currency });
   function toggle(id: string) {
     if (current.has(id)) onSelect(selectedId === id ? null : id);
   }
@@ -209,7 +214,7 @@
   {/each}
   <div class="center" class:withPeriod={!!$$slots.period} aria-live="polite">
     <slot name="period" />
-    {#if !$$slots.label}<span class="name">{selected?.name ?? label}</span>{/if}
+    {#if !$$slots.label && selected}<span class="name">{selected.name}</span>{/if}
     <strong class:compact={amount.length > 12 && !hidden}
       >{#if hidden}<HiddenMoney {currency} size="sm" />{:else}{amount}{/if}</strong
     >

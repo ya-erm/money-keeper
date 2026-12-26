@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { conversionRates } from '#lib/currencies/conversionRates.js';
   import RingChart from '../RingChart.svelte';
   import { localAccountBalancesHidden } from '#lib/accountBalanceVisibility.js';
   import { analyticsBalancesVisibilityMode } from '../store';
@@ -8,7 +9,6 @@
   import {
     accountsStore,
     settingsStore,
-    currencyRatesStore,
     groupingsStore,
     memberSettingsStore,
     membersService,
@@ -18,7 +18,7 @@
   import Button from '@ya-erm/svelte-ui/Button';
 
   import SubScreen from '#lib/ui/layout/SubScreen.svelte';
-  import { findRate, hasHiddenBalanceAccount } from '#lib/utils/index.js';
+  import { hasHiddenBalanceAccount } from '#lib/utils/index.js';
 
   import AccountsTableTable from './AccountsAnalyticsTable.svelte';
   import AddGroupingButton from './groupings/AddGroupingButton.svelte';
@@ -32,14 +32,11 @@
 
   export let circular = false;
 
-  $: currencyRates = $currencyRatesStore ?? [];
   $: accounts = $accountsStore ?? [];
   $: groupings = $groupingsStore ?? [];
   $: settings = $memberSettingsStore;
 
-  $: mainCurrency = settings?.currency ?? 'USD';
-
-  $: findRateFn = (currency: string) => findRate(currencyRates, mainCurrency, currency);
+  $: ({ mainCurrency, getRate } = $conversionRates);
 
   const colors = ['#fd7f6f', '#7eb0d5', '#b2e061', '#bd7ebe', '#ffb55a', '#ffee65', '#beb9db', '#fdcce5', '#8bd3c7'];
 
@@ -53,7 +50,7 @@
     acc[account.id] = {
       account,
       balance,
-      ratedBalance: findRateFn(account.currency) * balance,
+      ratedBalance: getRate(account.currency) * balance,
       color: account.color ?? colors[i % colors.length],
     };
     return acc;
@@ -131,9 +128,9 @@
       {selectedId}
       onSelect={(id) => (selectedId = id)}
     />
-    {#if hasNegative}<p>{$translate('analytics.positive_note')}</p>{:else if !slices.some((item) => item.value > 0)}<p>
-        {$translate('analytics.cards.accounts.no_balances')}
-      </p>{/if}
+    {#if !hasNegative && !slices.some((item) => item.value > 0)}
+      <p>{$translate('analytics.cards.accounts.no_balances')}</p>
+    {/if}
   </div>
 {:else}
   {#if grouping}

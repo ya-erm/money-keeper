@@ -1,6 +1,6 @@
 {
   "name": "money-keeper",
-  "version": "2.46.1",
+  "version": "2.46.4",
   "private": true,
   "scripts": {
     "dev": "vite dev",
@@ -55,7 +55,7 @@
     "svelte-preprocess": "^6.0.5",
     "tslib": "^2.8.1",
     "typescript": "^6.0.3",
-    "vite": "^8.3.5",
+    "vite": "^8.3.7",
     "vitest": "^5.0.5"
   },
   "dependencies": {

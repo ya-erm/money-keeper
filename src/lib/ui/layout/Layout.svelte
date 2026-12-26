@@ -18,7 +18,9 @@
 
 <main class:panel class:wide>
   <div class="content">
-    <Header {title} {onBack} {leftSlot} {rightSlot} {rightSlotProps} closable={panel} />
+    <Header {title} {onBack} {leftSlot} {rightSlot} {rightSlotProps} closable={panel}>
+      <slot name="left" slot="left" />
+    </Header>
     <div class="page">
       <slot />
     </div>
