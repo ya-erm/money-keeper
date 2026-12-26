@@ -10,7 +10,6 @@
   export let estimate: NonNullable<ReturnType<typeof estimateInterest>>;
   export let rateLabel: string;
   export let period: string;
-  export let balance: number;
   export let currency: string;
   export let onClose: () => void;
 </script>
@@ -28,15 +27,13 @@
         <span>{[rateLabel, period].filter(Boolean).join(' · ')}</span>
       </div>
       <dl>
-        <dt>{$translate('accounts.current_balance')}</dt>
-        <dd>{formatMoney(balance, { currency })}</dd>
         {#if estimate.type === 'deposit'}
           <dt>{$translate('accounts.term_income')}</dt>
           <dd>{formatMoney(estimate.interest, { currency, withSign: true })}</dd>
           <dt>{$translate('accounts.monthly_income')}</dt>
           <dd>{formatMoney(estimate.monthly, { currency })}</dd>
         {/if}
-        <dt>{$translate(estimate.type === 'deposit' ? 'accounts.annualized_income' : 'accounts.annual_income')}</dt>
+        <dt>{$translate('accounts.annual_income')}</dt>
         <dd>{formatMoney(estimate.annual, { currency })}</dd>
       </dl>
       {#if estimate.type === 'deposit' && estimate.days}

@@ -5,6 +5,7 @@
     sum: number;
     percent: number;
     hideAmount: boolean;
+    unavailable?: boolean;
     color?: string;
     muted?: boolean;
   };
@@ -42,9 +43,13 @@
         </div>
         <div class="values">
           <span>
-            {#if row.hideAmount}<HiddenMoney {currency} />{:else}{formatMoney(row.sum, { currency })}{/if}
+            {#if row.hideAmount}<HiddenMoney {currency} />{:else if row.unavailable}—{:else}{formatMoney(row.sum, {
+                currency,
+              })}{/if}
           </span>
-          <span class="percentage">{formatMoney(row.percent, { maxPrecision: row.percent > 10 ? 0 : 1 })}%</span>
+          <span class="percentage"
+            >{row.unavailable ? '—' : `${formatMoney(row.percent, { maxPrecision: row.percent > 10 ? 0 : 1 })}%`}</span
+          >
         </div>
       </li>
     {/each}

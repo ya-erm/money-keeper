@@ -1,18 +1,18 @@
 <script lang="ts">
+  import { conversionRates } from '#lib/currencies/conversionRates.js';
   import { page } from '#lib/page.js';
 
   import Input from '@ya-erm/svelte-ui/Input';
 
   import CurrencyIcon from '#lib/currencies/CurrencyIcon.svelte';
-  import { currencyRatesStore, memberSettingsStore } from '#lib/data/index.js';
+  import { currencyRatesStore } from '#lib/data/index.js';
   import type { CurrencyRate } from '#lib/data/interfaces.js';
   import { translate } from '#lib/translate/index.js';
-  import { deleteSearchParam, findRate, getSearchParam, groupByKeyToMap } from '#lib/utils/index.js';
+  import { deleteSearchParam, getSearchParam, groupByKeyToMap } from '#lib/utils/index.js';
 
   import CurrencyRateModal from './CurrencyRateModal.svelte';
 
   $: currencyRates = $currencyRatesStore;
-  $: settings = $memberSettingsStore;
 
   let selectedItem: CurrencyRate | null = null;
   let opened = false;
@@ -43,14 +43,14 @@
   $: currencyKeys = Array.from(currencyRateByCurrency.keys());
   $: currencyKeys.forEach((currency) => {
     currencyRateByCurrency.get(currency)?.sort((a, b) => {
-      const aRate = findRate(currencyRates, settings?.currency ?? undefined, a.cur2);
-      const bRate = findRate(currencyRates, settings?.currency ?? undefined, b.cur2);
+      const aRate = $conversionRates.getRate(a.cur2);
+      const bRate = $conversionRates.getRate(b.cur2);
       return bRate - aRate;
     });
   });
   $: currenciesGroups = currencyKeys.sort((a, b) => {
-    const aRate = findRate(currencyRates, settings?.currency ?? undefined, a);
-    const bRate = findRate(currencyRates, settings?.currency ?? undefined, b);
+    const aRate = $conversionRates.getRate(a);
+    const bRate = $conversionRates.getRate(b);
     return bRate - aRate;
   });
 </script>

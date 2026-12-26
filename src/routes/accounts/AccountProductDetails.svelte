@@ -48,8 +48,8 @@
           {rateLabel}
           <Icon name="mdi:information-outline" size={1.125} color="var(--active-color)" />
         </button>
-        {#if opened && balance !== null}
-          <InterestEstimate {estimate} {rateLabel} {period} {balance} {currency} onClose={() => (opened = false)} />
+        {#if opened}
+          <InterestEstimate {estimate} {rateLabel} {period} {currency} onClose={() => (opened = false)} />
         {/if}
       {:else}
         <div>{rateLabel}</div>

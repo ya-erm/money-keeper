@@ -34,6 +34,8 @@
             <HeaderButton icon="mdi:close" label={$translate('common.close')} onClick={onBack} />
           </span>
         {/if}
+      {:else}
+        <slot name="left" />
       {/if}
     </div>
     <div class="flex-grow flex-col flex-center">

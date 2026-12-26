@@ -1,5 +1,5 @@
 <script lang="ts">
-  import '../../static/styles.css';
+  import '../styles.css';
   import { afterNavigate } from '$app/navigation';
 
   import { browser, dev } from '$app/env';

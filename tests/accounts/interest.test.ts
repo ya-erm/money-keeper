@@ -54,13 +54,8 @@ test('interest estimates on account cards use the visible balance and never expo
   await capture('deposit-card-390');
   await button('На полгода').click();
   await expect(dialog.locator('strong')).toHaveText('127 200 RUB');
-  await expect(dialog.locator('dt')).toHaveText([
-    'Текущая сумма',
-    'Проценты за срок',
-    'В среднем за месяц',
-    'В пересчёте на год',
-  ]);
-  await expect(dialog.locator('dd')).toHaveText(['120 000 RUB', '+7 200 RUB', '1 200 RUB', '14 400 RUB']);
+  await expect(dialog.locator('dt')).toHaveText(['Проценты за срок', 'За месяц', 'За год']);
+  await expect(dialog.locator('dd')).toHaveText(['+7 200 RUB', '1 200 RUB', '14 400 RUB']);
   await expect(dialog).toContainText('01.01.2024 – 01.07.2024');
   await capture('deposit-390');
   await dialog.getByRole('button', { name: 'Закрыть' }).click();
@@ -76,7 +71,9 @@ test('interest estimates on account cards use the visible balance and never expo
   await expect(button('Резерв')).toBeInViewport();
   await button('Резерв').click();
   await expect(dialog.locator('strong')).toHaveText('75 EUR');
-  await expect(dialog.locator('dd')).toHaveText(['12 000 EUR', '900 EUR']);
+  await expect(dialog).toContainText('За месяц');
+  await expect(dialog.locator('dt')).toHaveText('За год');
+  await expect(dialog.locator('dd')).toHaveText('900 EUR');
   await capture('savings-390');
   await page.emulateMedia({ colorScheme: 'dark' });
   await page.setViewportSize({ width: 320, height: 680 });
