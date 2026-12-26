@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.48.3 - 2026-12-26
+
+- Nano (XNO) is available in the cryptocurrency picker with its own icon.
+
 ## 2.48.2 - 2026-12-26
 
 - Participants and debt contacts can choose initials, an icon or a photo with a custom background. Photos are cropped to 512 × 512 and stored privately as WebP at quality 95.

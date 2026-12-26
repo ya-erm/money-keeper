@@ -12,6 +12,7 @@ const cryptoCurrencies: Record<string, [string, string]> = {
   LTC: ['Litecoin', 'Ł'],
   BCH: ['Bitcoin Cash', 'BCH'],
   SOL: ['Solana', 'SOL'],
+  XNO: ['Nano', 'XNO'],
   TON: ['Toncoin', 'TON'],
   USDT: ['Tether', '₮'],
   USDC: ['USD Coin', 'USDC'],

@@ -27,6 +27,14 @@ describe('currency directory', () => {
     }
   });
 
+  it('offers Nano as a cryptocurrency and preserves custom XNO details', () => {
+    const nano = currencyDirectory('ru-RU', [], []).find(({ code }) => code === 'XNO');
+    expect(nano).toMatchObject({ name: 'Nano', symbol: 'XNO', crypto: true, flag: '' });
+    const custom = { code: 'XNO', name: 'My Nano', symbol: 'Ӿ' };
+    const matches = currencyDirectory('en', [custom], ['XNO']).filter(({ code }) => code === 'XNO');
+    expect(matches).toEqual([expect.objectContaining({ ...custom, crypto: true })]);
+  });
+
   it('keeps existing codes intact and includes custom and crypto codes', () => {
     const directory = currencyDirectory('en', [{ code: '1COIN', name: 'Test Coin', symbol: '✦' }], ['btc', 'local']);
     expect(directory).toContainEqual(expect.objectContaining({ code: 'btc', symbol: '₿', crypto: true }));
