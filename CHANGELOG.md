@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.46.1 - 2026-12-26
+
+### Fixed
+
+- Analytics now refreshes when exchange rates load. When a rate is missing, category totals show a dash instead of a false zero. You can set the missing rate directly in analytics.
+
 ## 2.46.0 - 2026-12-20
 
 ### Added

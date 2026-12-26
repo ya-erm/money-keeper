@@ -223,6 +223,9 @@ export const enDict: Dictionary = {
   'analytics.bars': 'Show bars',
   'analytics.lines': 'Show lines',
   'analytics.title': 'Analytics',
+  'analytics.missing_rates':
+    'Totals exclude transactions with missing rates. Check the account currency or set a rate.',
+  'analytics.set_rate': 'Set rate',
   'analytics.cards.categories': 'By category',
   'analytics.cards.accounts': 'Account list',
   'analytics.cards.balance': 'Total balance',
@@ -533,6 +536,7 @@ export const enDict: Dictionary = {
   'currency_rates.currency1': 'Currency 1',
   'currency_rates.currency2': 'Currency 2',
   'currency_rates.rate': 'Rate',
+  'currency_rates.unavailable': 'Could not load the exchange rate. Enter it manually.',
   'currency_rates.delete_currency_rate': 'Delete currency rate',
   'currency_rates.delete_currency_rate_success': 'Currency rate was deleted',
   'currency_rates.delete_currency_rate_failure': 'Failed to delete currency rate',

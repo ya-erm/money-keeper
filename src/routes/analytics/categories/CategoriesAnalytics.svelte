@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { conversionRates } from '#lib/currencies/conversionRates.js';
   import { cubicInOut } from 'svelte/easing';
   import { slide } from 'svelte/transition';
   import dayjs, { type Dayjs } from 'dayjs';
@@ -9,23 +10,11 @@
   import { localAccountBalancesHidden } from '#lib/accountBalanceVisibility.js';
   import type { CategoryWalletFilter } from '#lib/data/interfaces.js';
 
-  import {
-    categoriesStore,
-    currencyRatesStore,
-    memberSettingsStore,
-    operationsStore,
-    settingsStore,
-  } from '#lib/data/index.js';
+  import { categoriesStore, operationsStore, settingsStore } from '#lib/data/index.js';
   import { translate } from '#lib/translate/index.js';
   import Icon from '@ya-erm/svelte-ui/Icon';
   import HiddenMoney from '#lib/ui/HiddenMoney.svelte';
-  import {
-    findRate,
-    formatMoney,
-    groupBySelector,
-    hasHiddenBalanceAccount,
-    isBalanceHidden,
-  } from '#lib/utils/index.js';
+  import { formatMoney, groupBySelector, hasHiddenBalanceAccount, isBalanceHidden } from '#lib/utils/index.js';
 
   import TransactionList from '../../transactions/TransactionList.svelte';
 
@@ -38,6 +27,7 @@
   import { splitWalletAmount, walletDistribution, type WalletOption } from '#lib/wallets/distribution.js';
 
   import RingChart from '../RingChart.svelte';
+  import MissingRates from '../MissingRates.svelte';
   export let circular = false;
   export let walletsEnabled: boolean;
   export let options: WalletOption[];
@@ -50,11 +40,9 @@
   };
 
   $: categories = $categoriesStore;
-  $: currencyRates = $currencyRatesStore;
-  $: settings = $memberSettingsStore;
   $: transactions = $operationsStore;
 
-  $: mainCurrency = settings?.currency ?? 'USD';
+  $: ({ mainCurrency, getRate } = $conversionRates);
   $: balancesHidden = $settingsStore.hideBalances ?? false;
 
   let selectedCategoryId: string | null = null;
@@ -86,8 +74,6 @@
       handleDateChange({ startDate: month.add(dx < 0 ? 1 : -1, 'month') });
   }
 
-  $: findRateFn = (currency: string) => findRate(currencyRates, mainCurrency, currency);
-
   $: periodTransactions = transactions.filter((t) => {
     const time = dayjs(t.date).valueOf();
     return time >= startDate.valueOf() && time <= endDate.valueOf() && categoryGroupId(t) !== null;
@@ -103,9 +89,7 @@
     periodTransactions.map((transaction) => {
       const accountAmount = personalAmount(transaction);
       const signedRate =
-        accountAmount === 0
-          ? 0
-          : (transaction.category.type === 'IN' ? 1 : -1) * findRateFn(transaction.account.currency);
+        accountAmount === 0 ? 0 : (transaction.category.type === 'IN' ? 1 : -1) * getRate(transaction.account.currency);
       const fullAmount = accountAmount * signedRate;
       const needsWalletDetails = walletsEnabled && categoryGroupId(transaction) === selectedCategoryId;
       if (!selectedWalletIds && !showDistribution && !needsWalletDetails) {
@@ -130,6 +114,10 @@
     }),
   );
   $: filteredTransactions = periodTransactions.filter((transaction) => !analyticsAmounts.get(transaction.id)?.excluded);
+  $: missingRate = (id: string) => {
+    const amounts = analyticsAmounts.get(id);
+    return !!amounts?.accountAmount && amounts.sum === 0;
+  };
 
   $: transactionsByCategories = groupBySelector(filteredTransactions, (transaction) => categoryGroupId(transaction)!);
   $: groups = Object.entries(transactionsByCategories)
@@ -164,6 +152,7 @@
           $localAccountBalancesHidden,
         ),
         sum,
+        unavailable: !sum && !!transactions?.some((t) => missingRate(t.id)),
         walletAmounts,
         hiddenWalletIds,
         distribution: walletAmounts.size ? walletDistribution(walletAmounts, options) : [],
@@ -187,6 +176,7 @@
           name: group.comment ?? $translate('analytics.categories.no_comment'),
           muted: !group.comment,
           sum: group.sum,
+          unavailable: !group.sum && group.transactions.some((t) => missingRate(t.id)),
           percent: category.sum ? (100 * Math.abs(group.sum)) / Math.abs(category.sum) : 0,
           hideAmount: amountHidden(
             hasHiddenBalanceAccount(
@@ -235,6 +225,7 @@
           ? $translate('system.category.debt_out')
           : (group.category?.name ?? group.categoryId),
       value: Math.abs(group.sum),
+      unavailable: group.unavailable,
       icon: group.category?.icon || 'mdi:folder-outline',
       hidden: amountHidden(group.hasHiddenBalanceAccount),
       color,
@@ -315,6 +306,11 @@
     <MonthSelect {startDate} {endDate} onChange={handleDateChange} />
   {/if}
 
+  <MissingRates
+    currencies={filteredTransactions
+      .filter((t) => (!circular || t.category.type === direction) && missingRate(t.id))
+      .map((t) => t.account.currency)}
+  />
   <div class="summary-by-categories">
     <ul class="list" bind:this={list}>
       {#each circular ? chartGroups : groups as group (group.categoryId)}
@@ -379,11 +375,17 @@
                 <span class="amount">
                   {#if amountHidden(group.hasHiddenBalanceAccount)}
                     <HiddenMoney currency={mainCurrency} />
+                  {:else if group.unavailable}
+                    —
                   {:else}
                     {formatMoney(group.sum, { currency: mainCurrency })}
                   {/if}
                 </span>
-                <span class="percentage">{formatPercent(getGroupPercentage(group, incomingTotal, outgoingTotal))}</span>
+                <span class="percentage"
+                  >{group.unavailable
+                    ? '—'
+                    : formatPercent(getGroupPercentage(group, incomingTotal, outgoingTotal))}</span
+                >
               </div>
               {#if circular}
                 {@render distributionBar()}
@@ -409,6 +411,8 @@
           <div>
             {#if totalsHidden}
               <HiddenMoney currency={mainCurrency} />
+            {:else if !incomingTotal && groups.some((g) => g.category?.type === 'IN' && g.unavailable)}
+              —
             {:else}
               {formatMoney(incomingTotal, { currency: mainCurrency })}
             {/if}
@@ -417,6 +421,8 @@
           <div>
             {#if totalsHidden}
               <HiddenMoney currency={mainCurrency} />
+            {:else if !outgoingTotal && groups.some((g) => g.category?.type === 'OUT' && g.unavailable)}
+              —
             {:else}
               {formatMoney(-outgoingTotal, { currency: mainCurrency })}
             {/if}

@@ -1,7 +1,7 @@
 <script lang="ts">
   import Icon from '@ya-erm/svelte-ui/Icon';
 
-  import { settingsStore } from '#lib/data/index.js';
+  import { operationsStore, settingsStore } from '#lib/data/index.js';
   import { route } from '#lib/routes.js';
   import { translate } from '#lib/translate/index.js';
   import type { Messages } from '#lib/translate/types.js';
@@ -11,6 +11,7 @@
   import BalanceCardPreview from './BalanceCardPreview.svelte';
   import CategoriesCardPreview from './CategoriesCardPreview.svelte';
   import IncomeExpensesCardPreview from './IncomeExpensesCardPreview.svelte';
+  import MissingRates from './MissingRates.svelte';
 
   type AnalyticsCard = {
     title: Messages;
@@ -52,6 +53,7 @@
 
 <Layout title={$translate('analytics.title')}>
   <nav class="analytics-grid card-gap" aria-label={$translate('analytics.title')}>
+    <MissingRates currencies={$operationsStore.filter((t) => t.amount).map((t) => t.account.currency)} />
     {#each cards as card (card.href)}
       <a class="analytics-card" href={card.href} aria-label={$translate(card.title)}>
         <div class="card-header">

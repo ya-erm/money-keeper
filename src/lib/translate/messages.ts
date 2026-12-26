@@ -188,6 +188,8 @@ export type Messages =
   | 'analytics.bars'
   | 'analytics.lines'
   | 'analytics.title'
+  | 'analytics.missing_rates'
+  | 'analytics.set_rate'
   | 'analytics.cards.categories'
   | 'analytics.cards.accounts'
   | 'analytics.cards.balance'
@@ -503,6 +505,7 @@ export type Messages =
   | 'system.category.transfer_in'
   // Currency rates
   | 'currency_rates.title'
+  | 'currency_rates.unavailable'
   | 'known_places.add'
   | 'known_places.empty'
   | 'known_places.description'
