@@ -18,6 +18,26 @@ function transaction(overrides: Partial<Transaction> = {}): Transaction {
 }
 
 describe('reduceJournal', () => {
+  it('preserves the workspace currency and explicit resets through compaction', () => {
+    const legacy = reduceJournal([]);
+    expect(legacy).not.toHaveProperty('currency');
+    const snapshot = reduceJournal([
+      { order: 1, data: { snapshot: legacy } },
+      { order: 2, data: { currency: 'RSD' } },
+      { order: 3, data: { participant: { id: 'alex', name: 'Alex', currency: 'EUR' } } },
+    ]);
+    expect(snapshot.currency).toBe('RSD');
+    expect(snapshot.participants?.[0].currency).toBe('EUR');
+    expect(countSnapshotEntities(snapshot)).toBe(1);
+    expect(reduceJournal([{ order: 3, data: { snapshot } }]).currency).toBe('RSD');
+    const cleared = reduceJournal([
+      { order: 4, data: { currency: null } },
+      { order: 3, data: { snapshot } },
+    ]);
+    expect(cleared.currency).toBeNull();
+    expect(reduceJournal([{ order: 4, data: { snapshot: cleared } }]).currency).toBeNull();
+  });
+
   it('preserves participant avatar preferences through journal compaction and JSON backups', () => {
     const participant = {
       id: 'alex',

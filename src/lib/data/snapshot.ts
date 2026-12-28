@@ -20,6 +20,7 @@ import type {
  * The shape matches the JSON export of the import/export page.
  */
 export type Snapshot = {
+  currency?: string | null;
   walletsEnabled?: boolean;
   participants?: Participant[];
   virtualWallets?: VirtualWallet[];
@@ -42,13 +43,14 @@ export type Snapshot = {
 
 export type SnapshotEntityKey = Exclude<
   keyof Snapshot,
-  'accountsOrder' | 'categoriesInOrder' | 'categoriesOutOrder' | 'knownPlaces' | 'walletsEnabled'
+  'accountsOrder' | 'categoriesInOrder' | 'categoriesOutOrder' | 'knownPlaces' | 'walletsEnabled' | 'currency'
 >;
 
 type SnapshotEntity = NonNullable<Snapshot[SnapshotEntityKey]>[number];
 
 /** Map from journal operation key to snapshot collection */
 const ENTITY_KEYS: { [key in keyof JournalOperation]: SnapshotEntityKey | 'setting' | 'snapshot' } = {
+  currency: 'setting',
   walletsEnabled: 'setting',
   participant: 'participants',
   virtualWallet: 'virtualWallets',
@@ -159,16 +161,13 @@ export function reduceJournal(
   const maps = new Map<SnapshotEntityKey, Map<string, SnapshotEntity>>();
   SNAPSHOT_ENTITY_KEYS.forEach((key) => maps.set(key, new Map()));
 
-  const settings: Pick<
-    Snapshot,
-    'accountsOrder' | 'categoriesInOrder' | 'categoriesOutOrder' | 'knownPlaces' | 'walletsEnabled'
-  > = {};
+  const settings: Omit<Snapshot, SnapshotEntityKey> = {};
 
   const sorted = [...items].sort((a, b) => a.order - b.order);
 
   for (const item of sorted) {
     for (const [key, value] of Object.entries(item.data)) {
-      if (value === undefined || value === null) continue;
+      if (value === undefined || (value === null && key !== 'currency')) continue;
       const target = ENTITY_KEYS[key as keyof JournalOperation];
       if (!target) {
         throw new UnknownJournalKeyError(key, item.order);
@@ -186,6 +185,7 @@ export function reduceJournal(
         delete settings.categoriesOutOrder;
         delete settings.knownPlaces;
         delete settings.walletsEnabled;
+        if (snapshot.currency !== undefined) settings.currency = snapshot.currency;
         if (snapshot.walletsEnabled !== undefined) settings.walletsEnabled = snapshot.walletsEnabled;
         if (snapshot.accountsOrder) settings.accountsOrder = snapshot.accountsOrder;
         if (snapshot.categoriesInOrder) settings.categoriesInOrder = snapshot.categoriesInOrder;
@@ -210,13 +210,7 @@ export function reduceJournal(
     (snapshot[key] as SnapshotEntity[]) = keepDeleted ? entities : entities.filter((entity) => !entity.deleted);
   }
 
-  if (settings.accountsOrder) snapshot.accountsOrder = settings.accountsOrder;
-  if (settings.categoriesInOrder) snapshot.categoriesInOrder = settings.categoriesInOrder;
-  if (settings.categoriesOutOrder) snapshot.categoriesOutOrder = settings.categoriesOutOrder;
-  if (settings.knownPlaces) snapshot.knownPlaces = settings.knownPlaces;
-  if (settings.walletsEnabled !== undefined) snapshot.walletsEnabled = settings.walletsEnabled;
-
-  return snapshot;
+  return { ...snapshot, ...settings };
 }
 
 /** Count entities in a snapshot */

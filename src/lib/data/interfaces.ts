@@ -35,6 +35,8 @@ export type MemberSettings = {
   walletsEnabled?: boolean;
   syncNumber: number;
   currency?: string | null;
+  /** The workspace currency has been received from or queued for the journal. */
+  currencySynced?: boolean;
   encryption?: EncryptionVersion;
   accountsOrder?: string[];
   categoriesInOrder?: string[];
@@ -62,6 +64,8 @@ export type JournalItem = {
 };
 
 export type JournalOperation = {
+  /** null clears the workspace currency, absence leaves it unchanged. */
+  currency?: string | null;
   walletsEnabled?: boolean;
   participant?: Participant;
   virtualWallet?: VirtualWallet;

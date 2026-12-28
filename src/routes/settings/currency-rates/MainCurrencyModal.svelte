@@ -21,7 +21,7 @@
         if (!current) throw new Error('Participant is no longer available');
         await participantsService.save({ ...current, currency });
       } else {
-        await membersService.updateSettings({ currency });
+        await membersService.updateCurrency(currency || null);
       }
       opened = false;
     } catch {

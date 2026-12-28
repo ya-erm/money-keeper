@@ -96,7 +96,13 @@ test('API tokens are the last account setting for signed-in users only', async (
     const tx = db.transaction(['members', 'globalSettings', 'memberSettings'], 'readwrite');
     tx.objectStore('members').put({ uuid: owner, login: 'demo', publicKey: '', privateKey: '' });
     tx.objectStore('globalSettings').put({ id: 'global', selectedMember: owner });
-    tx.objectStore('memberSettings').put({ owner, syncNumber: 0, encryption: 'none', currency: 'EUR' });
+    tx.objectStore('memberSettings').put({
+      owner,
+      syncNumber: 0,
+      encryption: 'none',
+      currency: 'EUR',
+      currencySynced: true,
+    });
     await new Promise<void>((resolve, reject) => {
       tx.oncomplete = () => resolve();
       tx.onabort = () => reject(tx.error);

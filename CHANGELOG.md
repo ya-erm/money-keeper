@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.50.0 - 2026-12-28
+
+### Added
+
+- The main currency now syncs across devices. The first device to sync an existing preference sets the workspace currency. Individual participant currencies still take priority.
+
 ## 2.49.2 - 2026-12-28
 
 ### Fixed

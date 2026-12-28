@@ -120,6 +120,16 @@ export class MembersService implements Initialisable, JournalSubscriber {
     await this.updateSettings({ walletsEnabled });
   }
 
+  async updateCurrency(currency: string | null) {
+    if (this.isGuest) {
+      await this.updateSettings({ currency });
+      return;
+    }
+    await journalService.addOperationToQueue({ currency }, { upload: false });
+    await this.updateSettings({ currency, currencySynced: true });
+    void journalService.tryUploadQueue();
+  }
+
   /** Delete member */
   async deleteMember(member: Member) {
     const db = await useDB();
@@ -140,18 +150,20 @@ export class MembersService implements Initialisable, JournalSubscriber {
 
   /** Apply journal updates and optional save to DB */
   async applyChanges(changes: JournalItem[], saveToDB: boolean) {
-    const mergedSettings: Pick<
-      MemberSettings,
-      'accountsOrder' | 'categoriesInOrder' | 'categoriesOutOrder' | 'knownPlaces' | 'walletsEnabled'
-    > = {};
+    const mergedSettings: Partial<MemberSettings> = {};
     for (const { data } of changes) {
       if (data.snapshot) {
-        // Snapshot replaces all settings before it
+        // Older snapshots have no currency. Preserve the device preference until migration.
         mergedSettings.accountsOrder = data.snapshot.accountsOrder ?? [];
         mergedSettings.categoriesInOrder = data.snapshot.categoriesInOrder ?? [];
         mergedSettings.categoriesOutOrder = data.snapshot.categoriesOutOrder ?? [];
         mergedSettings.knownPlaces = data.snapshot.knownPlaces ?? [];
         mergedSettings.walletsEnabled = data.snapshot.walletsEnabled ?? false;
+      }
+      const currency = data.currency !== undefined ? data.currency : data.snapshot?.currency;
+      if (currency !== undefined) {
+        mergedSettings.currency = currency;
+        mergedSettings.currencySynced = true;
       }
       if (data.accountsOrder) mergedSettings.accountsOrder = data.accountsOrder;
       if (data.categoriesInOrder) mergedSettings.categoriesInOrder = data.categoriesInOrder;
@@ -189,9 +201,7 @@ export class MembersService implements Initialisable, JournalSubscriber {
     }
     const db = await useDB();
     const settings = await db.get('memberSettings', this.selectedMember.uuid);
-    if (settings) {
-      this._selectedMemberSettings.set(settings);
-    }
+    this._selectedMemberSettings.set(settings ?? null);
   }
 
   /* Update settings in memory */

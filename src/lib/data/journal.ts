@@ -123,10 +123,7 @@ export class JournalService implements Initialisable {
 
       await this.applyFetchedUpdates();
 
-      if (this.queue.length > 0) {
-        logger.log('Upload queue to server');
-        await this.tryUploadQueueInternal(true);
-      }
+      await this.tryUploadQueueInternal(true, this.legacyCurrency);
     });
   }
 
@@ -248,8 +245,14 @@ export class JournalService implements Initialisable {
     return item;
   }
 
+  /** Only consider a local preference after successfully downloading the journal. */
+  private get legacyCurrency() {
+    const settings = membersService.selectedMemberSettings;
+    return settings?.currencySynced ? undefined : settings?.currency || undefined;
+  }
+
   /** Upload queue to the server */
-  private async _uploadQueue() {
+  private async _uploadQueue(legacyCurrency?: string) {
     if (membersService.isGuest) {
       logger.debug('Uploading queue: skipped (guest mode)');
       return;
@@ -278,12 +281,17 @@ export class JournalService implements Initialisable {
       }
       return [...this.queue];
     });
-    if (!batch.length) return;
-
+    // Keep the migration out of the persistent queue so a concurrent choice wins on retry.
+    const migration =
+      legacyCurrency && !batch.some((item) => item.data.currency !== undefined)
+        ? { order: (batch.at(-1)?.order ?? this.syncNumber) + 1, data: { currency: legacyCurrency } }
+        : null;
+    const outgoing = migration ? [...batch, migration] : batch;
+    if (!outgoing.length) return;
     const encryption = membersService.selectedMemberSettings?.encryption ?? 'none';
 
     const items = await Promise.all(
-      batch.map(async (item) => {
+      outgoing.map(async (item) => {
         const json = JSON.stringify(item.data);
         switch (encryption) {
           case 'none':
@@ -317,8 +325,9 @@ export class JournalService implements Initialisable {
       await Promise.all([...batch.map((item) => tx.store.delete([owner, item.order])), tx.done]);
       const acknowledged = new Set(batch);
       this._queue.update((queue) => queue.filter((item) => !acknowledged.has(item)));
+      if (migration) await membersService.updateSettings({ currencySynced: true });
       // The response may include newer writes from another device that we have not downloaded.
-      await this.advanceSyncNumber(batch[batch.length - 1].order);
+      await this.advanceSyncNumber(outgoing[outgoing.length - 1].order);
     });
     logger.log('Queue batch uploaded successfully.', 'New sync number:', this.syncNumber);
   }
@@ -328,11 +337,11 @@ export class JournalService implements Initialisable {
     return this.runSync(() => this.performUpload());
   }
 
-  private async performUpload() {
+  private async performUpload(legacyCurrency?: string) {
     try {
-      if (this.queue.length > 0) {
+      if (this.queue.length > 0 || legacyCurrency) {
         this._state.set('uploading');
-        await this._uploadQueue();
+        await this._uploadQueue(legacyCurrency);
       }
     } catch (e) {
       logger.error('Failed to upload queue', e);
@@ -350,16 +359,16 @@ export class JournalService implements Initialisable {
     return this.runSync(() => this.tryUploadQueueInternal(retryOnConflict));
   }
 
-  private async tryUploadQueueInternal(retryOnConflict: boolean) {
+  private async tryUploadQueueInternal(retryOnConflict: boolean, legacyCurrency?: string) {
     try {
-      await this.performUpload();
+      await this.performUpload(legacyCurrency);
     } catch (e) {
       const cause = e instanceof Error ? e.cause : undefined;
       if (retryOnConflict && isApiError(cause) && cause.status === 409) {
         logger.log('Journal order conflict, fetch updates and retry upload');
         if (!(await this.tryFetchUpdates())) return;
         await this.applyFetchedUpdates();
-        await this.tryUploadQueueInternal(false);
+        await this.tryUploadQueueInternal(false, this.legacyCurrency);
       }
     }
   }
