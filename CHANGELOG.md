@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.49.1 - 2026-12-28
+
+### Fixed
+
+- The Total balance and Income / Expenses charts now include the current month. Previous months remain visible even before the first transaction of a new month.
+
 ## 2.49.0 - 2026-12-26
 
 ### Changed

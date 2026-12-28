@@ -4,10 +4,11 @@
   import { localAccountBalancesHidden } from '#lib/accountBalanceVisibility.js';
 
   import { operationsStore, settingsStore } from '#lib/data/index.js';
-  import { activeLocale, translate } from '#lib/translate/index.js';
+  import { translate } from '#lib/translate/index.js';
   import { formatMoney } from '#lib/utils/index.js';
 
   import { getIncomeExpensesPreview, getNiceChartGrid } from './incomeExpensesPreview';
+  import PreviewMonthLabels from './PreviewMonthLabels.svelte';
 
   const chartWidth = 100;
   const chartHeight = 40;
@@ -17,24 +18,10 @@
   type Point = { x: number; y: number };
 
   $: ({ mainCurrency, getRate } = $conversionRates);
-  $: preview = getIncomeExpensesPreview(
-    $operationsStore,
-    getRate,
-    dayjs().subtract(1, 'month'),
-    $localAccountBalancesHidden,
-  );
+  $: preview = getIncomeExpensesPreview($operationsStore, getRate, dayjs(), $localAccountBalancesHidden);
   $: amountsHidden = ($settingsStore.hideBalances ?? false) || preview.hasHiddenBalanceAccount;
   $: maxAmount = Math.max(...preview.incomeByMonth, ...preview.expensesByMonth, 0);
   $: chartGrid = getNiceChartGrid(maxAmount);
-  $: monthLabels = Array.from({ length: 12 }, (_, index) =>
-    dayjs()
-      .subtract(1, 'month')
-      .subtract(11 - index, 'month')
-      .locale($activeLocale === 'ru-RU' ? 'ru' : 'en')
-      .format('MMM')
-      .replace('.', '')
-      .slice(0, 3),
-  );
 
   const getPoints = (values: number[], max: number): Point[] =>
     values.map((value, index) => {
@@ -84,7 +71,7 @@
 </script>
 
 <div class="income-expenses-card-preview">
-  {#if preview.incomeTotal || preview.expensesTotal}
+  {#if maxAmount > 0}
     <div class="chart-panel">
       <svg
         class="chart"
@@ -120,7 +107,7 @@
         <path class="area income-area" d={incomeAreaPath} />
         <path class="area expenses-area" d={expensesAreaPath} />
         <g class="month-grid" aria-hidden="true">
-          {#each incomePoints as point}
+          {#each incomePoints as point (point.x)}
             <line x1={point.x} y1="0" x2={point.x} y2={chartHeight} />
           {/each}
         </g>
@@ -148,19 +135,15 @@
         <path class="line income-line" d={incomePath} />
         <path class="line expenses-line" d={expensesPath} />
         <g aria-hidden="true">
-          {#each incomePoints as point}
+          {#each incomePoints as point (point.x)}
             <ellipse class="point income-point" cx={point.x} cy={point.y} rx="0.45" ry="0.8" />
           {/each}
-          {#each expensesPoints as point}
+          {#each expensesPoints as point (point.x)}
             <ellipse class="point expenses-point" cx={point.x} cy={point.y} rx="0.45" ry="0.8" />
           {/each}
         </g>
       </svg>
-      <div class="month-labels" aria-hidden="true">
-        {#each monthLabels.slice(0, -1) as month}
-          <span>{month}</span>
-        {/each}
-      </div>
+      <PreviewMonthLabels />
     </div>
     <dl class="summary">
       <div>
@@ -202,17 +185,6 @@
     display: grid;
     grid-template-rows: minmax(0, 1fr) 0.75rem;
     min-height: 0;
-  }
-
-  .month-labels {
-    display: grid;
-    grid-template-columns: repeat(11, minmax(0, 1fr));
-    align-items: start;
-    padding: 0 0.5rem;
-    color: var(--secondary-text-color);
-    font-size: 0.5rem;
-    line-height: 1;
-    text-align: left;
   }
 
   .line {
