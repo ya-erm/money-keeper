@@ -42,9 +42,8 @@ export function getIncomeExpensesPreview(
   date: string | number | Date | Dayjs = dayjs(),
   localVisibility: LocalBalanceVisibility = {},
 ): IncomeExpensesPreview {
-  const selectedMonth = dayjs(date).startOf('month');
-  const start = selectedMonth.subtract(11, 'month');
-  const end = selectedMonth.add(1, 'month');
+  const now = dayjs(date);
+  const start = now.startOf('month').subtract(11, 'month');
   const incomeByMonth = Array.from({ length: 12 }, () => 0);
   const expensesByMonth = Array.from({ length: 12 }, () => 0);
   let hasHiddenBalanceAccount = false;
@@ -55,7 +54,7 @@ export function getIncomeExpensesPreview(
       transaction.excludeFromAnalysis ||
       transaction.category.system ||
       transactionDate.isBefore(start) ||
-      !transactionDate.isBefore(end)
+      transactionDate.isAfter(now)
     ) {
       continue;
     }

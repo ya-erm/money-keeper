@@ -41,10 +41,10 @@ export function getBalancePreview(
   limit = 3,
   accountOrder: string[] = [],
 ): BalancePreview {
-  const selectedMonth = dayjs(date).startOf('month');
-  const monthEnds = Array.from({ length: 12 }, (_, index) =>
-    selectedMonth.subtract(11 - index, 'month').add(1, 'month'),
-  );
+  const now = dayjs(date);
+  const selectedMonth = now.startOf('month');
+  const monthEnds = Array.from({ length: 11 }, (_, index) => selectedMonth.subtract(10 - index, 'month'));
+  monthEnds.push(now.add(1, 'millisecond'));
 
   const accountSeries = accounts.map((account) => {
     const accountTransactions = transactions.filter((transaction) => transaction.accountId === account.id);

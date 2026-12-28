@@ -4,11 +4,12 @@
   import { localAccountBalancesHidden } from '#lib/accountBalanceVisibility.js';
 
   import { accountsStore, memberSettingsStore, operationsStore, settingsStore } from '#lib/data/index.js';
-  import { activeLocale, translate } from '#lib/translate/index.js';
+  import { translate } from '#lib/translate/index.js';
   import { formatHiddenMoney, formatMoney, hasHiddenBalanceAccount } from '#lib/utils/index.js';
 
   import { getBalancePreview, getTotalBalanceAt, type BalancePreviewSeries } from './balancePreview';
   import { getNiceChartGrid } from './incomeExpensesPreview';
+  import PreviewMonthLabels from './PreviewMonthLabels.svelte';
 
   const chartWidth = 100;
   const chartHeight = 40;
@@ -29,7 +30,7 @@
     $accountsStore,
     $operationsStore,
     getRate,
-    dayjs().subtract(1, 'month'),
+    dayjs(),
     3,
     $memberSettingsStore?.accountsOrder ?? [],
   );
@@ -61,20 +62,10 @@
   $: maxAmount = Math.max(0, ...(cumulativeSeries.at(-1)?.values ?? []));
   $: chartGrid = getNiceChartGrid(maxAmount);
   $: chartSeries = cumulativeSeries.map((series) => makeChartSeries(series, series.lowerValues, chartGrid.max));
-  $: now = dayjs();
-  $: balanceYearAgo = getTotalBalanceAt($accountsStore, $operationsStore, getRate, now.subtract(1, 'year'));
-  $: balanceNow = getTotalBalanceAt($accountsStore, $operationsStore, getRate, now.add(1, 'millisecond'));
+  $: balanceYearAgo = getTotalBalanceAt($accountsStore, $operationsStore, getRate, dayjs().subtract(1, 'year'));
+  $: balanceNow = cumulativeSeries.at(-1)?.values.at(-1) ?? 0;
   $: balanceDifference = balanceNow - balanceYearAgo;
   $: balancesHidden = hasHiddenBalanceAccount($settingsStore, $accountsStore, $localAccountBalancesHidden);
-  $: monthLabels = Array.from({ length: 12 }, (_, index) =>
-    dayjs()
-      .subtract(1, 'month')
-      .subtract(11 - index, 'month')
-      .locale($activeLocale === 'ru-RU' ? 'ru' : 'en')
-      .format('MMM')
-      .replace('.', '')
-      .slice(0, 3),
-  );
 
   function getPoints(values: number[], max: number): Point[] {
     return values.map((value, index) => ({
@@ -135,7 +126,7 @@
           <path class="area" d={series.areaPath} fill={series.color} />
         {/each}
         <g class="month-grid">
-          {#each chartSeries[0].points as point}
+          {#each chartSeries[0].points as point (point.x)}
             <line x1={point.x} y1="0" x2={point.x} y2={chartHeight} />
           {/each}
         </g>
@@ -152,14 +143,12 @@
         </g>
         {#each chartSeries as series (series.id)}
           <path class="line" d={series.path} stroke={series.color} />
-          {#each series.points as point}
+          {#each series.points as point (point.x)}
             <ellipse class="point" cx={point.x} cy={point.y} rx="0.45" ry="0.8" stroke={series.color} />
           {/each}
         {/each}
       </svg>
-      <div class="month-labels" aria-hidden="true">
-        {#each monthLabels.slice(0, -1) as month}<span>{month}</span>{/each}
-      </div>
+      <PreviewMonthLabels />
     </div>
     <div class="balance-summary" aria-label={$translate('analytics.cards.balance')}>
       <span>{formatBalance(balanceYearAgo)}</span>
@@ -193,15 +182,6 @@
     width: calc(100% - 1rem);
     height: 100%;
     margin: 0 0.5rem;
-  }
-  .month-labels {
-    display: grid;
-    grid-template-columns: repeat(11, minmax(0, 1fr));
-    padding: 0 0.5rem;
-    color: var(--secondary-text-color);
-    font-size: 0.5rem;
-    line-height: 1;
-    text-align: left;
   }
   .month-grid line,
   .amount-grid line {

@@ -51,7 +51,7 @@ const transaction = (
 });
 
 describe('getBalancePreview', () => {
-  it('returns twelve end-of-month balances and carries balances forward', () => {
+  it('carries month-end balances forward through the current date', () => {
     const cash = account('Cash');
     const result = getBalancePreview(
       [cash],
@@ -94,7 +94,8 @@ describe('getBalancePreview', () => {
       [eur, debt],
       [
         transaction('eur', eur, 20, '2026-09-10'),
-        transaction('future', eur, 100, '2026-10-01'),
+        transaction('future', eur, 100, '2026-09-16'),
+        transaction('next-month', eur, 100, '2026-10-01'),
         transaction('debt', debt, 10, '2026-09-10', expense),
       ],
       (currency) => (currency === 'EUR' ? 2 : 1),

@@ -35,12 +35,13 @@ describe('getIncomeExpensesPreview', () => {
     expect(getIncomeExpensesPreview(transactions, () => 1, date, { other: true }).hasHiddenBalanceAccount).toBe(false);
   });
 
-  it('groups the last twelve completed months and returns totals for the selected month', () => {
+  it('includes the current month through the selected time in the twelve-month preview', () => {
     const result = getIncomeExpensesPreview(
       [
         transaction('1', '2026-08-01', 10, income),
         transaction('2', '2026-09-01', 5, expense),
-        transaction('3', '2026-09-03', 20, income),
+        transaction('3', '2026-09-03T12:00:00', 20, income),
+        transaction('future', '2026-09-03T12:00:01', 50, expense),
       ],
       () => 2,
       new Date('2026-09-03T12:00:00'),
