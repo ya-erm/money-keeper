@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.49.1 - 2026-12-28
+
+### Fixed
+
+- Expanding the exchange rate warning in the analytics header now scrolls the overview back to the warning.
+
 ## 2.49.0 - 2026-12-26
 
 ### Changed
