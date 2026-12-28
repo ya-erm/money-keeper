@@ -279,12 +279,9 @@ test('loads store and items into separate receipt fields and preserves them afte
   await waitForStoredReceipt(page, 'LIDL SRBIJA KD');
   await page.goto('/transactions');
   await page.getByTestId('TransactionListItem').filter({ hasText: 'LIDL SRBIJA KD' }).click();
+  await expandPurchaseContents(page);
   await expect(page.getByTestId('ReceiptUrlInput')).toHaveValue(sample);
   await expect(page.getByTestId('PurchaseItemName')).toHaveValue('Cheese');
-  await page
-    .getByTestId('PurchaseContentsSection')
-    .getByRole('button', { name: /Purchase contents/ })
-    .click();
   await page.getByTestId('PurchaseItemName').fill('Edited cheese');
   await page.getByTestId('PurchaseItemQuantity').fill('0.375');
   expect(
@@ -299,6 +296,7 @@ test('loads store and items into separate receipt fields and preserves them afte
   await expect(page.getByTestId('PurchaseItemTotal')).toHaveValue('20');
   await page.getByTestId('SaveTransactionButton').click();
   await page.getByTestId('TransactionListItem').filter({ hasText: 'LIDL SRBIJA KD' }).click();
+  await expandPurchaseContents(page);
   await expect(page.getByTestId('PurchaseItemName')).toHaveValue('Edited cheese');
   await expect(page.getByTestId('PurchaseItemQuantity')).toHaveValue('2');
   await expect(page.getByTestId('PurchaseItemUnitPrice')).toHaveValue('10');

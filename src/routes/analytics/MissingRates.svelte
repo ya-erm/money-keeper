@@ -30,7 +30,7 @@
     const origin = collapsed ? null : mark.getBoundingClientRect();
     collapsed = !collapsed;
     await tick();
-    if (!collapsed) mark.closest('.page')?.scrollTo({ top: 0, behavior: 'instant' });
+    if (!collapsed) mark.closest('.analytics-scroll')?.scrollTo({ top: 0, behavior: 'instant' });
     (collapsed ? headerButton : closeButton).focus({ preventScroll: true });
     if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
 

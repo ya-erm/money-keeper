@@ -115,7 +115,7 @@ test('moves the warning to the overview header and restores it after scrolling',
   expect(icon.x).toBeLessThan(40);
   expect(icon.y + icon.height).toBeLessThanOrEqual(bar.y + bar.height);
   await page.screenshot({ path: info.outputPath('rates-in-header-390.png'), animations: 'disabled' });
-  const scrollArea = page.locator('.page');
+  const scrollArea = page.locator('.analytics-scroll');
   await scrollArea.evaluate((el) => el.scrollTo(0, el.scrollHeight));
   expect(await scrollArea.evaluate((el) => el.scrollTop)).toBeGreaterThan(0);
   await expand.click();
