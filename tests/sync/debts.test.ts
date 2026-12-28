@@ -64,7 +64,13 @@ test('two devices keep contacts, debts and operations saved during an in-flight 
       const tx = db.transaction(['members', 'globalSettings', 'memberSettings'], 'readwrite');
       tx.objectStore('members').put({ uuid: member, login: 'sync-test', publicKey: '', privateKey: '' });
       tx.objectStore('globalSettings').put({ id: 'global', selectedMember: member });
-      tx.objectStore('memberSettings').put({ owner: member, syncNumber: 0, encryption: 'none', currency: 'EUR' });
+      tx.objectStore('memberSettings').put({
+        owner: member,
+        syncNumber: 0,
+        encryption: 'none',
+        currency: 'EUR',
+        currencySynced: true,
+      });
       await new Promise<void>((resolve, reject) => {
         tx.oncomplete = () => resolve();
         tx.onerror = () => reject(tx.error);
