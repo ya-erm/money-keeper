@@ -1,10 +1,16 @@
 # Changelog
 
-## 2.49.1 - 2026-12-28
+## 2.49.2 - 2026-12-28
 
 ### Fixed
 
 - The Total balance and Income / Expenses charts now include the current month. Previous months remain visible even before the first transaction of a new month.
+
+## 2.49.1 - 2026-12-28
+
+### Fixed
+
+- Expanding the exchange rate warning in the analytics header now scrolls the overview back to the warning.
 
 ## 2.49.0 - 2026-12-26
 
