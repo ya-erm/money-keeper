@@ -297,6 +297,9 @@
     border: none;
     width: 100%;
   }
+  button:has(.wallet-payment-total) {
+    column-gap: 0.125rem;
+  }
   button.selected {
     background: var(--hover-background-color);
     box-shadow: 0 0 0 0.5rem var(--hover-background-color);
@@ -323,7 +326,6 @@
   }
   .header.paired {
     grid-template-columns: auto 1.25rem auto;
-    letter-spacing: -0.01em;
     justify-items: center;
   }
   .deleted {
