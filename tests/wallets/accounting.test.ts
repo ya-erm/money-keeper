@@ -65,6 +65,35 @@ test.beforeEach(async ({ page }) => {
   await page.goto('/wallets');
 });
 
+test('wallet settings persist the start section and respect direct links and disabled wallets', async ({
+  page,
+}, testInfo) => {
+  test.setTimeout(90000);
+  await page.goto('/settings/wallets');
+  const accounts = page.getByTestId('StartSection.Button.accounts');
+  const wallets = page.getByTestId('StartSection.Button.wallets');
+  await expect(wallets).toHaveClass(/active/);
+  await page.screenshot({ path: testInfo.outputPath('start-section.png'), animations: 'disabled' });
+  await accounts.click();
+  await expect(accounts).toHaveClass(/active/);
+  await page.goto('/');
+  await expect(page).toHaveURL(/\/accounts(?:[?]|$)/, { timeout: 15000 });
+  await page.goto('/wallets?wallet=holiday');
+  await expect(page.getByTestId('WalletAddExpense')).toBeVisible();
+  await page.goto('/settings/wallets');
+  await expect(accounts).toHaveClass(/active/);
+  await wallets.click();
+  await expect(wallets).toHaveClass(/active/);
+  await page.goto('/');
+  await expect(page).toHaveURL(/\/wallets\?wallet=alex-wallet$/, { timeout: 15000 });
+  await page.goto('/settings/wallets');
+  await expect(page.getByTestId('EnableWallets')).toBeChecked();
+  await page.getByTestId('EnableWallets').uncheck();
+  await expect(wallets).toHaveCount(0);
+  await page.goto('/');
+  await expect(page).toHaveURL(/\/accounts(?:[?]|$)/, { timeout: 15000 });
+});
+
 test('participants, shared expense, holiday contributions, reload and export', async ({ page }, testInfo) => {
   await expect(page.getByTestId('MenuItem')).toHaveText(['Долги', 'Счета', 'Кошельки', 'Аналитика', 'Настройки']);
   await expect(page.getByTestId('WalletCard').filter({ hasText: 'Алексей' })).toContainText('100\u00a0000');
@@ -689,7 +718,7 @@ test('reallocation is separate from settings, uses wallet previews and recent cu
   await importMockDataAsync(page, JSON.stringify(data));
   await page.goto('/settings/wallets', { waitUntil: 'networkidle' });
   const explanation = page.getByText(
-    'Виртуальные кошельки позволяют распределить деньги со счетов без реальных операций. Их можно использовать для копилок или ведения бюджета на месяц.',
+    'Виртуальные кошельки позволяют распределить деньги со счетов без реальных операций. Они подходят для копилок или ведения бюджета на месяц.',
     { exact: true },
   );
   await expect(explanation).toBeVisible();
