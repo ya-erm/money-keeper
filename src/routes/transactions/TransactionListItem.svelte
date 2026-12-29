@@ -38,6 +38,11 @@
   $: outgoing = transaction.category.type === 'OUT';
   $: zeroShare = !!categoryShare && amountOverride === 0;
   $: isTransfer = !!transaction.linkedTransaction;
+  $: balancedWalletTransfer =
+    linkedAmountOverride !== null &&
+    amountOverride === linkedAmountOverride &&
+    transaction.linkedTransaction?.account.currency === transaction.account.currency;
+  $: neutralAmount = zeroShare || balancedWalletTransfer;
   $: percentages = allocationPercentages(transaction.walletAllocation);
   $: sharedWalletOperation = percentages.length > 1;
   $: allocationRatio = percentages.join('/');
@@ -233,15 +238,15 @@
           {formatMoney(transaction.anotherCurrencyAmount, { currency: transaction.anotherCurrency ?? undefined })}
         </span>
       {/if}
-      <span class="amount" class:incoming={incoming && !zeroShare} class:outgoing={outgoing && !zeroShare}>
+      <span class="amount" class:incoming={incoming && !neutralAmount} class:outgoing={outgoing && !neutralAmount}>
         <span
-          >{zeroShare ? '' : incoming ? '+' : outgoing ? '-' : ''}{formatMoney(
+          >{neutralAmount ? '' : incoming ? '+' : outgoing ? '-' : ''}{formatMoney(
             amountOverride ?? transaction.amount,
           )}</span
         >
         <span class="small-text">{transaction.account.currency}</span>
       </span>
-      {#if linkedAmountOverride !== null && transaction.linkedTransaction}
+      {#if !balancedWalletTransfer && linkedAmountOverride !== null && transaction.linkedTransaction}
         <span
           class="amount"
           class:incoming={transaction.linkedTransaction.category.type === 'IN'}
@@ -317,8 +322,7 @@
     font-weight: 500;
   }
   .header.paired {
-    /* Tighten the space around the chevron before truncating either name. */
-    grid-template-columns: auto minmax(0.625rem, 1fr) auto;
+    grid-template-columns: auto 1.25rem auto;
     justify-items: center;
   }
   .deleted {

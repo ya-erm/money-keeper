@@ -254,6 +254,41 @@ test('swiping wallet cards changes history and archived wallets remain readable'
   await expect(page.getByTestId('WalletCard').filter({ hasText: 'Алексей' })).toContainText('100\u00a0000');
 });
 
+test('wallet shows a single unsigned amount only for matching transfer shares', async ({ page }, testInfo) => {
+  const data = JSON.parse(backup);
+  data.accounts.push({ id: 'cash', name: 'Наличные', currency: 'RSD' });
+  for (const [id, received] of [
+    ['equal', 75000],
+    ['changed', 60000],
+  ] as const) {
+    for (const incoming of [false, true]) {
+      const amount = incoming ? received : 75000;
+      data.operations.push({
+        id: id + (incoming ? '-in' : '-out'),
+        linkedTransactionId: id + (incoming ? '-out' : '-in'),
+        accountId: incoming ? 'cash' : 'rsd',
+        categoryId: incoming ? '00000000-0001-0001-b91e-1a1822f82ab9' : '00000000-0001-0002-8ff6-187bca92f3f9',
+        amount: 150000,
+        date: '2026-11-22T09:00:00Z',
+        walletAllocation: {
+          shares: [
+            { walletId: 'alex-wallet', amount },
+            { walletId: 'maria-wallet', amount: 150000 - amount },
+          ],
+        },
+      });
+    }
+  }
+  await importMockDataAsync(page, JSON.stringify(data));
+  await page.goto('/wallets?wallet=alex-wallet', { waitUntil: 'networkidle' });
+  const equal = page.locator('[data-id="equal-out"]');
+  await expect(equal.locator('.amount')).toHaveText(['75 000 RSD']);
+  await expect(equal.locator('.amount')).toHaveCSS('color', await equal.evaluate((el) => getComputedStyle(el).color));
+  await expect(page.locator('[data-id="changed-out"] .amount')).toHaveText(['-75 000 RSD', '+60 000 RSD']);
+  await equal.scrollIntoViewIfNeeded();
+  await page.screenshot({ path: testInfo.outputPath('wallet-transfer.png'), animations: 'disabled' });
+});
+
 test('wallets match account counters and day headers, totaling only wallet spending shares', async ({ page }) => {
   const data = JSON.parse(backup);
   const split = (amount: number) => ({
@@ -309,6 +344,7 @@ test('wallets match account counters and day headers, totaling only wallet spend
   await expect(page.getByTestId('OperationsHeader')).toContainText('7 шт.');
   const days = page.getByTestId('WalletDayGroup');
   await expect(days).toHaveCount(2);
+  await expect(page.getByTestId('WalletLinkedAmount')).toContainText('EUR');
   await expect(days.first()).toContainText('22 ноября 2026, воскресенье');
   await expect(days.first().getByTestId('DayExpenses')).toHaveText('-6\u00a0500\u00a0RSD-450\u00a0EUR');
   await expect(days.last().getByTestId('DayExpenses')).toHaveCount(0);
