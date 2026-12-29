@@ -52,7 +52,9 @@
   let initialGoal = '';
   $: iconBackground = getWalletColor({ id: draftId, color });
   function goalValue() {
-    return goalEnabled ? { amount: Number(goalAmount), currency: goalCurrency, targetDate: goalDate } : undefined;
+    return goalEnabled
+      ? { amount: Number(goalAmount), currency: goalCurrency, ...(goalDate && { targetDate: goalDate }) }
+      : undefined;
   }
   function enableGoal() {
     if (!goalCurrency)
@@ -232,7 +234,6 @@
               label={$translate('wallets.goal_date')}
               type="date"
               bind:value={goalDate}
-              required
               testId="WalletGoalDate"
             />
             <p class="hint goal-hint">{$translate('wallets.goal_help')}</p>

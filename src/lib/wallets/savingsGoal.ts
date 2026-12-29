@@ -4,6 +4,7 @@ import { isCurrencyCode } from '../currencies/codes';
 
 export function isValidSavingsGoal(goal: WalletSavingsGoal): boolean {
   if (!isCurrencyCode(goal.currency) || !isValidMoney(goal.amount, goal.currency) || goal.amount <= 0) return false;
+  if (goal.targetDate === undefined) return true;
   if (!/^\d{4}-\d{2}-\d{2}$/.test(goal.targetDate)) return false;
   const date = new Date(`${goal.targetDate}T00:00:00Z`);
   return Number.isFinite(date.getTime()) && date.toISOString().slice(0, 10) === goal.targetDate;

@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.50.2 - 2026-12-29
+
+- You can set a wallet savings goal without a deadline or remove the date from an existing goal.
+
 ## 2.50.1 - 2026-12-29
 
 - Choose Accounts or Wallets as the start screen in wallet settings.

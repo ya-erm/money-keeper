@@ -158,7 +158,7 @@ export type Participant = {
 export type WalletSavingsGoal = {
   amount: number;
   currency: string;
-  targetDate: string;
+  targetDate?: string;
 };
 
 /** A multi-currency envelope, independent of where the money is held. */

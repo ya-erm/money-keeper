@@ -135,8 +135,11 @@ test('an ordinary wallet gains an editable goal, survives reload and JSON import
   await expect(page.getByTestId('WalletGoalAmount')).toHaveValue('1000');
   await expect(page.getByTestId('WalletGoalDate')).toHaveValue(goal.targetDate);
   await page.getByTestId('WalletGoalAmount').fill('1200');
+  await page.getByTestId('WalletGoalDate').fill('');
   await saveWallet(page);
+  await page.reload({ waitUntil: 'networkidle' });
   await expect(holiday(page).getByTestId('WalletGoalPercent')).toHaveText('50%');
+  await expect(holiday(page).locator('time')).toHaveCount(0);
   await holiday(page).getByRole('button', { name: 'Редактировать кошелёк', exact: true }).click();
   await page.getByLabel('Цель накопления', { exact: true }).uncheck();
   await saveWallet(page);
@@ -154,17 +157,18 @@ test('creates a new savings wallet without creating a bank operation or moving m
   await page.locator('[name=wallet-name]').fill('Автомобиль');
   await page.getByLabel('Цель накопления', { exact: true }).check();
   await page.getByTestId('WalletGoalAmount').fill('250000');
-  await page.getByTestId('WalletGoalDate').fill('2027-12-31');
+  await page.screenshot({ path: 'output/wallet-savings-goals/03-no-date-editor-390.png', fullPage: true });
   await expect(page.getByTestId('WalletGoalCurrencyButton')).toContainText('RSD');
   await saveWallet(page);
   const card = page.getByTestId('WalletCard').filter({ hasText: 'Автомобиль' });
   await expect(card.getByTestId('WalletGoalPercent')).toHaveText('0%');
   await expect(card.getByTestId('WalletGoalSaved')).toContainText('0');
+  await expect(card.locator('time')).toHaveCount(0);
+  await page.screenshot({ path: 'output/wallet-savings-goals/04-no-date-card-390.png', fullPage: true });
   const saved = await exportData(page);
   expect(saved.virtualWallets.find((wallet: { name: string }) => wallet.name === 'Автомобиль').goal).toEqual({
     amount: 250000,
     currency: 'RSD',
-    targetDate: '2027-12-31',
   });
   expect(saved.operations).toHaveLength(2);
   expect(saved.walletTransfers).toHaveLength(3);

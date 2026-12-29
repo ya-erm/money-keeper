@@ -85,6 +85,7 @@ describe('wallet savings goals', () => {
 
   it('validates positive monetary targets and actual calendar dates without rejecting elapsed deadlines', () => {
     expect(isValidSavingsGoal(goal)).toBe(true);
+    expect(isValidSavingsGoal({ amount: 1000, currency: 'EUR' })).toBe(true);
     for (const amount of [0, -1, Infinity, NaN, 1.001]) expect(isValidSavingsGoal({ ...goal, amount })).toBe(false);
     expect(isValidSavingsGoal({ ...goal, currency: 'KWD', amount: 1.001 })).toBe(true);
     for (const targetDate of ['', '2026-02-29', '2027-13-01', '2027-02-30', '2027-07-01T12:00:00Z'])

@@ -11,18 +11,19 @@
   export let hidden = false;
   export let compact = false;
   $: progress = savingsGoalProgress(goal, balances, $currencyRatesStore);
-  $: due = progress
-    ? new Intl.DateTimeFormat($activeLocale ?? 'en-US', {
-        day: 'numeric',
-        month: 'short',
-        year: 'numeric',
-        timeZone: 'UTC',
-      })
-        .formatToParts(new Date(`${goal.targetDate}T00:00:00Z`))
-        .filter((part, index, parts) => part.type !== 'literal' || index !== parts.length - 1)
-        .map((part) => part.value)
-        .join('')
-    : '';
+  $: due =
+    progress && goal.targetDate
+      ? new Intl.DateTimeFormat($activeLocale ?? 'en-US', {
+          day: 'numeric',
+          month: 'short',
+          year: 'numeric',
+          timeZone: 'UTC',
+        })
+          .formatToParts(new Date(`${goal.targetDate}T00:00:00Z`))
+          .filter((part, index, parts) => part.type !== 'literal' || index !== parts.length - 1)
+          .map((part) => part.value)
+          .join('')
+      : '';
 </script>
 
 {#if progress}
@@ -57,7 +58,9 @@
         >
       {/if}
     {/if}
-    <time datetime={goal.targetDate}>{$translate('wallets.goal_due')} {due}</time>
+    {#if goal.targetDate}
+      <time datetime={goal.targetDate}>{$translate('wallets.goal_due')} {due}</time>
+    {/if}
   </div>
 {/if}
 
