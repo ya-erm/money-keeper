@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.50.1 - 2026-12-29
+
+- Choose Accounts or Wallets as the start screen in wallet settings.
+- Wallets show matching same-currency transfer amounts once. Operation titles now have consistent spacing around the arrow.
+
 ## 2.50.0 - 2026-12-28
 
 ### Added

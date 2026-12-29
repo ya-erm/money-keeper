@@ -4,6 +4,7 @@
   import { get } from 'svelte/store';
   import { mainService } from '#lib/data/main.js';
   import { selectedParticipantStore } from '#lib/data/participants.js';
+  import { settingsService, startSection } from '#lib/data/settings.js';
   import { walletsStore } from '#lib/data/wallets.js';
   import { orderedItems } from '#lib/wallets/calculations.js';
   import { membersService } from '#lib/data/members.js';
@@ -16,8 +17,10 @@
       participant?.walletsOrder,
     )[0];
     await goto(
-      membersService.selectedMemberSettings?.walletsEnabled && participant && wallet
-        ? `/wallets?wallet=${wallet.id}`
+      membersService.selectedMemberSettings?.walletsEnabled &&
+        startSection(settingsService.settings, !!participant) === 'wallets' &&
+        wallet
+        ? `/wallets?wallet=${encodeURIComponent(wallet.id)}`
         : '/accounts',
       { replace: true },
     );

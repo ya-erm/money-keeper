@@ -7,7 +7,8 @@
   import { accountsService } from '#lib/data/accounts.js';
   import { selectedParticipantStore } from '#lib/data/participants.js';
   import { membersService, memberSettingsStore } from '#lib/data/members.js';
-  import { settingsService, settingsStore } from '#lib/data/settings.js';
+  import MultiSwitch from '@ya-erm/svelte-ui/MultiSwitch';
+  import { settingsService, settingsStore, startSection } from '#lib/data/settings.js';
   import { walletsStore, walletTransfersStore } from '#lib/data/wallets.js';
   import {
     SYSTEM_CATEGORY_TRANSFER_IN,
@@ -26,6 +27,11 @@
 
   let busy = false;
   $: participant = $selectedParticipantStore;
+  $: sections = [
+    { id: 'accounts', title: $translate('accounts.title') },
+    { id: 'wallets', title: $translate('wallets.title') },
+  ];
+  $: selectedSection = startSection($settingsStore, !!participant);
   $: allAccounts = [...$accountsStore, ...accountsService.deletedItems];
   $: allCategories = [
     ...$categoriesStore,
@@ -112,6 +118,28 @@
             }}
           />{$translate('wallets.show_operation_colors')}
         </label>
+        <div class="start-section">
+          <span>{$translate('wallets.start_section')}</span>
+          <MultiSwitch
+            options={sections}
+            disabled={busy}
+            sameSize
+            selected={sections.find((section) => section.id === selectedSection)}
+            ariaLabel={$translate('wallets.start_section')}
+            testId="StartSection"
+            onChange={({ id }) => {
+              const owner = $settingsStore.selectedMember ?? 'guest';
+              void run(() =>
+                settingsService.updateSettings({
+                  startSections: {
+                    ...$settingsStore.startSections,
+                    [owner]: id === 'wallets' ? 'wallets' : 'accounts',
+                  },
+                }),
+              );
+            }}
+          />
+        </div>
       {/if}
     </div>
     <div class="section-heading">
@@ -204,6 +232,14 @@
     display: flex;
     flex-direction: column;
     gap: 0.25rem;
+  }
+  .start-section :global(.multi-switch) {
+    width: 100%;
+  }
+  .start-section {
+    display: grid;
+    gap: 0.375rem;
+    margin-top: 0.5rem;
   }
   .visibility {
     min-height: 1.5rem;

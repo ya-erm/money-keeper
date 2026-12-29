@@ -19,6 +19,7 @@ export type GlobalSettings = {
   accountAnalyticsCircular?: boolean;
   categoryAnalyticsCircular?: boolean;
   showOperationWalletColors?: boolean;
+  startSections?: Record<string, 'accounts' | 'wallets'>;
   selectedParticipants?: Record<string, string>;
 };
 

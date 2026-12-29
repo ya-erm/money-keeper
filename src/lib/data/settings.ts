@@ -11,6 +11,10 @@ const defaultSettings: GlobalSettings = {
   showOperationWalletColors: true,
 };
 
+export function startSection(settings: GlobalSettings, hasParticipant: boolean) {
+  return settings.startSections?.[settings.selectedMember ?? 'guest'] ?? (hasParticipant ? 'wallets' : 'accounts');
+}
+
 export class GlobalSettingsService implements Initialisable {
   private _settings = store<GlobalSettings>(defaultSettings);
 
