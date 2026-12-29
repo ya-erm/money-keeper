@@ -323,6 +323,7 @@
   }
   .header.paired {
     grid-template-columns: auto 1.25rem auto;
+    letter-spacing: -0.01em;
     justify-items: center;
   }
   .deleted {
